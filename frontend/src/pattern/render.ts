@@ -107,6 +107,17 @@ export interface DrawGridOptions {
   /** Hides already stitched cells (bare fabric) rather than washing them out. */
   hideDone?: boolean;
   /**
+   * StitchHaven (phase 0.2, addendum §1 rule 3): "fill" (default) shows
+   * unstitched cells as a pale tint with their symbol and fills marked cells
+   * with the full thread colour; "classic" is the inherited look (solid
+   * colour, washed out with an X once marked).
+   */
+  markStyle?: "fill" | "classic";
+  /** With "fill": keep symbols visible on marked cells (default true). */
+  symbolsOnMarked?: boolean;
+  /** Amber ring around highlighted stitches (rule 2), CSS colour. */
+  highlightRing?: string;
+  /**
    * Indices of cells (same indices as `pattern.cells`) flagged uncertain by
    * type B/C automatic detection (Lot 5, `uncertain_cells`) — doubtful colour
    * and/or ambiguous symbol. A visual marker in the import wizard
@@ -151,6 +162,13 @@ function parseHex(hex: string): [number, number, number] {
     Number.parseInt(full.slice(2, 4), 16) || 0,
     Number.parseInt(full.slice(4, 6), 16) || 0,
   ];
+}
+
+/** StitchHaven: black or white, whichever reads better on `hex`. */
+export function contrastInk(hex: string): string {
+  const [r, g, b] = parseHex(hex);
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return luminance > 0.55 ? "#1c2024" : "#ffffff";
 }
 
 /** Mixes two hexadecimal colours. `amount` goes from 0 (a) to 1 (b). */
@@ -343,6 +361,24 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
           if (!(isDone && options.hideDone === true)) {
             const dimmed = highlight !== 0 && highlight !== value;
 
+            if (options.markStyle !== "classic") {
+              // StitchHaven "fill" look.
+              g.globalAlpha = dimmed ? 0.14 : 1;
+              g.fillStyle = isDone ? entry.hex : mix(entry.hex, theme.fabric, withSymbols ? 0.72 : 0.45);
+              g.fillRect(px, py, cell + 0.5, cell + 0.5);
+              if (withSymbols && (!isDone || options.symbolsOnMarked !== false)) {
+                const image = entry.symbolSvg !== undefined ? getSymbolImage(entry.symbolSvg) : null;
+                if (image !== null) {
+                  const size = cell * 0.7;
+                  const inset = (cell - size) / 2;
+                  g.drawImage(image, px + inset, py + inset, size, size);
+                } else {
+                  g.fillStyle = isDone ? contrastInk(entry.hex) : mix(entry.hex, theme.ink, 0.8);
+                  g.fillText(entry.symbol, px + cell / 2, py + cell * 0.54);
+                }
+              }
+              g.globalAlpha = 1;
+            } else {
             g.globalAlpha = dimmed ? 0.14 : 1;
             // A done cell stays recognisable by its colour, but washed out:
             // that is what shows at a glance what is left to stitch.
@@ -370,7 +406,7 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
               }
             }
             g.globalAlpha = 1;
-
+            }
           }
         }
       }
@@ -414,6 +450,45 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
         }
       }
     }
+  }
+
+  // StitchHaven (phase 0.2, addendum §1 rule 2): outline the highlighted
+  // colour with an amber ring along the edges of its areas. Dimming alone
+  // fails for very dark threads such as DMC 310 on the Evening chart.
+  if (highlight !== 0 && options.highlightRing !== undefined && cell >= 3) {
+    g.strokeStyle = options.highlightRing;
+    g.lineWidth = Math.max(1.5, Math.min(3, cell * 0.12));
+    g.beginPath();
+    const isHighlighted = (x: number, y: number): boolean =>
+      x >= 0 && y >= 0 && x < pattern.width && y < pattern.height &&
+      (pattern.cells[y * pattern.width + x] ?? 0) === highlight;
+    for (let row = 0; row < rows; row++) {
+      const y = firstRow + row;
+      if (y < 0 || y >= pattern.height) continue;
+      for (let column = 0; column < columns; column++) {
+        const x = firstColumn + column;
+        if (!isHighlighted(x, y)) continue;
+        const px = (x - x0) * cell;
+        const py = (y - y0) * cell;
+        if (!isHighlighted(x, y - 1)) {
+          g.moveTo(px, py);
+          g.lineTo(px + cell, py);
+        }
+        if (!isHighlighted(x, y + 1)) {
+          g.moveTo(px, py + cell);
+          g.lineTo(px + cell, py + cell);
+        }
+        if (!isHighlighted(x - 1, y)) {
+          g.moveTo(px, py);
+          g.lineTo(px, py + cell);
+        }
+        if (!isHighlighted(x + 1, y)) {
+          g.moveTo(px + cell, py);
+          g.lineTo(px + cell, py + cell);
+        }
+      }
+    }
+    g.stroke();
   }
 
   // Backstitch and knots (Lot 8): rendered at every zoom level, unlike

@@ -122,6 +122,8 @@ export interface Tracker {
      * pan would immediately be overwritten by the one inside `zoomTo`, which
      * recomputes the origin from the position before the gesture. */
     panDeltaX?: number,
+    /** StitchHaven: vertical pan in the same gesture (two-finger pan). */
+    panDeltaY?: number,
   ) => void;
 
   tool: Tool;
@@ -162,6 +164,18 @@ export interface Tracker {
    */
   toggleAtPoint: (point: GridPoint) => void;
   fillSelection: (value: 0 | 1) => void;
+  /**
+   * StitchHaven (phase 0.2): one-finger drag marking. `beginStroke` saves one
+   * undo step for the whole drag and returns the value the drag will write
+   * (the opposite of the first cell's state), or `null` if that cell can't be
+   * marked; `paintCell` then writes that value to each cell passed over,
+   * following the same rules as `toggleCell` (non-empty, highlighted colour).
+   */
+  beginStroke: (cell: CellPosition) => 0 | 1 | null;
+  paintCell: (cell: CellPosition, value: 0 | 1) => void;
+  /** StitchHaven: the chart is read-only while locked (moving still works). */
+  locked: boolean;
+  setLocked: (locked: boolean) => void;
   undo: () => void;
   canUndo: boolean;
 
@@ -235,6 +249,8 @@ export function useTracker(
   const [activeLayer, setActiveLayer] = useState<StitchLayer>("full");
   const [highlight, setHighlight] = useState(0);
   const [hideDone, setHideDone] = useState(false);
+  // StitchHaven (phase 0.2): read-only lock.
+  const [locked, setLocked] = useState(false);
   const [cursor, setCursor] = useState<CellPosition | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
 
@@ -289,6 +305,51 @@ export function useTracker(
       onChangeRef.current?.([{ layer: "full", index, stitched: next }]);
     },
     [pattern, highlight, snapshot],
+  );
+
+  /** StitchHaven: index of a markable full-stitch cell, or null. */
+  const markableIndex = useCallback(
+    (position: CellPosition): number | null => {
+      if (
+        position.x < 0 ||
+        position.x >= pattern.width ||
+        position.y < 0 ||
+        position.y >= pattern.height
+      ) {
+        return null;
+      }
+      const index = position.y * pattern.width + position.x;
+      const colour = pattern.cells[index] ?? 0;
+      if (colour === 0) return null;
+      if (highlight !== 0 && colour !== highlight) return null;
+      return index;
+    },
+    [pattern, highlight],
+  );
+
+  const beginStroke = useCallback(
+    (position: CellPosition): 0 | 1 | null => {
+      if (locked) return null;
+      const index = markableIndex(position);
+      if (index === null) return null;
+      snapshot();
+      return doneRef.current.full[index] === 1 ? 0 : 1;
+    },
+    [locked, markableIndex, snapshot],
+  );
+
+  const paintCell = useCallback(
+    (position: CellPosition, value: 0 | 1) => {
+      if (locked) return;
+      const index = markableIndex(position);
+      if (index === null) return;
+      const current = doneRef.current;
+      if (current.full[index] === value) return;
+      current.full[index] = value;
+      setVersion((v) => v + 1);
+      onChangeRef.current?.([{ layer: "full", index, stitched: value }]);
+    },
+    [locked, markableIndex],
   );
 
   /** Like `toggleCell`, for the 1/2 and 1/4 layers — a cell with no stitch in
@@ -465,6 +526,7 @@ export function useTracker(
       anchorScreenY: number,
       canvasRect: Pick<DOMRect, "left" | "top">,
       panDeltaX = 0,
+      panDeltaY = 0,
     ) => {
       const clampedCell = Math.max(MIN_CELL, Math.min(MAX_CELL, nextCell));
       // Pattern cell currently under the anchor point (the pinch midpoint),
@@ -479,7 +541,7 @@ export function useTracker(
       // that would be overwritten by this computation.
       setOffset(
         anchorCellX - (anchorScreenX - canvasRect.left) / clampedCell + panDeltaX,
-        anchorCellY - (anchorScreenY - canvasRect.top) / clampedCell,
+        anchorCellY - (anchorScreenY - canvasRect.top) / clampedCell + panDeltaY,
       );
     },
     [cell, offset, setOffset],
@@ -526,9 +588,19 @@ export function useTracker(
     setCursor,
     selection,
     setSelection,
-    toggleCell,
-    toggleAtPoint,
-    fillSelection,
+    toggleCell: (position: CellPosition) => {
+      if (!locked) toggleCell(position);
+    },
+    toggleAtPoint: (point: GridPoint) => {
+      if (!locked) toggleAtPoint(point);
+    },
+    fillSelection: (value: 0 | 1) => {
+      if (!locked) fillSelection(value);
+    },
+    beginStroke,
+    paintCell,
+    locked,
+    setLocked,
     undo,
     canUndo: historyRef.current.length > 0,
     applyRemote,

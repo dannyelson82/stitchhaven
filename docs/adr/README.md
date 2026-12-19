@@ -7,6 +7,7 @@
 | [0003](0003-audit-log-in-foundation.md) | Audit log from the first release |
 | [0004](0004-chart-storage.md) | Chart storage additions |
 | [0005](0005-first-run-admin-creation.md) | First-run admin creation without a setup code |
+| [0006](0006-suite-look-and-gestures.md) | Suite look and chart gestures |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.

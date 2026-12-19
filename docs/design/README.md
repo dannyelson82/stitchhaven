@@ -17,4 +17,4 @@ and a design tool's markup (`<x-dc>`, `<sc-for>`), and won't open on their own.
 
 Colours: background `#F7F6F3`, text `#1C2024`, teal `#0F766E` (accent `#2BB3A6`),
 borders `#E4E1DA`, dark tracker `#13171B`. Fonts in the mock-ups: Inter and Space
-Grotesk; the app uses the system font stack (no font downloads, ADR 0006).
+Grotesk; the app bundles both fonts (no font downloads, ADR 0006).

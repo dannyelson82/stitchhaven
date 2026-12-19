@@ -28,8 +28,20 @@ import type { TranslationKey } from "../i18n/fr";
 import { useElementSize } from "../lib/hooks";
 import { useNumberFormat } from "../lib/format";
 import { useTheme } from "../lib/theme";
+import { useChartPrefs } from "../lib/chartPrefs";
+import {
+  HighlightIcon,
+  LockIcon,
+  MarkIcon,
+  MoreIcon,
+  ParkIcon,
+  UndoArrowIcon,
+  UnlockIcon,
+  UnpickIcon,
+} from "../components/ShIcons";
 import {
   SYMBOL_MIN_CELL,
+  contrastInk,
   drawGrid,
   drawOverlay,
   onSymbolImageLoaded,
@@ -45,6 +57,40 @@ import type { CellPosition, Tracker } from "../state/useTracker";
  * scrolling feels sticky. This value is tuned for a finger, not a mouse.
  */
 const DRAG_THRESHOLD = 7;
+
+/**
+ * StitchHaven (phase 0.2, ADR 0006): a one-finger drag only starts marking
+ * after this many milliseconds, so the first finger of a pinch (the second
+ * usually lands within ~50 ms) never marks. If a second finger arrives later,
+ * the marks of that drag are undone anyway.
+ */
+const STROKE_DELAY_MS = 100;
+
+/** Cells on the straight line between two cells (Bresenham), both included. */
+function cellsBetween(a: CellPosition, b: CellPosition): CellPosition[] {
+  const cells: CellPosition[] = [];
+  let x = a.x;
+  let y = a.y;
+  const dx = Math.abs(b.x - a.x);
+  const dy = -Math.abs(b.y - a.y);
+  const sx = a.x < b.x ? 1 : -1;
+  const sy = a.y < b.y ? 1 : -1;
+  let err = dx + dy;
+  for (let guard = 0; guard < 10_000; guard++) {
+    cells.push({ x, y });
+    if (x === b.x && y === b.y) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y += sy;
+    }
+  }
+  return cells;
+}
 
 interface TrackScreenProps {
   tracker: Tracker;
@@ -93,12 +139,23 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
   const t = useT();
   const formatNumber = useNumberFormat();
   const { resolved } = useTheme();
+  const [chartPrefs] = useChartPrefs();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [wrapRef, size] = useElementSize<HTMLDivElement>();
   const [drawerOpen, setDrawerOpen] = useState(false);
   /** Key of the toolbar icons (issue #50) — the icons alone carry no text. */
   const [helpOpen, setHelpOpen] = useState(false);
+  // StitchHaven (phase 0.2): "More" shows the full toolbar on iPhone.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
+  const showNotice = useCallback((text: string) => {
+    setNotice(text);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2600);
+  }, []);
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
 
   const dragRef = useRef<{
     active: boolean;
@@ -112,7 +169,14 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
      * — needed to target a backstitch segment or a knot, which are not aligned
      * on the cell grid (see `tracker.toggleAtPoint`). */
     point: { gx: number; gy: number } | null;
+    /** StitchHaven: touch drag marking (null = not marking). */
+    pointerType: string;
+    startTime: number;
+    stroke: { value: 0 | 1 | null; last: CellPosition } | null;
   }>({
+    pointerType: "mouse",
+    startTime: 0,
+    stroke: null,
     active: false,
     panning: false,
     startX: 0,
@@ -135,6 +199,9 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     ids: [number, number];
     initialDistance: number;
     initialCell: number;
+    /** StitchHaven: last midpoint, for two-finger panning. */
+    lastMidX: number;
+    lastMidY: number;
   } | null>(null);
 
   const {
@@ -172,12 +239,18 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       theme,
       highlight,
       hideDone,
+      // StitchHaven (phase 0.2).
+      markStyle: chartPrefs.markStyle,
+      symbolsOnMarked: chartPrefs.symbolsOnMarked,
+      highlightRing:
+        getComputedStyle(canvas).getPropertyValue("--color-highlight-ring").trim() || "#f5b63c",
     });
     if (!drawn) return;
 
     const accent = getComputedStyle(canvas).getPropertyValue("--color-accent").trim();
     drawOverlay(canvas, { view, accent, cursor, selection });
   }, [
+    chartPrefs,
     pattern,
     tracker.done,
     tracker.special,
@@ -270,11 +343,18 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
         ids,
         initialDistance: Math.hypot(p2.x - p1.x, p2.y - p1.y),
         initialCell: view.cell,
+        lastMidX: (p1.x + p2.x) / 2,
+        lastMidY: (p1.y + p2.y) / 2,
       };
+      // StitchHaven: the first finger had started a marking drag — this was
+      // a pinch all along, so take those marks back (one undo step).
+      if (dragRef.current.stroke !== null && dragRef.current.stroke.value !== null) {
+        tracker.undo();
+      }
       // Cancel any in-progress check/selection state from the first touch: a
       // pinch must never end with a cell checked or a selection drawn by
       // accident.
-      dragRef.current = { ...dragRef.current, active: false, panning: false, cell: null, point: null };
+      dragRef.current = { ...dragRef.current, active: false, panning: false, cell: null, point: null, stroke: null };
       if (tool === "select") tracker.setSelection(null);
       tracker.setCursor(null);
       return;
@@ -293,6 +373,9 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       lastY: event.clientY,
       cell,
       point,
+      pointerType: event.pointerType,
+      startTime: event.timeStamp,
+      stroke: null,
     };
 
     if (tool === "select") {
@@ -321,9 +404,14 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
         const nextCell = pinchRef.current.initialCell * scale;
         const midX = (p1.x + p2.x) / 2;
         const midY = (p1.y + p2.y) / 2;
+        // StitchHaven: moving both fingers together pans the chart.
+        const panX = (pinchRef.current.lastMidX - midX) / view.cell;
+        const panY = (pinchRef.current.lastMidY - midY) / view.cell;
+        pinchRef.current.lastMidX = midX;
+        pinchRef.current.lastMidY = midY;
         // The pinch midpoint must stay on the same pattern cell: zoom "under
         // the fingers", not towards a corner of the screen.
-        tracker.zoomTo(nextCell, midX, midY, event.currentTarget.getBoundingClientRect());
+        tracker.zoomTo(nextCell, midX, midY, event.currentTarget.getBoundingClientRect(), panX, panY);
       }
       return;
     }
@@ -358,6 +446,33 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       return;
     }
 
+    // StitchHaven (phase 0.2): on a touch screen, one finger marks — a drag
+    // marks every full stitch it passes over; moving is two fingers. Mouse
+    // drags, the lock, and the other stitch layers keep the pan below.
+    const touchMarks =
+      drag.pointerType !== "mouse" && !tracker.locked && activeLayer === "full";
+    if (touchMarks) {
+      if (drag.stroke === null) {
+        const travelled = Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY);
+        if (travelled < DRAG_THRESHOLD || event.timeStamp - drag.startTime < STROKE_DELAY_MS) return;
+        const start = drag.cell ?? cell;
+        drag.stroke = { value: tracker.beginStroke(start), last: start };
+        if (drag.stroke.value !== null) tracker.paintCell(start, drag.stroke.value);
+      }
+      const stroke = drag.stroke;
+      if (stroke.last.x === cell.x && stroke.last.y === cell.y) return;
+      for (const c of cellsBetween(stroke.last, cell)) {
+        if (stroke.value === null) {
+          // The drag started on an empty cell: start from the first markable one.
+          stroke.value = tracker.beginStroke(c);
+        }
+        if (stroke.value !== null) tracker.paintCell(c, stroke.value);
+      }
+      stroke.last = cell;
+      tracker.setCursor(cell);
+      return;
+    }
+
     // "Check" tool: a tap checks, a drag moves the grid. Only switch to panning
     // beyond the threshold, otherwise the slightest finger tremor would
     // prevent checking.
@@ -381,7 +496,7 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
         // — a slight jump on the next gesture is accepted.
         pinchRef.current = null;
       }
-      dragRef.current = { ...dragRef.current, active: false, panning: false, cell: null, point: null };
+      dragRef.current = { ...dragRef.current, active: false, panning: false, cell: null, point: null, stroke: null };
       return;
     }
 
@@ -391,10 +506,21 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     // category (`tracker.activeLayer`, Lot 8) decides whether `point` targets
     // a cell (full/half/quarter) or the nearest segment/knot
     // (backstitch/knot) — see `tracker.toggleAtPoint`.
-    if (drag.active && !drag.panning && drag.point !== null && tool === "stitch") {
+    // StitchHaven: a quick flick that never became a marking drag is not a tap.
+    const flicked =
+      Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) >= DRAG_THRESHOLD * 2;
+    if (
+      event.type === "pointerup" &&
+      drag.active &&
+      !drag.panning &&
+      !flicked &&
+      drag.stroke === null &&
+      drag.point !== null &&
+      tool === "stitch"
+    ) {
       tracker.toggleAtPoint(drag.point);
     }
-    dragRef.current = { ...drag, active: false, panning: false, cell: null, point: null };
+    dragRef.current = { ...drag, active: false, panning: false, cell: null, point: null, stroke: null };
   };
 
   const activeColor = highlight === 0 ? null : (counts[highlight - 1] ?? null);
@@ -464,24 +590,29 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
             </div>
           </div>
 
-          {!wide && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ minHeight: 44, flex: "none", padding: "0 12px", gap: 8 }}
-              onClick={() => setDrawerOpen(true)}
-            >
-              <span
-                className="swatch"
-                style={{
-                  width: 14,
-                  height: 14,
-                  background: activeColor?.hex ?? "var(--color-neutral-400)",
-                }}
-              />
-              {activeColor === null ? t("track.colors") : `DMC ${activeColor.code}`}
-            </button>
-          )}
+          {/* StitchHaven (phase 0.2): Undo always on screen, and the lock. */}
+          <button
+            type="button"
+            className="sh-icon-btn"
+            onClick={tracker.undo}
+            aria-label={t("track.undo")}
+            disabled={!tracker.canUndo}
+          >
+            <UndoArrowIcon />
+          </button>
+          <button
+            type="button"
+            className="sh-icon-btn"
+            aria-pressed={tracker.locked}
+            onClick={() => {
+              const next = !tracker.locked;
+              tracker.setLocked(next);
+              showNotice(t(next ? "sh.track.locked" : "sh.track.unlocked"));
+            }}
+            aria-label={t(tracker.locked ? "sh.track.unlock" : "sh.track.lock")}
+          >
+            {tracker.locked ? <LockIcon /> : <UnlockIcon />}
+          </button>
         </header>
 
         <div className="track-canvas-wrap" ref={wrapRef}>
@@ -553,6 +684,8 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
             )}
           </div>
 
+          {(wide || moreOpen) && (
+          <>
           <div className="toolbar" role="toolbar" aria-label={t("nav.track")}>
             <button type="button" onClick={tracker.zoomOut} aria-label={t("track.zoomOut")}>
               <MinusIcon />
@@ -561,15 +694,6 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
               <PlusIcon />
             </button>
             <div className="sep" />
-            <button
-              type="button"
-              onClick={tracker.undo}
-              aria-label={t("track.undo")}
-              disabled={!tracker.canUndo}
-              style={{ opacity: tracker.canUndo ? 1 : 0.4 }}
-            >
-              <UndoIcon />
-            </button>
             <button
               type="button"
               aria-pressed={hideDone}
@@ -660,7 +784,85 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
               </button>
             </div>
           )}
+          </>
+          )}
+
+          {notice !== null && (
+            <div className="sh-notice" role="status">
+              {notice}
+            </div>
+          )}
         </div>
+
+        {/* StitchHaven (phase 0.2): iPhone key strip and the five tools. */}
+        {!wide && (
+          <>
+            <div className="sh-key-strip" role="group" aria-label={t("sh.track.key")}>
+              {counts.map((entry) => (
+                <button
+                  key={entry.index}
+                  type="button"
+                  className="sh-key"
+                  aria-pressed={highlight === entry.index}
+                  aria-label={t("sh.track.highlightDmc", { dmc: entry.code })}
+                  onClick={() => tracker.toggleHighlight(entry.index)}
+                >
+                  <span
+                    className="sh-key-swatch"
+                    style={{ background: entry.hex, color: contrastInk(entry.hex) }}
+                  >
+                    {entry.symbol}
+                  </span>
+                  <span className="sh-key-text">
+                    <strong>{entry.code}</strong>
+                    <span>{t("sh.track.left", { count: formatNumber(entry.remaining) })}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <nav className="sh-tools" aria-label={t("sh.track.tools")}>
+              <button
+                type="button"
+                aria-pressed={tool === "stitch" && !tracker.locked}
+                onClick={() => {
+                  tracker.setLocked(false);
+                  tracker.setTool("stitch");
+                  tracker.setSelection(null);
+                }}
+              >
+                <MarkIcon />
+                {t("sh.track.mark")}
+              </button>
+              <button type="button" onClick={() => showNotice(t("sh.track.parkSoon"))}>
+                <ParkIcon />
+                {t("sh.track.park")}
+              </button>
+              <button type="button" onClick={() => showNotice(t("sh.track.unpickSoon"))}>
+                <UnpickIcon />
+                {t("sh.track.unpick")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={highlight !== 0}
+                onClick={() => (highlight !== 0 ? tracker.clearHighlight() : setDrawerOpen(true))}
+                aria-label={t(highlight !== 0 ? "sh.track.highlightOff" : "sh.track.highlightPick")}
+              >
+                <HighlightIcon />
+                {t(highlight !== 0 ? "sh.track.highlightOffShort" : "sh.track.highlight")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={moreOpen}
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((open) => !open)}
+                aria-label={t("sh.track.moreTools")}
+              >
+                <MoreIcon />
+                {t("sh.track.more")}
+              </button>
+            </nav>
+          </>
+        )}
 
         {helpOpen && (
           <div className="drawer-backdrop" role="presentation" onClick={() => setHelpOpen(false)}>

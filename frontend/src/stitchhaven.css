@@ -1,0 +1,355 @@
+/* ==========================================================================
+   StitchHaven look (phase 0.2, addendum §1, ADR 0006).
+
+   Kept in its own file, loaded after the inherited `index.css`, so the
+   upstream design system can still merge cleanly: this file only overrides
+   tokens and adds StitchHaven pieces.
+
+   Fonts: Inter (text) and Space Grotesk (headings), bundled with the app from
+   @fontsource (SIL OFL 1.1) — no request to any font service.
+   ========================================================================== */
+
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+
+/* Daylight (default). */
+:root {
+  --color-bg: #f7f6f3;
+  --color-surface: #ffffff;
+  --color-text: #1c2024;
+  --color-muted: #5b6168;
+  --color-border: #e4e1da;
+  --color-accent: #0f766e;
+  --color-accent-2: #2bb3a6;
+  --color-highlight-ring: #f5b63c;
+  --color-divider: #e4e1da;
+
+  --color-neutral-100: #fbfaf8;
+  --color-neutral-200: #f1efea;
+  --color-neutral-300: #e4e1da;
+  --color-neutral-400: #c9c5bc;
+  --color-neutral-500: #9a9890;
+  --color-neutral-600: #767873;
+  --color-neutral-700: #5b6168;
+  --color-neutral-800: #3a3f45;
+  --color-neutral-900: #1c2024;
+
+  --color-accent-100: #e6f2f1;
+  --color-accent-200: #cce6e3;
+  --color-accent-300: #99cdc7;
+  --color-accent-400: #5fb0a8;
+  --color-accent-500: #2b8f86;
+  --color-accent-600: #0f766e;
+  --color-accent-700: #0b5c56;
+  --color-accent-800: #0b4f4a;
+  --color-accent-900: #06201e;
+
+  --color-accent-2-100: #e6f2f1;
+  --color-accent-2-200: #cce6e3;
+  --color-accent-2-800: #0b4f4a;
+
+  --font-heading: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading-weight: 700;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+
+  --shadow-sm: 0 1px 2px rgba(28, 32, 36, 0.08);
+  --shadow-md: 0 3px 10px rgba(28, 32, 36, 0.1);
+  --shadow-lg: 0 12px 32px rgba(28, 32, 36, 0.16);
+
+  /* Chart (canvas) colours. */
+  --canvas-fabric: #fbfaf7;
+  --canvas-ground: #f7f6f3;
+  --canvas-ink: #1c2024;
+}
+
+/* Evening: dark app, and the dark chart background from the design. */
+[data-theme="dark"] {
+  --color-bg: #13171b;
+  --color-surface: #1e2328;
+  --color-text: #e8eaed;
+  --color-muted: #a3aab3;
+  --color-border: #2c333a;
+  --color-accent: #2bb3a6;
+  --color-accent-2: #7fd3cb;
+  --color-divider: #2c333a;
+
+  --color-neutral-200: #1e2328;
+  --color-neutral-300: #2c333a;
+  --color-neutral-400: #4a525b;
+  --color-accent-700: #7fd3cb;
+
+  --canvas-fabric: #111418;
+  --canvas-ground: #13171b;
+  --canvas-ink: #e8eaed;
+}
+
+[data-theme="dark"] .btn-primary {
+  color: #06201e;
+}
+
+/* Touch targets at least 44 px (design rule). */
+.sh-icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.sh-icon-btn[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+.sh-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* iPhone tracker: key strip + five tools (design "Tracker"). */
+.sh-key-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 12px;
+  scrollbar-width: none;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.sh-key-strip::-webkit-scrollbar {
+  display: none;
+}
+.sh-key {
+  flex: none;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.sh-key[aria-pressed="true"] {
+  border-color: var(--color-highlight-ring);
+  box-shadow: 0 0 0 2px var(--color-highlight-ring);
+}
+.sh-key-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+.sh-key-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+.sh-key-text strong {
+  font-size: 14px;
+}
+.sh-key-text span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.sh-tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 4px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+.sh-tools button {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sh-tools button[aria-pressed="true"] {
+  color: var(--color-accent);
+}
+
+.sh-notice {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: 13px;
+  z-index: 5;
+}
+
+/* Home (Stitch section). */
+.sh-continue {
+  background: #13171b;
+  color: #e8eaed;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sh-continue-eyebrow {
+  font-size: 12px;
+  color: #7fd3cb;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sh-continue-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 20px;
+}
+.sh-continue-meta {
+  font-size: 13px;
+  color: #a3aab3;
+}
+.sh-continue-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 0;
+  background: #2bb3a6;
+  color: #06201e;
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+}
+.sh-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-accent-800);
+  background: var(--color-accent-100);
+  border-radius: 999px;
+  padding: 6px 10px;
+}
+[data-theme="dark"] .sh-sync {
+  color: #7fd3cb;
+  background: #1e2328;
+}
+.sh-sync[data-state="offline"] {
+  color: var(--color-muted);
+  background: var(--color-neutral-200);
+}
+.sh-action-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sh-action-tile {
+  min-height: 76px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 14px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.sh-action-tile strong {
+  font-size: 15px;
+}
+.sh-action-tile span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* Walkthrough and help. */
+.sh-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(19, 23, 27, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+@media (min-width: 700px) {
+  .sh-overlay {
+    align-items: center;
+  }
+}
+.sh-sheet {
+  width: min(520px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 18px 18px 0 0;
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 700px) {
+  .sh-sheet {
+    border-radius: 18px;
+  }
+}
+.sh-sheet h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+}
+.sh-sheet p,
+.sh-sheet li {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.sh-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.sh-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-neutral-300);
+}
+.sh-dots span[data-on="true"] {
+  background: var(--color-accent);
+}

@@ -5,6 +5,8 @@ import { App } from "./App";
 import { AuthGate } from "./components/AuthGate";
 import { I18nProvider } from "./i18n";
 import "./index.css";
+// StitchHaven: suite look (phase 0.2), after the inherited styles.
+import "./stitchhaven.css";
 import { ThemeProvider } from "./lib/theme";
 
 const container = document.getElementById("root");

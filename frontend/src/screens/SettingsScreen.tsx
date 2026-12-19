@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { AccountPanel } from "../components/AccountPanel";
+import { HelpButton } from "../components/ShHelp";
 import { LANGUAGES, useI18n, type Language } from "../i18n";
 import {
   backupExportUrl,
@@ -14,6 +15,7 @@ import {
 } from "../lib/api";
 import { clearOfflineCache } from "../lib/db";
 import { useTheme, type ThemeChoice } from "../lib/theme";
+import { useChartPrefs } from "../lib/chartPrefs";
 import { useWakeLock } from "../lib/wakeLock";
 
 /** An empty backup document: reuses exactly the restore mechanism
@@ -167,6 +169,7 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
     void deleteRecipe(recipeId).catch(() => undefined);
   };
 
+  const [chartPrefs, setChartPrefs] = useChartPrefs();
   const themeChoices: Array<{ value: ThemeChoice; label: string }> = [
     { value: "light", label: t("settings.theme.light") },
     { value: "dark", label: t("settings.theme.dark") },
@@ -175,7 +178,10 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
 
   return (
     <div className="screen">
-      <h2 style={{ margin: "0 0 18px" }}>{t("settings.title")}</h2>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 18 }}>
+        <h2 style={{ margin: 0 }}>{t("settings.title")}</h2>
+        <HelpButton topic="settings" />
+      </div>
 
       <div style={{ maxWidth: 620, display: "flex", flexDirection: "column", gap: 14 }}>
         <AccountPanel />
@@ -216,6 +222,45 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
                 checked={wakeLock.enabled}
                 onChange={wakeLock.setEnabled}
                 label={t("settings.keepAwake")}
+              />
+            </div>
+          )}
+        </section>
+
+        {/* StitchHaven (phase 0.2, addendum §1 rule 3). */}
+        <section className="panel">
+          <div className="panel-title">{t("sh.settings.chart")}</div>
+          <div className="text-muted" style={{ fontSize: 13 }}>{t("sh.settings.markStyle")}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {(["fill", "classic"] as const).map((style) => (
+              <button
+                key={style}
+                type="button"
+                className={chartPrefs.markStyle === style ? "btn btn-primary" : "btn btn-secondary"}
+                style={{ minHeight: 44, padding: "0 18px", fontSize: 14 }}
+                aria-pressed={chartPrefs.markStyle === style}
+                onClick={() => setChartPrefs({ markStyle: style })}
+              >
+                {t(style === "fill" ? "sh.settings.markFill" : "sh.settings.markClassic")}
+              </button>
+            ))}
+          </div>
+          {chartPrefs.markStyle === "fill" && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                minHeight: 48,
+                fontSize: 14,
+              }}
+            >
+              <span>{t("sh.settings.symbolsOnMarked")}</span>
+              <Switch
+                checked={chartPrefs.symbolsOnMarked}
+                onChange={(value: boolean) => setChartPrefs({ symbolsOnMarked: value })}
+                label={t("sh.settings.symbolsOnMarked")}
               />
             </div>
           )}

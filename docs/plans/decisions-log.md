@@ -15,3 +15,7 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | No setup code on first run ([ADR 0005](../adr/0005-first-run-admin-creation.md)) | Same as ReelHaven | New ADR |
 | 2026-12-19 | Env prefix `STITCHHAVEN_`, data in `/config`, port 7373, DB file `stitchhaven.db` | Haven conventions (SPEC.md §4, §9) | Change `app/config.py` and the Dockerfile |
 | 2026-12-19 | OpenAPI JSON for signed-in users only, no Swagger page | Swagger loads a CDN script (self-hosting rule, CSP) | Re-add `/api/docs` with self-hosted assets |
+| 2026-12-19 | Design tokens in `stitchhaven.css`, no Mantine yet ([ADR 0006](../adr/0006-suite-look-and-gestures.md)) | Keeps upstream merges and the inherited e2e tests working | Rebuild screens in Mantine later; drop the CSS import |
+| 2026-12-19 | Inter + Space Grotesk bundled from @fontsource (ADR 0006) | Design fonts with no third-party request | Remove the imports in `stitchhaven.css` |
+| 2026-12-19 | Touch: one finger marks (tap or drag), two fingers move; mouse drag still moves (ADR 0006) | Addendum rule 1; a mouse has no second finger | Remove the touch branch in `TrackScreen.onPointerMove` |
+| 2026-12-19 | Park/Unpick buttons show a "next version" note until phase 0.4 (ADR 0006) | Design shows 5 tools; features are phase 0.4 | — |

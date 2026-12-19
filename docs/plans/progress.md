@@ -40,3 +40,22 @@ Checks:
 ## Next step
 - Read results of the full suite / e2e / image build; fix anything; tick the Done-when
   list in this file; then start Phase 0.2 on branch `phase-0.2` (from `phase-0.1`).
+
+## Phase 0.2: suite look (branch `phase-0.2`, unfinished, committed as WIP)
+Built:
+- gestures (one finger marks, two fingers move), lock, Undo in the header;
+- tokens and bundled fonts (`stitchhaven.css`), amber highlight ring, fill look, Settings → Chart;
+- four sections, home top with the Continue card, Create/Threads placeholders;
+- walkthrough, How it works, (?) help;
+- iPhone key strip and five tools; ADR 0006; docs/guide/stitching.md.
+
+Checks:
+- Typecheck and build pass.
+- The new e2e `sh-phase02-gestures.spec.ts` hasn't been run yet.
+- Local e2e can't be trusted: the hand-unpacked Chromium (`~/.local/pwlibs`) crashes on file upload, so 47 of 52 failed for that reason. Use GitHub CI.
+
+Next:
+- Update upstream e2e tests for the moved Undo, the phone tools behind More, and Highlight replacing the Colours button.
+- Check screen sizes.
+- Rerun `pytest tests/test_type_e.py` on a quiet machine (it took 48 s against a 30 s limit while the machine was busy).
+- Then phases 0.3+.

@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 
 import { useT } from "../i18n";
 import type { Screen } from "../lib/router";
-import { GridIcon, PlusIcon, SettingsIcon, StatsIcon, TrackIcon } from "./Icons";
+import { PlusIcon, SettingsIcon } from "./Icons";
+import { CreateIcon, MarkIcon, StatsBarsIcon, ThreadsIcon } from "./ShIcons";
 
 interface AppShellProps {
   screen: Screen;
@@ -12,7 +13,27 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS = ["library", "track", "stats", "settings"] as const;
+// StitchHaven (phase 0.2, addendum §1): Stitch · Create · Threads · Stats.
+// Settings sits at the bottom of the sidebar, and behind a gear button on
+// phones (top of each section).
+const NAV_ITEMS = ["library", "create", "threads", "stats"] as const;
+type NavItem = (typeof NAV_ITEMS)[number] | "settings";
+
+/** The section a screen belongs to, for the highlighted nav item. */
+function sectionOf(screen: Screen): NavItem | null {
+  switch (screen) {
+    case "library":
+    case "import":
+    case "track":
+    case "howto":
+      return "library";
+    case "create":
+    case "threads":
+    case "stats":
+    case "settings":
+      return screen;
+  }
+}
 
 /**
  * Navigation shell.
@@ -25,12 +46,16 @@ const NAV_ITEMS = ["library", "track", "stats", "settings"] as const;
 export function AppShell({ screen, navigate, wide, version, children }: AppShellProps) {
   const t = useT();
 
-  const label = (item: (typeof NAV_ITEMS)[number], short: boolean): string => {
+  const current = sectionOf(screen);
+
+  const label = (item: NavItem, short: boolean): string => {
     switch (item) {
       case "library":
-        return short ? t("nav.libraryShort") : t("nav.library");
-      case "track":
-        return t("nav.track");
+        return t("sh.nav.stitch");
+      case "create":
+        return t("sh.nav.create");
+      case "threads":
+        return t("sh.nav.threads");
       case "stats":
         return short ? t("nav.statsShort") : t("nav.stats");
       case "settings":
@@ -38,14 +63,16 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
     }
   };
 
-  const icon = (item: (typeof NAV_ITEMS)[number], size: number): ReactNode => {
+  const icon = (item: NavItem, size: number): ReactNode => {
     switch (item) {
       case "library":
-        return <GridIcon size={size} />;
-      case "track":
-        return <TrackIcon size={size} />;
+        return <MarkIcon size={size} />;
+      case "create":
+        return <CreateIcon size={size} />;
+      case "threads":
+        return <ThreadsIcon size={size} />;
       case "stats":
-        return <StatsIcon size={size} />;
+        return <StatsBarsIcon size={size} />;
       case "settings":
         return <SettingsIcon size={size} />;
     }
@@ -59,9 +86,7 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
         {wide && (
           <nav className="sidebar" aria-label={t("app.name")}>
             <div className="sidebar-brand">
-              CrossStitch
-              <br />
-              Helper
+              StitchHaven
             </div>
             <button
               type="button"
@@ -78,13 +103,22 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
                   key={item}
                   type="button"
                   className="sidebar-link"
-                  aria-current={screen === item ? "page" : undefined}
+                  aria-current={current === item ? "page" : undefined}
                   onClick={() => navigate(item)}
                 >
                   {icon(item, 21)}
                   {label(item, false)}
                 </button>
               ))}
+              <button
+                type="button"
+                className="sidebar-link"
+                aria-current={current === "settings" ? "page" : undefined}
+                onClick={() => navigate("settings")}
+              >
+                {icon("settings", 21)}
+                {label("settings", false)}
+              </button>
             </div>
             <div className="text-faint" style={{ marginTop: "auto", padding: "0 10px", fontSize: 11, lineHeight: 1.5 }}>
               {t("app.tagline")}
@@ -103,7 +137,7 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
             <button
               key={item}
               type="button"
-              aria-current={screen === item ? "page" : undefined}
+              aria-current={current === item ? "page" : undefined}
               onClick={() => navigate(item)}
             >
               {icon(item, 24)}
