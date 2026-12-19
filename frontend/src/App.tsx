@@ -2,8 +2,9 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { AppShell } from "./components/AppShell";
 import { HowItWorksScreen, Walkthrough } from "./components/ShHelp";
-import { ShComingSoon, ShHomeTop } from "./components/ShHome";
+import { ShHomeTop } from "./components/ShHome";
 import { ShThreadsScreen } from "./components/ShThreadsScreen";
+import { ShCreateScreen } from "./components/ShCreateScreen";
 import { createDemoPattern, createDemoProgress } from "./demo/lavender";
 import { createDemoVariants } from "./demo/variants";
 import { useT } from "./i18n";
@@ -137,8 +138,15 @@ export function App() {
           onHowItWorks={() => navigate("howto")}
         />
       )}
+      {/* StitchHaven (phase 0.6): Create mode. */}
       {screen === "create" && (
-        <ShComingSoon section={screen} wide={wide} onSettings={() => navigate("settings")} />
+        <ShCreateScreen
+          wide={wide}
+          onSettings={() => navigate("settings")}
+          onOpenPattern={(patternId) => {
+            void library.refresh().then(() => openPattern(patternId));
+          }}
+        />
       )}
       {/* StitchHaven (phase 0.5): the Threads section. */}
       {screen === "threads" && (

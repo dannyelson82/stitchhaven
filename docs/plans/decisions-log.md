@@ -37,3 +37,8 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | Shopping list sums unrounded remaining needs, minus stash, rounded up once (ADR 0009) | Matches "project needs minus stash" without buying extra skeins per chart | Round per chart in `app/shopping.py` |
 | 2026-12-19 | Threads screen has a 4th tab, Colours (design had 3) (ADR 0009) | The calibration screen and colour card needed a home | Move it to Settings |
 | 2026-12-19 | `.gitignore` re-includes `backend/app/data/` | The `data/` rule (runtime data) also hid the shipped thread lists | Rename the folder |
+| 2026-12-19 | Create mode uses only numpy + Pillow, no OpenCV/scikit-* ([ADR 0010](../adr/0010-create-mode-conversion.md)) | Smaller image, pure testable maths; fast enough (1.3 s per 160×128 version) | Swap stages for OpenCV/scikit equivalents in `app/create/` |
+| 2026-12-19 | Photos: ICC profile → sRGB (perceptual) → Lab; HEIC not read (ADR 0010) | Threads are inside sRGB; iOS uploads JPEG | Convert to a wide space instead |
+| 2026-12-19 | Eye highlights protected by a "small bright spot in a dark area" rule; no face detection yet (ADR 0010) | Done-when needs highlights kept; AI detection is phase 0.10 | Replace `highlight_mask` |
+| 2026-12-19 | Colour families, ΔE 8 neighbour rule, skin/fur rules, auto backstitch not built (ADR 0010) | Kept phase 0.6 moving; hand tools come in 0.7 | Build in `app/create/pipeline.py` |
+| 2026-12-19 | Detailed preset merges colours under ΔE 3 instead of 5 (ADR 0010) | At 5 it looked the same as Classic on skies | Change `presets.py` |
