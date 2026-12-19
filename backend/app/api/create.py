@@ -1,0 +1,515 @@
+"""StitchHaven Create mode routes (phase 0.6, addendum §4, ADR 0010).
+
+Wizard steps 1–3: Image → Size & fabric → Pick a version, then Start stitching.
+
+- ``POST /api/create/designs``: upload a picture (kept in the data folder).
+- ``GET /api/create/designs/{id}/image``: the picture, upright and in sRGB.
+- ``GET /api/create/fabrics``; ``POST /api/create/designs/{id}/fabrics``: 3 suggestions.
+- ``POST /api/create/designs/{id}/versions``: make versions (one per preset).
+- ``POST …/versions/{vid}/fix-confetti``: a stronger clean-up of one version.
+- ``POST …/versions/{vid}/start``: turn a version into a chart.
+- ``DELETE /api/create/designs/{id}``: remove a design and its picture (audited).
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import shutil
+import uuid
+from dataclasses import asdict
+from typing import Annotated, Literal
+
+import numpy as np
+from fastapi import APIRouter, Depends, Form, Query, UploadFile
+from fastapi.responses import Response
+from PIL import Image
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import audit
+from app.api.threads import _ensure_catalogue
+from app.auth.deps import UserDep
+from app.codec import decode_uint16_layer, encode_uint16_layer
+from app.config import get_settings
+from app.create.fabrics import COUNTS, Fabric, fabric, fabrics, finished_size, suggest
+from app.create.image import Crop, ImageError, background_mask, crop, load_rgb, prepared_lab
+from app.create.lab import delta_e_2000
+from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, convert, fix_confetti
+from app.create.presets import PRESETS, stronger
+from app.create.quality import report
+from app.db import get_session
+from app.formats.chart import ChartData, ChartError, Thread, persist_chart
+from app.http import api_error
+from app.models import Pattern
+from app.models_stitch import Design, DesignVersion, ThreadCatalogue, UserSetting
+from app.shopping import DEFAULT_WASTE_PERCENT
+from app.threads import effective_lab
+
+router = APIRouter(prefix="/create", tags=["create"])
+
+PresetName = Literal["beginner", "classic", "detailed", "pixel"]
+MIN_SIDE, MAX_SIDE = 20, 500
+
+
+class DesignOut(BaseModel):
+    id: str
+    name: str
+    image_width: int
+    image_height: int
+    pattern_id: str | None
+
+
+class CropIn(BaseModel):
+    x: float = Field(0, ge=0, le=1)
+    y: float = Field(0, ge=0, le=1)
+    w: float = Field(1, gt=0, le=1)
+    h: float = Field(1, gt=0, le=1)
+
+
+class SizeIn(BaseModel):
+    crop: CropIn = CropIn(x=0, y=0, w=1, h=1)
+    width: int = Field(100, ge=MIN_SIDE, le=MAX_SIDE)
+
+
+class FabricOut(BaseModel):
+    id: str
+    name: str
+    type: str
+    hex: str
+
+
+class SuggestionOut(BaseModel):
+    fabric: FabricOut
+    reason: str
+    unstitched_percent: float
+    low_contrast_percent: float
+
+
+class SizeOut(BaseModel):
+    width: int
+    height: int
+    suggestions: list[SuggestionOut]
+
+
+class VersionsIn(SizeIn):
+    fabric_id: str = "antique-white-aida"
+    count: int = Field(14, description="Fabric count (stitches or threads per inch).")
+    over_two: bool = False
+    remove_background: bool = False
+    presets: list[PresetName] = ["beginner", "classic", "detailed"]
+
+
+class PaletteOut(BaseModel):
+    code: str
+    name: str
+    hex: str
+    count: int
+    low_contrast: bool = Field(description="Under ΔE 10 from the fabric: hard to see.")
+
+
+class VersionOut(BaseModel):
+    id: str
+    preset: str
+    width: int
+    height: int
+    grid: str = Field(description="uint16 little-endian palette indices, base64 (0 = fabric).")
+    palette: list[PaletteOut]
+    report: dict[str, object]
+    finished_inches: tuple[float, float]
+
+
+class StartIn(BaseModel):
+    name: str | None = Field(None, max_length=200)
+
+
+class StartOut(BaseModel):
+    pattern_id: str
+
+
+def _design(session: Session, design_id: str) -> Design:
+    design = session.get(Design, design_id)
+    if design is None:
+        raise api_error(404, "design_not_found")
+    return design
+
+
+def _image_path(design: Design) -> str:
+    if not design.image_path:
+        raise api_error(404, "design_not_found")
+    return str(get_settings().data_dir / design.image_path)
+
+
+def _picture(design: Design) -> Image.Image:
+    with open(_image_path(design), "rb") as fh:
+        return load_rgb(fh.read())
+
+
+def _fabric_out(f: Fabric) -> FabricOut:
+    return FabricOut(id=f.id, name=f.name, type=f.type, hex=f.hex)
+
+
+@router.post("/designs", response_model=DesignOut, summary="Start a design from a picture")
+async def create_design(
+    file: UploadFile,
+    session: Annotated[Session, Depends(get_session)],
+    principal: UserDep,
+    name: Annotated[str | None, Form(max_length=200)] = None,
+) -> DesignOut:
+    settings = get_settings()
+    max_bytes = settings.import_max_upload_mb * 1024 * 1024
+    data = await file.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise api_error(400, "import_file_too_large", max_mb=settings.import_max_upload_mb)
+    try:
+        image = load_rgb(data)
+    except ImageError as exc:
+        raise api_error(400, "create_image_invalid", message=str(exc)) from exc
+    design_id = uuid.uuid4().hex
+    folder = settings.data_dir / "designs" / design_id
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "original").write_bytes(data)
+    title = (name or (file.filename or "Design").rsplit(".", 1)[0]).strip()[:200] or "Design"
+    design = Design(
+        id=design_id,
+        owner_id=principal.user_id,
+        name=title,
+        image_path=f"designs/{design_id}/original",
+        width=100,
+        height=max(1, round(100 * image.size[1] / image.size[0])),
+        preset="classic",
+        settings_json=json.dumps({"image_size": list(image.size)}),
+    )
+    session.add(design)
+    session.commit()
+    return DesignOut(
+        id=design.id,
+        name=design.name,
+        image_width=image.size[0],
+        image_height=image.size[1],
+        pattern_id=None,
+    )
+
+
+@router.get("/designs", response_model=list[DesignOut], summary="Your designs, newest first")
+def list_designs(
+    session: Annotated[Session, Depends(get_session)], principal: UserDep
+) -> list[DesignOut]:
+    rows = session.execute(
+        select(Design)
+        .where(Design.owner_id == principal.user_id)
+        .order_by(Design.created_at.desc())
+    ).scalars()
+    out = []
+    for row in rows:
+        size = json.loads(row.settings_json or "{}").get("image_size", [0, 0])
+        out.append(
+            DesignOut(
+                id=row.id,
+                name=row.name,
+                image_width=size[0],
+                image_height=size[1],
+                pattern_id=row.pattern_id,
+            )
+        )
+    return out
+
+
+@router.get("/designs/{design_id}/image", summary="The picture (upright, sRGB JPEG)")
+def design_image(
+    design_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    max: Annotated[int, Query(ge=64, le=2048)] = 1024,  # noqa: A002
+) -> Response:
+    image = _picture(_design(session, design_id))
+    image.thumbnail((max, max))
+    out = io.BytesIO()
+    image.save(out, format="JPEG", quality=88)
+    return Response(out.getvalue(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.delete("/designs/{design_id}", status_code=204, summary="Delete a design and its picture")
+def delete_design(
+    design_id: str, session: Annotated[Session, Depends(get_session)], principal: UserDep
+) -> Response:
+    design = _design(session, design_id)
+    folder = get_settings().data_dir / "designs" / design.id
+    audit.record(session, principal.actor, "design.deleted", design.id, {"name": design.name})
+    session.delete(design)
+    session.commit()
+    shutil.rmtree(folder, ignore_errors=True)
+    return Response(status_code=204)
+
+
+@router.get("/fabrics", response_model=list[FabricOut], summary="Every fabric colour")
+def list_fabrics() -> list[FabricOut]:
+    return [_fabric_out(f) for f in fabrics()]
+
+
+def _small_lab(
+    design: Design, body: SizeIn, preset_name: str = "classic"
+) -> tuple[np.ndarray[tuple[int, ...], np.dtype[np.float64]], int]:
+    p = PRESETS[preset_name]
+    image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
+    height = max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
+    lab = prepared_lab(
+        image,
+        body.width,
+        height,
+        smooth=p.smooth,
+        contrast=p.contrast,
+        saturation=p.saturation,
+        pixel_art=p.pixel_art,
+    )
+    return lab, height
+
+
+@router.post(
+    "/designs/{design_id}/fabrics",
+    response_model=SizeOut,
+    summary="Stitch size for a width, and 3 fabric suggestions",
+)
+def suggest_fabrics(
+    design_id: str, body: SizeIn, session: Annotated[Session, Depends(get_session)]
+) -> SizeOut:
+    design = _design(session, design_id)
+    try:
+        lab, height = _small_lab(design, body)
+    except ImageError as exc:
+        raise api_error(400, "create_image_invalid", message=str(exc)) from exc
+    return SizeOut(
+        width=body.width,
+        height=height,
+        suggestions=[
+            SuggestionOut(
+                fabric=_fabric_out(s.fabric),
+                reason=s.reason,
+                unstitched_percent=s.unstitched_percent,
+                low_contrast_percent=s.low_contrast_percent,
+            )
+            for s in suggest(lab)
+        ],
+    )
+
+
+def _catalogue(session: Session) -> list[CatalogueThread]:
+    _ensure_catalogue(session)
+    rows = session.execute(select(ThreadCatalogue).where(ThreadCatalogue.brand == "DMC")).scalars()
+    return [CatalogueThread(r.code, r.name, effective_lab(r)) for r in rows]
+
+
+def _waste(session: Session, owner_id: str) -> float:
+    row = session.execute(
+        select(UserSetting).where(
+            UserSetting.owner_id == owner_id, UserSetting.key == "waste_percent"
+        )
+    ).scalar_one_or_none()
+    return (
+        float(row.value)
+        if row is not None and isinstance(row.value, (int, float))
+        else DEFAULT_WASTE_PERCENT
+    )
+
+
+def _save_version(
+    session: Session, design: Design, preset: str, result: Conversion, settings: dict[str, object]
+) -> DesignVersion:
+    latest = session.execute(
+        select(DesignVersion.version)
+        .where(DesignVersion.design_id == design.id)
+        .order_by(DesignVersion.version.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    h, w = result.grid.shape
+    row = DesignVersion(
+        id=uuid.uuid4().hex,
+        design_id=design.id,
+        version=(latest or 0) + 1,
+        layer_full=encode_uint16_layer(result.grid.ravel().tolist()),
+        layers_json=json.dumps(
+            {
+                "width": w,
+                "height": h,
+                "protect": base64.b64encode(np.packbits(result.protect.ravel()).tobytes()).decode(),
+                "settings": settings,
+            }
+        ),
+        palette_json=json.dumps([asdict(c) for c in result.palette]),
+        note=preset,
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _load_version(row: DesignVersion) -> tuple[Conversion, dict[str, object]]:
+    layers = json.loads(row.layers_json)
+    w, h = int(layers["width"]), int(layers["height"])
+    grid = np.array(decode_uint16_layer(row.layer_full), dtype=np.int32).reshape(h, w)
+    protect = np.unpackbits(np.frombuffer(base64.b64decode(layers["protect"]), dtype=np.uint8))
+    palette = [
+        PaletteColour(
+            c["code"], c["name"], (c["lab"][0], c["lab"][1], c["lab"][2]), c["hex"], c["count"]
+        )
+        for c in json.loads(row.palette_json)
+    ]
+    conversion = Conversion(
+        grid=grid, palette=palette, protect=protect[: w * h].reshape(h, w).astype(bool)
+    )
+    return conversion, dict(layers.get("settings", {}))
+
+
+def _version_out(
+    row: DesignVersion, conversion: Conversion, settings: dict[str, object], waste: float
+) -> VersionOut:
+    h, w = conversion.grid.shape
+    count = int(settings.get("count", 14))  # type: ignore[call-overload]
+    over_two = bool(settings.get("over_two", False))
+    chosen = fabric(str(settings.get("fabric_id", ""))) or fabrics()[1]
+    return VersionOut(
+        id=row.id,
+        preset=row.note or "classic",
+        width=w,
+        height=h,
+        grid=base64.b64encode(encode_uint16_layer(conversion.grid.ravel().tolist())).decode(),
+        palette=[
+            PaletteOut(
+                code=c.code,
+                name=c.name,
+                hex=c.hex,
+                count=c.count,
+                low_contrast=bool(delta_e_2000(np.array(c.lab), np.array(chosen.lab)) < 10),
+            )
+            for c in conversion.palette
+        ],
+        report=report(
+            conversion.grid, fabric_count=count, over_two=over_two, waste_percent=waste
+        ).as_dict(),
+        finished_inches=finished_size(w, h, count, over_two),
+    )
+
+
+@router.post(
+    "/designs/{design_id}/versions",
+    response_model=list[VersionOut],
+    summary="Make one version per preset, each with its quality report",
+)
+def make_versions(
+    design_id: str,
+    body: VersionsIn,
+    session: Annotated[Session, Depends(get_session)],
+    principal: UserDep,
+) -> list[VersionOut]:
+    design = _design(session, design_id)
+    chosen = fabric(body.fabric_id)
+    if chosen is None:
+        raise api_error(400, "fabric_unknown")
+    if body.count not in COUNTS:
+        raise api_error(400, "fabric_count_invalid")
+    catalogue = _catalogue(session)
+    waste = _waste(session, principal.user_id)
+    settings: dict[str, object] = {
+        "crop": body.crop.model_dump(),
+        "width": body.width,
+        "fabric_id": chosen.id,
+        "count": body.count,
+        "over_two": body.over_two,
+        "remove_background": body.remove_background,
+    }
+    out = []
+    try:
+        image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
+    except ImageError as exc:
+        raise api_error(400, "create_image_invalid", message=str(exc)) from exc
+    height = max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
+    for name in dict.fromkeys(body.presets):
+        p = PRESETS[name]
+        lab = prepared_lab(
+            image,
+            body.width,
+            height,
+            smooth=p.smooth,
+            contrast=p.contrast,
+            saturation=p.saturation,
+            pixel_art=p.pixel_art,
+        )
+        background = background_mask(lab) if body.remove_background else None
+        result = convert(lab, catalogue, p, fabric_lab=chosen.lab, background=background)
+        row = _save_version(session, design, name, result, settings)
+        out.append(_version_out(row, result, settings, waste))
+    design.width, design.height = body.width, height
+    design.crop_json = json.dumps(settings["crop"])
+    design.fabric_json = json.dumps(
+        {"id": chosen.id, "count": body.count, "over_two": body.over_two}
+    )
+    design.settings_json = json.dumps({**json.loads(design.settings_json or "{}"), **settings})
+    session.commit()
+    return out
+
+
+def _version(session: Session, design: Design, version_id: str) -> DesignVersion:
+    row = session.get(DesignVersion, version_id)
+    if row is None or row.design_id != design.id:
+        raise api_error(404, "design_not_found")
+    return row
+
+
+@router.post(
+    "/designs/{design_id}/versions/{version_id}/fix-confetti",
+    response_model=VersionOut,
+    summary="Fix confetti: merge lone stitches into the colour around them",
+)
+def fix_version(
+    design_id: str,
+    version_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    principal: UserDep,
+) -> VersionOut:
+    design = _design(session, design_id)
+    conversion, settings = _load_version(_version(session, design, version_id))
+    row = _version(session, design, version_id)
+    preset = PRESETS.get(row.note or "classic", PRESETS["classic"])
+    fixed = fix_confetti(conversion, stronger(preset))
+    new = _save_version(session, design, row.note or "classic", fixed, settings)
+    session.commit()
+    return _version_out(new, fixed, settings, _waste(session, principal.user_id))
+
+
+@router.post(
+    "/designs/{design_id}/versions/{version_id}/start",
+    response_model=StartOut,
+    summary="Start stitching: turn this version into a chart",
+)
+def start_version(
+    design_id: str,
+    version_id: str,
+    body: StartIn,
+    session: Annotated[Session, Depends(get_session)],
+) -> StartOut:
+    design = _design(session, design_id)
+    conversion, settings = _load_version(_version(session, design, version_id))
+    h, w = conversion.grid.shape
+    chosen = fabric(str(settings.get("fabric_id", ""))) or fabrics()[1]
+    chart = ChartData(
+        width=w,
+        height=h,
+        name=(body.name or design.name)[:200],
+        palette=[Thread(code=c.code, name=c.name, rgb_hex=c.hex) for c in conversion.palette],
+        full=conversion.grid.ravel().tolist(),
+        fabric_count=int(settings.get("count", 14)),  # type: ignore[call-overload]
+    )
+    try:
+        pattern_id = persist_chart(session, chart, source_filename=f"{design.name} (Create)")
+    except ChartError as exc:
+        raise api_error(400, "chart_file_invalid", message=str(exc)) from exc
+    pattern = session.get(Pattern, pattern_id)
+    if pattern is not None:
+        pattern.fabric_type = chosen.type
+        pattern.fabric_name = chosen.name
+        pattern.fabric_over_two = bool(settings.get("over_two", False))
+        pattern.fabric_lab_l, pattern.fabric_lab_a, pattern.fabric_lab_b = chosen.lab
+    design.pattern_id = pattern_id
+    session.commit()
+    return StartOut(pattern_id=pattern_id)
