@@ -12,17 +12,19 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import PurePath
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import audit
 from app.auth.deps import UserDep
+from app.chart_parts import PartError, add_part
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.formats.chart import ChartData, ChartError, load_chart, persist_chart
@@ -31,6 +33,7 @@ from app.formats.pat import parse_pat
 from app.formats.xsd import parse_xsd
 from app.http import api_error, content_disposition
 from app.models import Pattern, ProgressEvent
+from app.models_stitch import ChartSource
 from app.stitchhaven_file import (
     StitchHavenFileError,
     build_stitchhaven_file,
@@ -173,3 +176,87 @@ def export_oxs(
         media_type="application/xml",
         headers={"Content-Disposition": content_disposition(f"{chart.name}.oxs")},
     )
+
+
+class AddPartIn(BaseModel):
+    part_id: str = Field(description="A chart imported on its own, to merge in and remove.")
+    x: int = Field(ge=0, le=999, description="Column of the part's left edge (0 = first).")
+    y: int = Field(ge=0, le=999, description="Row of the part's top edge (0 = first).")
+
+
+class AddPartOut(BaseModel):
+    part_number: int
+    width: int
+    height: int
+    added_cells: int
+    conflicts: int = Field(description="Overlapping squares where the main chart was kept.")
+    new_threads: int
+
+
+class ChartSourceOut(BaseModel):
+    filename: str
+    part_number: int
+    x: int
+    y: int
+    width: int
+    height: int
+    added_at: datetime
+
+
+@router.post(
+    "/patterns/{pattern_id}/parts",
+    response_model=AddPartOut,
+    summary="Add another imported chart as a part (multi-file charts, stitch-alongs)",
+)
+def add_chart_part(
+    pattern_id: str,
+    body: AddPartIn,
+    session: Annotated[Session, Depends(get_session)],
+    principal: UserDep,
+) -> AddPartOut:
+    target = session.get(Pattern, pattern_id)
+    part = session.get(Pattern, body.part_id)
+    if target is None or part is None:
+        raise api_error(404, "pattern_not_found")
+    try:
+        result = add_part(session, target, part, body.x, body.y)
+    except PartError as error:
+        raise api_error(400, "chart_part_invalid", reason=str(error)) from error
+    audit.record(
+        session,
+        principal.actor,
+        "chart.part_added",
+        pattern_id,
+        {"part": body.part_id, "x": body.x, "y": body.y, "number": result.part_number},
+    )
+    session.commit()
+    return AddPartOut(**result.__dict__)
+
+
+@router.get(
+    "/patterns/{pattern_id}/sources",
+    response_model=list[ChartSourceOut],
+    summary="The files a chart was built from",
+)
+def list_chart_sources(
+    pattern_id: str, session: Annotated[Session, Depends(get_session)]
+) -> list[ChartSourceOut]:
+    if session.get(Pattern, pattern_id) is None:
+        raise api_error(404, "pattern_not_found")
+    rows = session.execute(
+        select(ChartSource)
+        .where(ChartSource.pattern_id == pattern_id)
+        .order_by(ChartSource.part_number)
+    ).scalars()
+    return [
+        ChartSourceOut(
+            filename=r.filename,
+            part_number=r.part_number,
+            x=r.area_x,
+            y=r.area_y,
+            width=r.area_width,
+            height=r.area_height,
+            added_at=r.added_at.replace(tzinfo=r.added_at.tzinfo or UTC),
+        )
+        for r in rows
+    ]
