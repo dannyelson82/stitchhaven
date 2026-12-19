@@ -18,7 +18,9 @@ from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app import audit
 from app.activity import compute_activity
+from app.auth.deps import UserDep
 from app.codec import (
     bitmap_byte_length,
     bytes_to_base64,
@@ -140,6 +142,10 @@ def get_grid(pattern_id: str, session: Annotated[Session, Depends(get_session)])
         layer_quarter=bytes_to_base64(grid.layer_quarter)
         if grid.layer_quarter is not None
         else None,
+        layer_half_dir=bytes_to_base64(grid.layer_half_dir)
+        if grid.layer_half_dir is not None
+        else None,
+        layer_slots=bytes_to_base64(grid.layer_slots) if grid.layer_slots is not None else None,
         backstitch=json.loads(grid.backstitch_json),
         french_knots=json.loads(grid.french_knots_json),
     )
@@ -164,6 +170,12 @@ def _progress_out(pattern: Pattern, progress: Progress) -> ProgressOut:
         bitmap_knots=bytes_to_base64(progress.bitmap_knots)
         if progress.bitmap_knots is not None
         else None,
+        bitmap_slots=bytes_to_base64(progress.bitmap_slots)
+        if progress.bitmap_slots is not None
+        else None,
+        stitched_count_slots=count_set_bits(progress.bitmap_slots or b""),
+        last_row=progress.last_row,
+        last_col=progress.last_col,
         stitched_count_half=count_set_bits(progress.bitmap_half or b""),
         stitched_count_quarter=count_set_bits(progress.bitmap_quarter or b""),
         stitched_count_backstitch=count_set_bits(progress.bitmap_backstitch or b""),
@@ -204,6 +216,7 @@ _LAYER_ATTR = {
     "full": "bitmap",
     "half": "bitmap_half",
     "quarter": "bitmap_quarter",
+    "slot": "bitmap_slots",  # StitchHaven
     "backstitch": "bitmap_backstitch",
     "knot": "bitmap_knots",
 }
@@ -218,8 +231,26 @@ def _layer_bound(pattern: Pattern, layer: str) -> int:
     if layer in ("full", "half", "quarter"):
         return pattern.width * pattern.height
     assert pattern.grid is not None  # guaranteed by the caller, see sync_progress
+    if layer == "slot":  # StitchHaven: 4 slots per cell, only if the chart has slots
+        return pattern.width * pattern.height * 4 if pattern.grid.layer_slots is not None else 0
+    assert pattern.grid is not None  # guaranteed by the caller, see sync_progress
     field = "backstitch_json" if layer == "backstitch" else "french_knots_json"
     return len(json.loads(getattr(pattern.grid, field)))
+
+
+def _last_marked_cell(pattern: Pattern, ops: list[ProgressOp]) -> tuple[int, int] | None:
+    """StitchHaven: (row, col) of the last op that marked a grid cell or slot."""
+    for op in reversed(ops):
+        if not op.stitched:
+            continue
+        if op.layer in ("full", "half", "quarter"):
+            cell = op.index
+        elif op.layer == "slot":
+            cell = op.index // 4
+        else:
+            continue
+        return divmod(cell, pattern.width)
+    return None
 
 
 @router.post(
@@ -291,11 +322,18 @@ def sync_progress(
         progress.version = new_version
         progress.stitched_count = count_set_bits(progress.bitmap)
 
+        # StitchHaven: last-stitch marker = the last cell marked in this batch.
+        last = _last_marked_cell(pattern, payload.ops)
+        if last is not None:
+            progress.last_row, progress.last_col = last
+            progress.last_at = datetime.now(UTC)
+
         session.add(
             ProgressEvent(
                 pattern_id=pattern_id,
                 ops_json=json.dumps([op.model_dump() for op in payload.ops]),
                 version_after=new_version,
+                device=payload.device,
             )
         )
         session.commit()
@@ -363,12 +401,16 @@ def export_pattern(
 
 
 @router.delete("/{pattern_id}", status_code=204, summary="Delete a pattern")
-def delete_pattern(pattern_id: str, session: Annotated[Session, Depends(get_session)]) -> Response:
+def delete_pattern(
+    pattern_id: str, session: Annotated[Session, Depends(get_session)], principal: UserDep
+) -> Response:
     """Deletes a pattern with everything that belongs to it — palette, grid,
     progress and its activity log (ORM cascades, plus `ON DELETE CASCADE` for
     `progress_events`). An import job that created it only loses its link
     (`ON DELETE SET NULL`). Irreversible: the client asks for confirmation."""
-    session.delete(_get_pattern(session, pattern_id))
+    pattern = _get_pattern(session, pattern_id)
+    audit.record(session, principal.actor, "pattern.deleted", pattern_id, {"name": pattern.name})
+    session.delete(pattern)
     session.commit()
     return Response(status_code=204)
 
