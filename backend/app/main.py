@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse
 
 from app.api.auth import router as auth_router
 from app.api.backup import router as backup_router
+from app.api.formats import router as formats_router
 from app.api.health import router as health_router
 from app.api.imports import router as imports_router
 from app.api.patterns import router as patterns_router
@@ -135,6 +136,8 @@ def create_app() -> FastAPI:
     app.include_router(imports_router, prefix="/api", dependencies=protected)
     app.include_router(recipes_router, prefix="/api", dependencies=protected)
     app.include_router(backup_router, prefix="/api", dependencies=protected)
+    # StitchHaven (phase 0.3): chart files (OXS, XSD, PAT, .stitchhaven).
+    app.include_router(formats_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 
