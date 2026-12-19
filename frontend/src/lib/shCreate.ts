@@ -1,0 +1,130 @@
+// StitchHaven (phase 0.6): Create mode — the routes in backend/app/api/create.py.
+import { apiFetch } from "./api";
+import { json } from "./shComfort";
+
+export type Preset = "beginner" | "classic" | "detailed" | "pixel";
+
+export interface Design {
+  id: string;
+  name: string;
+  image_width: number;
+  image_height: number;
+  pattern_id: string | null;
+}
+
+export interface Crop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Fabric {
+  id: string;
+  name: string;
+  type: string;
+  hex: string;
+}
+
+export interface FabricSuggestion {
+  fabric: Fabric;
+  reason: "matches_background" | "light_classic" | "dark_glow" | "soft_neutral";
+  unstitched_percent: number;
+  low_contrast_percent: number;
+}
+
+export interface QualityReport {
+  colours: number;
+  stitches: number;
+  lone_stitches: number;
+  lone_percent: number;
+  average_patch: number;
+  rare_colours: number;
+  thread_changes_per_row: number;
+  thread_changes: "low" | "medium" | "high";
+  skeins: number;
+  waste_percent: number;
+  busy_rows: number;
+  scattered_colours: number;
+  grade: "very_easy" | "good" | "fair" | "challenging";
+}
+
+export interface Version {
+  id: string;
+  preset: Preset;
+  width: number;
+  height: number;
+  grid: string;
+  palette: {
+    code: string;
+    name: string;
+    hex: string;
+    count: number;
+    low_contrast: boolean;
+  }[];
+  report: QualityReport;
+  finished_inches: [number, number];
+}
+
+export interface VersionRequest {
+  crop: Crop;
+  width: number;
+  fabric_id: string;
+  count: number;
+  over_two: boolean;
+  remove_background: boolean;
+}
+
+export async function uploadDesign(file: File): Promise<Design> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await apiFetch("/api/create/designs", {
+    method: "POST",
+    body,
+  });
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null)) as {
+      detail?: { message?: string };
+    } | null;
+    throw new Error(detail?.detail?.message ?? `HTTP ${response.status}`);
+  }
+  return (await response.json()) as Design;
+}
+
+export const designImageUrl = (id: string, max = 1024): string =>
+  `/api/create/designs/${id}/image?max=${max}`;
+export const fetchFabrics = (): Promise<Fabric[]> => json("/create/fabrics");
+export const suggestFabrics = (
+  id: string,
+  crop: Crop,
+  width: number,
+): Promise<{
+  width: number;
+  height: number;
+  suggestions: FabricSuggestion[];
+}> =>
+  json(`/create/designs/${id}/fabrics`, {
+    method: "POST",
+    body: JSON.stringify({ crop, width }),
+  });
+export const makeVersions = (
+  id: string,
+  request: VersionRequest,
+): Promise<Version[]> =>
+  json(`/create/designs/${id}/versions`, {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+export const fixConfetti = (id: string, versionId: string): Promise<Version> =>
+  json(`/create/designs/${id}/versions/${versionId}/fix-confetti`, {
+    method: "POST",
+  });
+export const startStitching = (
+  id: string,
+  versionId: string,
+  name: string,
+): Promise<{ pattern_id: string }> =>
+  json(`/create/designs/${id}/versions/${versionId}/start`, {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });

@@ -23,7 +23,7 @@ class Preset:
 PRESETS: dict[str, Preset] = {
     "beginner": Preset("beginner", 12, 3, 0.3, 0.06, 3, 8, 30, 4),
     "classic": Preset("classic", 25, 2, 0.3, 0.06, 2, 4, 30, 4),
-    "detailed": Preset("detailed", 50, 1, 0.2, 0.04, 1, 2, 10, 1),
+    "detailed": Preset("detailed", 50, 1, 0.2, 0.04, 1, 2, 10, 1, merge_delta_e=3.0),
     "pixel": Preset("pixel", 255, 0, 0.0, 0.0, 0, 0, 0, 0, merge_delta_e=0.0, pixel_art=True),
 }
 
