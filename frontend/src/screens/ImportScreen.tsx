@@ -18,7 +18,10 @@ import { useWideLayout } from "../lib/hooks";
 import { unresolvedUncertainCells } from "../lib/importFills";
 import {
   commitImport,
+  CHART_FILE_PATTERN,
   createImport,
+  importChartFile,
+  type ApiChartImport,
   createRecipe,
   extractImport,
   fetchImport,
@@ -156,6 +159,11 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
     setUploading(true);
     setUploadError(null);
     try {
+      // StitchHaven (phase 0.3): chart files skip the PDF wizard.
+      if (CHART_FILE_PATTERN.test(file.name)) {
+        setChartResult(await importChartFile(file));
+        return;
+      }
       const created = await createImport(file);
       manualEditRef.current = false;
       manualFabricEditRef.current = false;
@@ -195,6 +203,8 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.id, job?.detecting]);
+
+  const [chartResult, setChartResult] = useState<ApiChartImport | null>(null);
 
   const onFileChosen = (event: ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -459,7 +469,49 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
       </div>
 
       <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "6px 20px 20px" }}>
-        {step === 1 && (
+        {step === 1 && chartResult !== null && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              padding: 20,
+              borderRadius: 26,
+              background: "var(--color-surface)",
+            }}
+          >
+            <div style={{ fontFamily: "var(--font-heading)", fontSize: 19 }}>
+              {t("sh.import.chart.done", { name: chartResult.name })}
+            </div>
+            <div className="text-muted" style={{ fontSize: 13 }}>
+              {t("sh.import.chart.size", {
+                width: chartResult.width,
+                height: chartResult.height,
+                colours: chartResult.colours,
+              })}
+            </div>
+            {chartResult.warnings.length > 0 && (
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{t("sh.import.chart.warnings")}</div>
+                <ul style={{ margin: "6px 0 0", paddingLeft: 20, fontSize: 13 }}>
+                  {chartResult.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minHeight: 44 }}
+              onClick={() => onFinish(chartResult.pattern_id)}
+            >
+              {t("sh.import.chart.open")}
+            </button>
+          </div>
+        )}
+
+        {step === 1 && chartResult === null && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="dropzone">
               <UploadIcon size={40} />
@@ -473,7 +525,7 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
                 {uploading ? t("import.drop.uploading") : t("import.drop.choose")}
                 <input
                   type="file"
-                  accept="application/pdf,image/png,image/jpeg"
+                  accept="application/pdf,image/png,image/jpeg,.oxs,.xml,.pat,.xsd"
                   style={{ display: "none" }}
                   disabled={uploading}
                   onChange={onFileChosen}

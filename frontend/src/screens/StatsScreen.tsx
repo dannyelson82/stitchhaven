@@ -1,6 +1,6 @@
 import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
-import { patternExportUrl } from "../lib/api";
+import { patternExportUrl, patternOxsExportUrl } from "../lib/api";
 import { useNumberFormat, useSessionRelativeTime, useWeekdayLabel } from "../lib/format";
 import { STITCHES_PER_SKEIN, type ColorCount, type PatternTotals } from "../pattern/counts";
 import type { Pattern } from "../pattern/types";
@@ -57,6 +57,13 @@ export function StatsScreen({ pattern, counts, totals, activity, sessions }: Sta
           href={patternExportUrl(pattern.id)}
         >
           {t("stats.export")}
+        </a>
+        <a
+          className="btn btn-secondary"
+          style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
+          href={patternOxsExportUrl(pattern.id)}
+        >
+          {t("sh.stats.exportOxs")}
         </a>
         </div>
       </div>
