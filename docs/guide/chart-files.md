@@ -1,0 +1,52 @@
+# Chart files, backups of one chart, and charts in several parts
+
+## Open a chart file from another program
+
+StitchHaven reads these files straight away, with no cropping steps:
+
+- **OXS** (`.oxs`), from KG-Chart, WinStitch/MacStitch, Ursa and others;
+- **PCStitch 7** (`.pat`);
+- **Pattern Maker 4.8** (`.xsd`);
+- **StitchHaven chart file** (`.stitchhaven`, see below).
+
+1. On the home screen, tap **Add a chart** (or **Import** in the menu).
+2. Tap **Choose a file** and pick the file.
+3. StitchHaven shows the chart's name and size. Under **Please check** it lists
+   anything it couldn't keep, for example a bead, a blend of two threads, or a
+   non-DMC thread. Threads it can't match are kept with their colour and a name
+   starting with **U** (U1, U2…) so you can see them.
+4. Tap **Open the chart**.
+
+Older PCStitch or Pattern Maker versions aren't read yet. In that program, save or
+export the chart as **OXS** or **PDF** and import that instead.
+
+## Save one chart with its progress (.stitchhaven)
+
+Use this to move a chart to another StitchHaven, or to keep a copy of one chart.
+
+1. Open the chart, then go to **Stats**.
+2. Tap **Export (.stitchhaven)**. The file has the chart, your marks and the history
+   behind your statistics.
+3. To open it again, import it like any chart file (above). It always becomes a new
+   chart; nothing is replaced.
+
+**Export (.oxs)** on the same screen makes a file other cross-stitch programs can open
+(the chart only, without your progress).
+
+## A chart in several PDFs, or a stitch-along
+
+1. Import the first file (for example the top-left page set) as usual.
+2. Import each other file the same way. Each one shows up in the library for now.
+3. Open the first chart, tap **Back**, then **Stats**.
+4. Under **Parts of this chart**, tap **Add a part**.
+5. Pick the part, then where it goes: **To the right of the chart**, **Below the
+   chart**, or **At a column and row** (the column and row where the part's top-left
+   square goes; the first square is column 1, row 1).
+6. Tap **Add**. The part joins this chart and leaves the library.
+
+Your progress never moves, and squares that are already in the chart are never
+changed. If pages overlap, StitchHaven keeps what was there and tells you how many
+squares overlapped.
+
+**Tip:** if you stitch on more than one device, let them sync (open the app on each,
+online) before adding a part.

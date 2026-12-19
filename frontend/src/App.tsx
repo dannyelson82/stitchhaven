@@ -189,6 +189,7 @@ export function App() {
                 totals={tracker.totals}
                 activity={patternActivity.activity}
                 sessions={patternActivity.sessions}
+                onChartChanged={() => void library.refresh()}
               />
             )
           }

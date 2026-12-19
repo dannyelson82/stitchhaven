@@ -459,6 +459,73 @@ export function createImport(file: File, signal?: AbortSignal): Promise<ApiImpor
   });
 }
 
+/** StitchHaven (phase 0.3): a finished chart file (OXS, PCStitch, Pattern Maker). */
+export interface ApiChartImport {
+  pattern_id: string;
+  name: string;
+  width: number;
+  height: number;
+  colours: number;
+  warnings: string[];
+}
+
+/** File names the chart-file importer reads directly (no PDF wizard). */
+export const CHART_FILE_PATTERN = /\.(oxs|xml|pat|xsd|stitchhaven)$/i;
+
+export function importChartFile(file: File): Promise<ApiChartImport> {
+  const body = new FormData();
+  body.append("file", file);
+  return request<ApiChartImport>("/charts/import", { method: "POST", body });
+}
+
+/** StitchHaven (phase 0.3): one file a chart was built from. */
+export interface ApiChartSource {
+  filename: string;
+  part_number: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  added_at: string;
+}
+
+export interface ApiAddPartResult {
+  part_number: number;
+  width: number;
+  height: number;
+  added_cells: number;
+  conflicts: number;
+  new_threads: number;
+}
+
+export function fetchChartSources(id: string): Promise<ApiChartSource[]> {
+  return request<ApiChartSource[]>(`/patterns/${id}/sources`);
+}
+
+/** Merges chart `partId` into chart `id` at column `x`, row `y` (0-based). */
+export function addChartPart(
+  id: string,
+  partId: string,
+  x: number,
+  y: number,
+): Promise<ApiAddPartResult> {
+  return request<ApiAddPartResult>(`/patterns/${id}/parts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ part_id: partId, x, y }),
+  });
+}
+
+/** StitchHaven (phase 0.3): chart, progress and history, to move or keep. */
+export function patternStitchHavenExportUrl(id: string): string {
+  return `/api/patterns/${id}/export/stitchhaven`;
+}
+
+/** StitchHaven (phase 0.3): the chart as OXS, readable by other programs. */
+export function patternOxsExportUrl(id: string): string {
+  return `/api/patterns/${id}/export/oxs`;
+}
+
 export function fetchImport(jobId: string, signal?: AbortSignal): Promise<ApiImportJob> {
   return request<ApiImportJob>(`/imports/${jobId}`, withSignal(signal));
 }

@@ -27,6 +27,11 @@ Third-party components
 - Thread colour data: DMC colour values derive from
   https://github.com/sharlagelfand/dmc (MIT) and, for catalogue and brand conversion
   data, from Kate-nc/cross-stitch ("stitchx", ISC), where noted in the data files.
+- Chart file formats: the OXS, Pattern Maker XSD and PCStitch PAT readers in
+  backend/app/formats/ follow the format notes and importers of Kate-nc/cross-stitch
+  (ISC, Copyright (c) its authors), rewritten in Python.
+- Interface fonts: Inter and Space Grotesk (SIL Open Font License 1.1), bundled from
+  the @fontsource packages.
 - Fonts: "StitchHaven Symbols" is drawn for this project and licensed under the SIL
   Open Font License 1.1 (see fonts/ when present). Glyph shapes may start from
   DejaVu (Bitstream Vera licence) and Noto Sans Symbols 2 (OFL).

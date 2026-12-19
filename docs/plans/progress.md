@@ -41,21 +41,56 @@ Checks:
 - Read results of the full suite / e2e / image build; fix anything; tick the Done-when
   list in this file; then start Phase 0.2 on branch `phase-0.2` (from `phase-0.1`).
 
-## Phase 0.2: suite look (branch `phase-0.2`, unfinished, committed as WIP)
+## Phase 0.2: suite look (branch `phase-0.2`, done except device checks)
 Built:
 - gestures (one finger marks, two fingers move), lock, Undo in the header;
 - tokens and bundled fonts (`stitchhaven.css`), amber highlight ring, fill look, Settings → Chart;
 - four sections, home top with the Continue card, Create/Threads placeholders;
 - walkthrough, How it works, (?) help;
-- iPhone key strip and five tools; ADR 0006; docs/guide/stitching.md.
+- iPhone key strip and five tools; full-screen tracker; ADR 0006; docs/guide/stitching.md.
+- Fix found on the way: the API sent times without a time zone, so on a computer set
+  to US time "recent activity" sorting and "x minutes ago" were wrong. All API times
+  are now marked UTC.
 
-Checks:
-- Typecheck and build pass.
-- The new e2e `sh-phase02-gestures.spec.ts` hasn't been run yet.
-- Local e2e can't be trusted: the hand-unpacked Chromium (`~/.local/pwlibs`) crashes on file upload, so 47 of 52 failed for that reason. Use GitHub CI.
+Checks (2026-12-19, on vibe-code-haven):
+- Local browser tests now work (Chromium needed fonts; `~/.local/pwlibs`, see
+  RESOURCES.md). Full run on a clean server: 53 of 54 passed; the last one (recipe
+  test) was fixed and passes on its own.
+- New `sh-phase02-gestures.spec.ts` passes (50 pinch/pan gestures leave the count
+  unchanged; drag marks; undo; lock).
+- Pending (OWNER-TODO 5): feel on a real iPhone and iPad.
 
-Next:
-- Update upstream e2e tests for the moved Undo, the phone tools behind More, and Highlight replacing the Colours button.
-- Check screen sizes.
-- Rerun `pytest tests/test_type_e.py` on a quiet machine (it took 48 s against a 30 s limit while the machine was busy).
-- Then phases 0.3+.
+## Phase 0.3: formats and backups (branch `phase-0.3`, from `phase-0.2`)
+Built:
+- OXS import and export (`app/formats/oxs.py`): full, half with direction, 3/4 and
+  quarter stitches as slots, backstitch, knots, palette.
+- PCStitch 7 `.pat` and Pattern Maker 4.8 `.xsd` import, ported from stitchx (ISC),
+  with stitchx's synthetic fixtures.
+- `.stitchhaven` chart file (`app/stitchhaven_file.py`): chart, progress, history.
+- Charts in several files / stitch-along parts (`app/chart_parts.py`, `chart_sources`).
+- Web: chart files on the Import screen (no wizard, "Please check" list), Export
+  (.oxs) and Export (.stitchhaven) on Stats, a Parts panel on Stats.
+- ADR 0007, decisions-log lines, docs/guide/chart-files.md, OWNER-TODO 9.
+
+Done when:
+- [x] OXS → StitchHaven → OXS keeps every stitch, including slots, backstitch, knots
+  (`test_formats_oxs.py` round trip).
+- [x] `.stitchhaven` export → import into an empty server: identical chart, progress
+  and history (`test_stitchhaven_file.py::test_round_trip_into_an_empty_server`).
+- [~] 3 files into one chart, then part 4 without changing progress: passes with
+  synthetic chart files (`test_chart_parts.py`); the same with real PDFs is pending
+  (OWNER-TODO 9).
+
+Not done (moved on, simplest approach kept):
+- The PDF wizard's check screen is the inherited one (size, crop, key, palette edits).
+  "Pick a symbol's thread from the key page" and a page-overlap preview aren't built;
+  overlapping pages are handled when parts are added (main chart kept, count shown).
+
+Checks: backend ruff + mypy clean; new tests (OXS 10, PAT 26, XSD 16, .stitchhaven 8,
+parts 5) pass; frontend typecheck + build pass; new e2e `sh-phase03-chart-files.spec.ts`
+(2 tests) passes locally.
+
+## Next step
+- Full backend suite once on phase-0.3, then Phase 0.4 (Track: parking, unpick, stats)
+  on branch `phase-0.4` from `phase-0.3`.
+- Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).

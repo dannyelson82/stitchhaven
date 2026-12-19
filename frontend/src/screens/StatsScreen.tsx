@@ -1,6 +1,11 @@
+import { ShChartParts } from "../components/ShChartParts";
 import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
-import { patternExportUrl } from "../lib/api";
+import {
+  patternExportUrl,
+  patternOxsExportUrl,
+  patternStitchHavenExportUrl,
+} from "../lib/api";
 import { useNumberFormat, useSessionRelativeTime, useWeekdayLabel } from "../lib/format";
 import { STITCHES_PER_SKEIN, type ColorCount, type PatternTotals } from "../pattern/counts";
 import type { Pattern } from "../pattern/types";
@@ -23,9 +28,18 @@ interface StatsScreenProps {
   totals: PatternTotals;
   activity: readonly ActivityDay[];
   sessions: readonly ActivitySession[];
+  /** StitchHaven: reload the library after a part is added. */
+  onChartChanged?: () => void;
 }
 
-export function StatsScreen({ pattern, counts, totals, activity, sessions }: StatsScreenProps) {
+export function StatsScreen({
+  pattern,
+  counts,
+  totals,
+  activity,
+  sessions,
+  onChartChanged,
+}: StatsScreenProps) {
   const t = useT();
   const formatNumber = useNumberFormat();
   const weekdayLabel = useWeekdayLabel();
@@ -57,6 +71,20 @@ export function StatsScreen({ pattern, counts, totals, activity, sessions }: Sta
           href={patternExportUrl(pattern.id)}
         >
           {t("stats.export")}
+        </a>
+        <a
+          className="btn btn-secondary"
+          style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
+          href={patternOxsExportUrl(pattern.id)}
+        >
+          {t("sh.stats.exportOxs")}
+        </a>
+        <a
+          className="btn btn-secondary"
+          style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
+          href={patternStitchHavenExportUrl(pattern.id)}
+        >
+          {t("sh.stats.exportStitchHaven")}
         </a>
         </div>
       </div>
@@ -212,6 +240,10 @@ export function StatsScreen({ pattern, counts, totals, activity, sessions }: Sta
             </span>
           </div>
         ))}
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <ShChartParts pattern={pattern} onChanged={() => onChartChanged?.()} />
       </div>
     </div>
   );
