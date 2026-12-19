@@ -231,6 +231,8 @@ export const fr = {
   "sh.settings.timeZone": "Fuseau horaire : {zone}",
   "sh.settings.useDeviceZone": "Utiliser {zone}",
   "sh.settings.showStreak": "Afficher ma série",
+  "sh.track.blockFilled": "{count} cases cochées dans ce bloc 10×10.",
+  "sh.track.blockCleared": "{count} cases décochées dans ce bloc 10×10.",
   "stats.export": "Exporter (.cshp)",
   "stats.progress": "Progression",
   "stats.doneOf": "{done} points brodés sur {total}",

@@ -164,6 +164,9 @@ export interface Tracker {
    */
   toggleAtPoint: (point: GridPoint) => void;
   fillSelection: (value: 0 | 1) => void;
+  /** StitchHaven (phase 0.4): long-press fills the 10×10 block around a
+   * square (marks it, or unmarks it when it is already all done). */
+  fillBlock: (cell: CellPosition) => number;
   /**
    * StitchHaven (phase 0.2): one-finger drag marking. `beginStroke` saves one
    * undo step for the whole drag and returns the value the drag will write
@@ -489,6 +492,38 @@ export function useTracker(
     [selection, pattern, highlight, snapshot],
   );
 
+  const fillBlock = useCallback(
+    (at: CellPosition): number => {
+      const minX = Math.floor(at.x / 10) * 10;
+      const minY = Math.floor(at.y / 10) * 10;
+      const maxX = Math.min(pattern.width - 1, minX + 9);
+      const maxY = Math.min(pattern.height - 1, minY + 9);
+      const current = doneRef.current;
+      const targets: number[] = [];
+      for (let y = Math.max(0, minY); y <= maxY; y++) {
+        for (let x = Math.max(0, minX); x <= maxX; x++) {
+          const index = y * pattern.width + x;
+          const colour = pattern.cells[index] ?? 0;
+          if (colour === 0 || (highlight !== 0 && colour !== highlight)) continue;
+          targets.push(index);
+        }
+      }
+      if (targets.length === 0) return 0;
+      const value: 0 | 1 = targets.every((index) => current.full[index] === 1) ? 0 : 1;
+      snapshot();
+      const changes: CellChange[] = [];
+      for (const index of targets) {
+        if (current.full[index] === value) continue;
+        current.full[index] = value;
+        changes.push({ layer: "full", index, stitched: value });
+      }
+      setVersion((v) => v + 1);
+      if (changes.length > 0) onChangeRef.current?.(changes);
+      return value === 1 ? changes.length : -changes.length;
+    },
+    [pattern, highlight, snapshot],
+  );
+
   const undo = useCallback(() => {
     const previous = historyRef.current.pop();
     if (previous === undefined) return;
@@ -623,6 +658,7 @@ export function useTracker(
     toggleAtPoint: (point: GridPoint) => {
       if (!locked) toggleAtPoint(point);
     },
+    fillBlock: (at: CellPosition) => (locked ? 0 : fillBlock(at)),
     fillSelection: (value: 0 | 1) => {
       if (!locked) fillSelection(value);
     },

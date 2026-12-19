@@ -224,6 +224,8 @@ export const en: Record<TranslationKey, string> = {
   "sh.settings.timeZone": "Time zone: {zone}",
   "sh.settings.useDeviceZone": "Use {zone}",
   "sh.settings.showStreak": "Show my streak",
+  "sh.track.blockFilled": "{count} squares marked in this 10×10 block.",
+  "sh.track.blockCleared": "{count} squares unmarked in this 10×10 block.",
   "stats.export": "Export (.cshp)",
   "stats.progress": "Progress",
   "stats.doneOf": "{done} stitches done out of {total}",

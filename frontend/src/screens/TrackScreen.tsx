@@ -105,6 +105,9 @@ interface TrackScreenProps {
  * it does — the toolbars show icons only, and a touch screen has no hover
  * tooltip to reveal their names. Same icons and names as the toolbars.
  */
+/** StitchHaven (phase 0.4): hold this long without moving to fill a 10×10 block. */
+const LONG_PRESS_MS = 550;
+
 const TOOL_HELP: ReadonlyArray<{
   title: TranslationKey;
   items: ReadonlyArray<{
@@ -172,6 +175,11 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
   // needle (corner nearest the tap) or flags/clears the square.
   const [comfortMode, setComfortMode] = useState<"park" | "unpick" | null>(null);
   const comfort = useComfortMarks(tracker.pattern.id);
+  // StitchHaven (phase 0.4): once an Apple Pencil (or any pen) is used, the
+  // pen marks and fingers only move the chart.
+  const penSeenRef = useRef(false);
+  const longPressTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(longPressTimer.current), []);
 
   const dragRef = useRef<{
     active: boolean;
@@ -189,6 +197,8 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     pointerType: string;
     startTime: number;
     stroke: { value: 0 | 1 | null; last: CellPosition } | null;
+    /** StitchHaven (phase 0.4): a long-press filled a block; the release is not a tap. */
+    longPressed?: boolean;
   }>({
     pointerType: "mouse",
     startTime: 0,
@@ -432,7 +442,10 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     event.currentTarget.setPointerCapture(event.pointerId);
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (event.pointerType === "pen") penSeenRef.current = true;
+    window.clearTimeout(longPressTimer.current);
 
+    if (pointersRef.current.size >= 2) window.clearTimeout(longPressTimer.current);
     if (pointersRef.current.size >= 2 && pinchRef.current === null) {
       // Second touch: switch to pinching, whatever the active tool — it is a
       // navigation gesture, not a tool, it must work with "check", "move" and
@@ -485,6 +498,25 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       return;
     }
     if (tool === "stitch") tracker.setCursor(cell);
+    const fingerOnly = event.pointerType === "touch" && penSeenRef.current;
+    if (
+      tool === "stitch" &&
+      event.pointerType !== "mouse" &&
+      !fingerOnly &&
+      !tracker.locked &&
+      activeLayer === "full" &&
+      comfortMode === null
+    ) {
+      longPressTimer.current = window.setTimeout(() => {
+        const drag = dragRef.current;
+        if (!drag.active || drag.panning || drag.stroke !== null || drag.cell === null) return;
+        const changed = tracker.fillBlock(drag.cell);
+        if (changed === 0) return;
+        drag.longPressed = true;
+        navigator.vibrate?.(20);
+        showNotice(t(changed > 0 ? "sh.track.blockFilled" : "sh.track.blockCleared", { count: Math.abs(changed) }));
+      }, LONG_PRESS_MS);
+    }
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
@@ -550,8 +582,14 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     // StitchHaven (phase 0.2): on a touch screen, one finger marks — a drag
     // marks every full stitch it passes over; moving is two fingers. Mouse
     // drags, the lock, and the other stitch layers keep the pan below.
+    if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) >= DRAG_THRESHOLD) {
+      window.clearTimeout(longPressTimer.current);
+    }
     const touchMarks =
-      drag.pointerType !== "mouse" && !tracker.locked && activeLayer === "full";
+      drag.pointerType !== "mouse" &&
+      !(drag.pointerType === "touch" && penSeenRef.current) &&
+      !tracker.locked &&
+      activeLayer === "full";
     if (touchMarks) {
       if (drag.stroke === null) {
         const travelled = Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY);
@@ -633,6 +671,7 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
 
   const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     pointersRef.current.delete(event.pointerId);
+    window.clearTimeout(longPressTimer.current);
 
     if (pinchRef.current !== null) {
       if (pointersRef.current.size < 2) {
@@ -655,6 +694,8 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     const flicked =
       Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) >= DRAG_THRESHOLD * 2;
     const isTap =
+      !drag.longPressed &&
+      !(drag.pointerType === "touch" && penSeenRef.current) &&
       event.type === "pointerup" &&
       drag.active &&
       !drag.panning &&
@@ -666,7 +707,7 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     } else if (isTap && drag.point !== null && tool === "stitch") {
       tracker.toggleAtPoint(drag.point);
     }
-    dragRef.current = { ...drag, active: false, panning: false, cell: null, point: null, stroke: null };
+    dragRef.current = { ...drag, active: false, panning: false, cell: null, point: null, stroke: null, longPressed: false };
   };
 
   const activeColor = highlight === 0 ? null : (counts[highlight - 1] ?? null);
