@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase:** 0.6 next; 0.1–0.5 built (branches `phase-0.1` … `phase-0.5`, stacked)
+- **Current phase:** 0.7 next; 0.1–0.6 built (branches `phase-0.1` … `phase-0.6`, stacked)
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -146,6 +146,30 @@ Done when:
 Not done: backstitch and blends' second thread in skein estimates; brands other than
 DMC/Anchor; checking the colours on a real iPhone (OWNER-TODO).
 
+Full backend suite on phase-0.5: 342 passed (2026-12-19).
+
+## Phase 0.6: Create mode conversion (branch `phase-0.6`, from `phase-0.5`)
+Built:
+- `backend/app/create/`: colour-managed loading (ICC → sRGB → Lab, EXIF orientation),
+  crop, lift, bilateral smoothing, Lab area-average shrink, background removal,
+  eye-highlight protection, weighted k-means palette snapped to DMC (ΔE2000, calibrated),
+  merges, majority filter, small-patch merge (lines kept), lone-stitch removal, Fix
+  confetti, presets, quality report + stitchability check, fabrics with 3 suggestions.
+- Routes `app/api/create.py`; pictures in the data folder; versions in `design_versions`.
+- Web: Create wizard (Image → Size & fabric → Pick a version → Start stitching).
+- ADR 0010, decisions-log, docs/guide/create.md.
+
+Done when:
+- [~] The 4 test images give Classic results under 1 % lone stitches with eye highlights
+  kept: **passes on four synthetic pictures** (pet 0.18 %, face 0.03 %, cartoon 0.03 %,
+  landscape 0 %; highlights kept in pet and face — `tests/test_create_pipeline.py`).
+  Real photos pending: OWNER-TODO 7.
+- [x] 160 × 128 in under 10 s on the home server CPU: about 1.3 s per version.
+- [x] Quality report numbers are unit-tested (`tests/test_create_quality.py`).
+
+Not done (see ADR 0010): colour families, ΔE 8 neighbour rule, skin/fur rules, face
+detection, fractionals, auto backstitch, blends, mottled preview, "Touch up" (phase 0.7).
+
 ## Next step
-- Phase 0.6 (Create mode: conversion) on branch `phase-0.6` from `phase-0.5`.
+- Phase 0.7 (Create mode: editor and outputs) on branch `phase-0.7` from `phase-0.6`.
 - Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).
