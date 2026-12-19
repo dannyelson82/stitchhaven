@@ -1,0 +1,100 @@
+name: Edge image
+
+# StitchHaven: every push to main publishes ghcr.io/dannyelson82/stitchhaven:edge
+# (SPEC.md §9: `edge` on main, `latest` on release). Releases stay in release.yml.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-image
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/dannyelson82/stitchhaven
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  edge:
+    name: Build, smoke test and publish edge
+    needs: [ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: stitchhaven:ci
+          build-args: |
+            VERSION=edge-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test (Unraid-style PUID/PGID)
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/config"
+          docker run -d --name sh -p 7373:7373 -e PUID=99 -e PGID=100 \
+            -v "$RUNNER_TEMP/config:/config" stitchhaven:ci
+          for _ in $(seq 1 30); do
+            status="$(docker inspect -f '{{.State.Health.Status}}' sh)"
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          docker ps -a
+          test "$(docker inspect -f '{{.State.Health.Status}}' sh)" = healthy
+          curl -fsS http://127.0.0.1:7373/api/health | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:7373/api/auth/state | grep -q '"setup_required":true'
+          curl -fsS http://127.0.0.1:7373/ | grep -q '<title>StitchHaven</title>'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7373/api/patterns)" = 409
+          test -f "$RUNNER_TEMP/config/stitchhaven.db"
+          test "$(stat -c %u "$RUNNER_TEMP/config/stitchhaven.db")" = 99
+          docker logs sh 2>&1 | tail -n 20
+          docker rm -f sh
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=edge,branch=main
+            type=sha,format=short
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            VERSION=edge-${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha

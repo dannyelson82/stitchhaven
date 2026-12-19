@@ -30,6 +30,8 @@ export interface CachedProgress {
   quarter?: Uint8Array;
   backstitch?: Uint8Array;
   knot?: Uint8Array;
+  /** StitchHaven: quarter-slot progress (ADR 0004), absent for charts without slots. */
+  slot?: Uint8Array;
 }
 
 export interface PendingOp {
@@ -87,6 +89,7 @@ export async function cacheProgress(
       quarter: special.quarter,
       backstitch: special.backstitch,
       knot: special.knot,
+      ...(special.slot !== undefined && { slot: special.slot }),
     }),
   });
 }

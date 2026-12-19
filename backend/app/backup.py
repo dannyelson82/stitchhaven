@@ -23,7 +23,7 @@ ambiguity about conflicting identifiers.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
@@ -89,8 +89,38 @@ def build_backup(session: Session) -> BackupDocument:
     )
 
 
+# StitchHaven: columns added by migration 0007, copied as-is (blobs as base64).
+_PATTERN_EXTRAS = (
+    "fabric_type",
+    "fabric_over_two",
+    "fabric_name",
+    "fabric_lab_l",
+    "fabric_lab_a",
+    "fabric_lab_b",
+)
+_PALETTE_EXTRAS = ("blend_brand", "blend_code", "blend_strands")
+_GRID_BLOB_EXTRAS = ("layer_half_dir", "layer_slots")
+_PROGRESS_EXTRAS = ("last_row", "last_col", "last_at")
+_EVENT_EXTRAS = ("device", "source", "counts_for_today")
+
+
+def _extras(row: object, names: tuple[str, ...]) -> dict[str, Any]:
+    return {name: getattr(row, name) for name in names}
+
+
+def _blob_extras(row: object, names: tuple[str, ...]) -> dict[str, Any]:
+    values = {name: getattr(row, name) for name in names}
+    return {k: bytes_to_base64(v) if v is not None else None for k, v in values.items()}
+
+
+def _unblob(data: object, names: tuple[str, ...]) -> dict[str, Any]:
+    values = {name: getattr(data, name) for name in names}
+    return {k: base64_to_bytes(v) if v is not None else None for k, v in values.items()}
+
+
 def _dump_pattern(pattern: Pattern, events: list[ProgressEvent]) -> BackupPattern:
     return BackupPattern(
+        **_extras(pattern, _PATTERN_EXTRAS),
         id=pattern.id,
         owner_id=pattern.owner_id,
         name=pattern.name,
@@ -129,6 +159,7 @@ def _dump_palette_entry(entry: PaletteEntry) -> BackupPaletteEntry:
         count_french=entry.count_french,
         count_beads=entry.count_beads,
         backstitch_length_cm=entry.backstitch_length_cm,
+        **_extras(entry, _PALETTE_EXTRAS),
     )
 
 
@@ -143,6 +174,7 @@ def _dump_grid(grid: Grid) -> BackupGrid:
         french_knots_json=grid.french_knots_json,
         encoding=grid.encoding,
         version=grid.version,
+        **_blob_extras(grid, _GRID_BLOB_EXTRAS),
     )
 
 
@@ -164,12 +196,18 @@ def _dump_progress(progress: Progress) -> BackupProgress:
         version=progress.version,
         stitched_count=progress.stitched_count,
         updated_at=progress.updated_at,
+        **_blob_extras(progress, ("bitmap_slots",)),
+        **_extras(progress, _PROGRESS_EXTRAS),
     )
 
 
 def _dump_event(event: ProgressEvent) -> BackupProgressEvent:
     return BackupProgressEvent(
-        id=event.id, ts=event.ts, ops_json=event.ops_json, version_after=event.version_after
+        id=event.id,
+        ts=event.ts,
+        ops_json=event.ops_json,
+        version_after=event.version_after,
+        **_extras(event, _EVENT_EXTRAS),
     )
 
 
@@ -216,6 +254,7 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
             import_config_json=pattern_data.import_config_json,
             recipe_id=pattern_data.recipe_id,
             notes=pattern_data.notes,
+            **_extras(pattern_data, _PATTERN_EXTRAS),
         )
         session.add(pattern)
 
@@ -239,6 +278,7 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
                     count_french=entry.count_french,
                     count_beads=entry.count_beads,
                     backstitch_length_cm=entry.backstitch_length_cm,
+                    **_extras(entry, _PALETTE_EXTRAS),
                 )
             )
 
@@ -258,6 +298,7 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
                     french_knots_json=grid.french_knots_json,
                     encoding=grid.encoding,
                     version=grid.version,
+                    **_unblob(grid, _GRID_BLOB_EXTRAS),
                 )
             )
 
@@ -282,6 +323,8 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
                     version=progress.version,
                     stitched_count=progress.stitched_count,
                     updated_at=progress.updated_at,
+                    **_unblob(progress, ("bitmap_slots",)),
+                    **_extras(progress, _PROGRESS_EXTRAS),
                 )
             )
 
@@ -293,6 +336,7 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
                     ts=event.ts,
                     ops_json=event.ops_json,
                     version_after=event.version_after,
+                    **_extras(event, _EVENT_EXTRAS),
                 )
             )
 

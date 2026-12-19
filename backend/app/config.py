@@ -1,7 +1,8 @@
 """Configuration of the self-hosted instance.
 
 Every setting can be overridden by an environment variable prefixed with
-``CSH_`` (for example ``CSH_DATA_DIR=/var/lib/crossstitchhelper``), which
+``STITCHHAVEN_`` (for example ``STITCHHAVEN_DATA_DIR=/config``; StitchHaven:
+renamed from upstream's ``CSH_``), which
 makes it possible to configure a container without touching the code or a
 mounted file.
 
@@ -22,7 +23,7 @@ class Settings(BaseSettings):
     """Backend runtime settings."""
 
     model_config = SettingsConfigDict(
-        env_prefix="CSH_",
+        env_prefix="STITCHHAVEN_",
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
@@ -50,7 +51,7 @@ class Settings(BaseSettings):
     port — see specification §3).
     """
 
-    database_filename: str = "crossstitchhelper.db"
+    database_filename: str = "stitchhaven.db"
 
     run_migrations_on_startup: bool = True
     """Apply Alembic migrations at startup.
@@ -69,6 +70,19 @@ class Settings(BaseSettings):
     True by default, on the same principle as ``run_migrations_on_startup``:
     only the tests disable it, so as not to run a background loop in each of
     them."""
+
+    # StitchHaven: login settings (ADR 0002).
+    session_idle_days: int = 30
+    """A login lasts this many days after the last visit."""
+
+    trusted_proxies: str = ""
+    """Comma-separated IP addresses of reverse proxies (for example Tailscale Serve or
+    Nginx Proxy Manager) whose ``X-Forwarded-For``/``X-Forwarded-Proto`` headers are
+    believed. Empty: the client address comes from the socket only."""
+
+    @property
+    def trusted_proxy_set(self) -> frozenset[str]:
+        return frozenset(p.strip() for p in self.trusted_proxies.split(",") if p.strip())
 
     @property
     def database_path(self) -> Path:

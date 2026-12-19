@@ -2,7 +2,7 @@ import type { TranslationKey } from "./fr";
 
 /** English — every key of `fr.ts` must appear here (enforced by the type). */
 export const en: Record<TranslationKey, string> = {
-  "app.name": "CrossStitchHelper",
+  "app.name": "StitchHaven",
   "app.tagline": "Self-hosted",
 
   "nav.library": "Library",
@@ -193,7 +193,7 @@ export const en: Record<TranslationKey, string> = {
   "settings.data.restore.confirm":
     "Restoring this file will replace ALL patterns, all progress, and all recipes currently on this server — this cannot be undone. Continue?",
   "settings.data.restore.invalidFile":
-    "This file isn't valid JSON — check that it's really a CrossStitchHelper export.",
+    "This file isn't valid JSON — check that it's really a StitchHaven export.",
   "settings.data.restore.success": "{patterns} pattern(s) and {recipes} recipe(s) restored.",
   "settings.data.restore.error": "Restore failed: {message}",
   "settings.data.autoBackup": "Daily automatic backup",
@@ -209,7 +209,7 @@ export const en: Record<TranslationKey, string> = {
   "settings.recipes.usage": "{count} use(s)",
   "settings.recipes.delete": "Delete",
   "settings.about":
-    "CrossStitchHelper {version} — free software, self-hosted. No data leaves your server. Add the app to your home screen to use it offline.",
+    "StitchHaven {version} — free software, self-hosted. No data leaves your server. Add the app to your home screen to use it offline.",
 
   "server.ok": "Server reachable",
   "server.unreachable": "Server unreachable — changes will stay on this device.",
@@ -219,6 +219,33 @@ export const en: Record<TranslationKey, string> = {
     "Demonstration pattern. Real file import arrives with the extraction engine.",
 
   "error.unknown": "Something went wrong.",
+  // StitchHaven: sign-in (ADR 0002)
+  "auth.username": "Username",
+  "auth.usernameHint": "Letters, numbers, dot, dash and underscore.",
+  "auth.password": "Password",
+  "auth.passwordHint": "At least {min} characters.",
+  "auth.passwordRepeat": "Password again",
+  "auth.passwordsDiffer": "The two passwords are different.",
+  "auth.remember": "Keep me signed in on this device",
+  "auth.setup.title": "Welcome to StitchHaven",
+  "auth.setup.intro": "Create the admin account. You'll use it to sign in on your iPhone, iPad and computer.",
+  "auth.setup.submit": "Create account",
+  "auth.signIn.title": "Sign in",
+  "auth.signIn.intro": "Sign in to see your charts.",
+  "auth.signIn.submit": "Sign in",
+  "auth.signOut": "Sign out",
+  "auth.signOutEverywhere": "Sign out on all devices",
+  "auth.signedInAs": "Signed in as {name}",
+  "auth.section": "Account",
+  "error.setup_required": "StitchHaven isn't set up yet.",
+  "error.setup_already_done": "StitchHaven is already set up. Sign in instead.",
+  "error.not_authenticated": "Please sign in again.",
+  "error.csrf_failed": "Your session check failed. Reload the page and try again.",
+  "error.invalid_credentials": "Wrong username or password.",
+  "error.too_many_attempts": "Too many attempts. Try again in {retry_after} seconds.",
+  "error.wrong_current_password": "Your current password is wrong.",
+  "error.session_required": "Sign in with your password to do this.",
+  "error.validation_failed": "Please check what you typed.",
   "error.backup_unexpected_format": "Unexpected backup format: {got} (expected {expected}).",
   "error.backup_unsupported_version":
     "Unsupported backup version: {got} (this instance can read version {expected}).",

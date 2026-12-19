@@ -37,6 +37,10 @@ class PaletteEntryOut(BaseModel):
     count_french: int
     count_beads: int
     backstitch_length_cm: float | None = None
+    # StitchHaven: blends (addendum §2.2).
+    blend_brand: str | None = None
+    blend_code: str | None = None
+    blend_strands: int | None = None
 
     model_config = {"from_attributes": True}
 
@@ -116,6 +120,15 @@ class GridOut(BaseModel):
     layer_full: str = Field(description="Base64-encoded Uint16Array, row by row.")
     layer_half: str | None = None
     layer_quarter: str | None = None
+    # StitchHaven: fractional slots with direction (addendum §2.1, ADR 0004).
+    layer_half_dir: str | None = Field(
+        default=None,
+        description="Base64, 1 byte per cell: 0 none, 1 '/', 2 backslash.",
+    )
+    layer_slots: str | None = Field(
+        default=None,
+        description="Base64 Uint16Array, 4 palette indices per cell (TL, TR, BL, BR).",
+    )
     backstitch: list[BackstitchSegment]
     french_knots: list[FrenchKnot]
 
@@ -149,6 +162,11 @@ class ProgressOut(BaseModel):
         description="Checked knots — 1 bit per element of `GridOut.french_knots`, same "
         "convention as `bitmap_backstitch`.",
     )
+    # StitchHaven: quarter slots (bit index = cell * 4 + slot) and last-stitch marker.
+    bitmap_slots: str | None = None
+    stitched_count_slots: int = 0
+    last_row: int | None = None
+    last_col: int | None = None
     stitched_count_half: int = 0
     stitched_count_quarter: int = 0
     stitched_count_backstitch: int = 0
@@ -167,7 +185,9 @@ class ProgressOp(BaseModel):
     index space shared between categories, so the wrong cell/segment is never
     checked through a layer mix-up."""
 
-    layer: Literal["full", "half", "quarter", "backstitch", "knot"] = "full"
+    layer: Literal["full", "half", "quarter", "slot", "backstitch", "knot"] = "full"
+    """StitchHaven: ``slot`` addresses one quarter slot, index = cell * 4 + slot
+    (slot 0 TL, 1 TR, 2 BL, 3 BR)."""
     index: int = Field(ge=0)
     stitched: bool
 
@@ -175,6 +195,9 @@ class ProgressOp(BaseModel):
 class ProgressSyncRequest(BaseModel):
     base_version: int = Field(ge=0, description="Last progress version known to the client.")
     ops: list[ProgressOp] = Field(default_factory=list)
+    device: str | None = Field(
+        default=None, max_length=64, description="StitchHaven: which device sent this."
+    )
 
 
 class ProgressSyncResponse(BaseModel):
@@ -487,6 +510,10 @@ class BackupPaletteEntry(BaseModel):
     count_french: int = 0
     count_beads: int = 0
     backstitch_length_cm: float | None = None
+    # StitchHaven (optional, so older backups still restore):
+    blend_brand: str | None = None
+    blend_code: str | None = None
+    blend_strands: int | None = None
 
 
 class BackupGrid(BaseModel):
@@ -497,6 +524,8 @@ class BackupGrid(BaseModel):
     french_knots_json: str = "[]"
     encoding: str = "uint16le"
     version: int = 1
+    layer_half_dir: str | None = None  # StitchHaven
+    layer_slots: str | None = None  # StitchHaven
 
 
 class BackupProgress(BaseModel):
@@ -508,6 +537,11 @@ class BackupProgress(BaseModel):
     version: int = 0
     stitched_count: int = 0
     updated_at: datetime
+    # StitchHaven:
+    bitmap_slots: str | None = None
+    last_row: int | None = None
+    last_col: int | None = None
+    last_at: datetime | None = None
 
 
 class BackupProgressEvent(BaseModel):
@@ -519,6 +553,10 @@ class BackupProgressEvent(BaseModel):
     ts: datetime
     ops_json: str
     version_after: int
+    # StitchHaven:
+    device: str | None = None
+    source: str = "user"
+    counts_for_today: bool = True
 
 
 class BackupPattern(BaseModel):
@@ -535,6 +573,13 @@ class BackupPattern(BaseModel):
     import_config_json: str | None = None
     recipe_id: str | None = None
     notes: str | None = None
+    # StitchHaven: fabric per chart
+    fabric_type: str | None = None
+    fabric_over_two: bool = False
+    fabric_name: str | None = None
+    fabric_lab_l: float | None = None
+    fabric_lab_a: float | None = None
+    fabric_lab_b: float | None = None
     palette: list[BackupPaletteEntry] = Field(default_factory=list)
     grid: BackupGrid | None = None
     progress: BackupProgress | None = None

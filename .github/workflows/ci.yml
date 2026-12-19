@@ -65,12 +65,12 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Build the image
-        run: docker build -t crossstitchhelper:ci .
+        run: docker build -t stitchhaven:ci .
       - name: Start the instance and wait for it to respond
         run: |
-          docker run -d --name csh -p 8000:8000 crossstitchhelper:ci
+          docker run -d --name stitchhaven -p 7373:7373 stitchhaven:ci
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/api/health > /tmp/health.json; then
+            if curl -fsS http://127.0.0.1:7373/api/health > /tmp/health.json; then
               break
             fi
             sleep 2
@@ -80,11 +80,11 @@ jobs:
           # startup, not just that the process is alive.
           grep -q '"status":"ok"' /tmp/health.json
           # The built frontend must be served by the same process.
-          curl -fsS http://127.0.0.1:8000/ | grep -qi "<div id=\"root\">"
+          curl -fsS http://127.0.0.1:7373/ | grep -qi "<div id=\"root\">"
       - name: Seed the demo pattern
         # The e2e tests (Lot 1) need at least one pattern in the database to
         # verify progress persistence.
-        run: docker exec --user csh csh python scripts/seed_demo_pattern.py
+        run: docker exec --user stitchhaven stitchhaven python scripts/seed_demo_pattern.py
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -97,6 +97,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: e2e tests (against the real Docker image)
         working-directory: frontend
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:7373
         run: npm run test:e2e
       - name: e2e report
         if: failure()
@@ -107,4 +109,4 @@ jobs:
           retention-days: 7
       - name: Clean up the container
         if: always()
-        run: docker rm -f csh
+        run: docker rm -f stitchhaven

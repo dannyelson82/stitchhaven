@@ -58,6 +58,7 @@ async function applyPending(patternId: string, base: LayeredBase): Promise<Layer
       quarter: base.special.quarter.slice(),
       backstitch: base.special.backstitch.slice(),
       knot: base.special.knot.slice(),
+      ...(base.special.slot !== undefined && { slot: base.special.slot.slice() }),
     },
   };
   const targetFor = (op: PendingOp): Uint8Array => {
@@ -124,6 +125,10 @@ async function loadEntriesFromCache(): Promise<LibraryPattern[]> {
         quarter: cachedProgress?.quarter ?? new Uint8Array(cellCount),
         backstitch: cachedProgress?.backstitch ?? new Uint8Array(row.pattern.backstitch.length),
         knot: cachedProgress?.knot ?? new Uint8Array(row.pattern.frenchKnots.length),
+        ...(row.pattern.cellsSlots !== undefined && {
+          slot:
+            cachedProgress?.slot ?? new Uint8Array(row.pattern.width * row.pattern.height * 4),
+        }),
       },
     };
     const merged = await applyPending(row.id, base);

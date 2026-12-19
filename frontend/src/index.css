@@ -697,3 +697,21 @@ button.badge {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* StitchHaven: setup and sign-in pages (ADR 0002). */
+.auth-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4, 16px);
+  background: var(--color-bg);
+}
+.auth-card { width: min(420px, 100%); display: grid; gap: 12px; padding: 24px; }
+.auth-brand { font-family: var(--font-heading); color: var(--color-accent); font-size: 15px; margin: 0; }
+.auth-title { font-family: var(--font-heading); font-size: 24px; margin: 0; }
+.auth-form { display: grid; gap: 14px; margin-top: 8px; }
+.auth-field { display: grid; gap: 6px; }
+.auth-field .input { min-height: 44px; }
+.auth-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.auth-check input { width: 20px; height: 20px; }
+.auth-error { color: var(--color-danger, #b42318); margin: 0; }

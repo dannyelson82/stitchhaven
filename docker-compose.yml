@@ -1,12 +1,12 @@
 services:
-  crossstitchhelper:
-    # image: ghcr.io/matthieuev/crossstitchhelper:latest
+  stitchhaven:
+    # image: ghcr.io/dannyelson82/stitchhaven:latest
     build: .
-    container_name: crossstitchhelper
+    container_name: stitchhaven
     restart: unless-stopped
     ports:
-      - "8765:8000"
+      - "7373:7373"
     volumes:
-      - ./data:/data
+      - ./data:/config
     environment:
-      CSH_DATA_DIR: /data
+      STITCHHAVEN_DATA_DIR: /config

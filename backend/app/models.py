@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -81,6 +82,13 @@ class Pattern(Base):
     import_config_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     recipe_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # StitchHaven: fabric per chart (addendum §2.4). fabric_count above is the count.
+    fabric_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    fabric_over_two: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    fabric_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    fabric_lab_l: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fabric_lab_a: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fabric_lab_b: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     palette_entries: Mapped[list[PaletteEntry]] = relationship(
         back_populates="pattern",
@@ -128,6 +136,13 @@ class PaletteEntry(Base):
     count_french: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     count_beads: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     backstitch_length_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # StitchHaven: thread catalogue link and blends (addendum §2.2-2.3).
+    catalogue_id: Mapped[int | None] = mapped_column(
+        ForeignKey("thread_catalogue.id", ondelete="SET NULL"), nullable=True
+    )
+    blend_brand: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    blend_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    blend_strands: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     pattern: Mapped[Pattern] = relationship(back_populates="palette_entries")
 
@@ -155,6 +170,11 @@ class Grid(Base):
     layer_full: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     layer_half: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     layer_quarter: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    # StitchHaven: fractional stitches with direction (addendum §2.1, ADR 0004).
+    # layer_half_dir: 1 byte per cell, 0 = none, 1 = "/", 2 = backslash.
+    # layer_slots: 4 uint16le palette indices per cell, in slot order TL, TR, BL, BR.
+    layer_half_dir: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    layer_slots: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     backstitch_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     french_knots_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     encoding: Mapped[str] = mapped_column(String(16), nullable=False, default="uint16le")
@@ -195,6 +215,12 @@ class Progress(Base):
     bitmap_quarter: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     bitmap_backstitch: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     bitmap_knots: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    # StitchHaven: one progress bit per quarter slot (index = cell * 4 + slot) and the
+    # last-stitch marker (addendum §2.1, §2.6).
+    bitmap_slots: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    last_row: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_col: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     stitched_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     updated_at: Mapped[datetime] = mapped_column(
@@ -226,6 +252,10 @@ class ProgressEvent(Base):
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
     ops_json: Mapped[str] = mapped_column(Text, nullable=False)
     version_after: Mapped[int] = mapped_column(Integer, nullable=False)
+    # StitchHaven: where the change came from (addendum §2.6).
+    device: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source: Mapped[str] = mapped_column(String(64), nullable=False, default="user")
+    counts_for_today: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     def __repr__(self) -> str:  # pragma: no cover - debugging convenience
         return (
@@ -291,3 +321,7 @@ class ImportJob(Base):
 
     def __repr__(self) -> str:  # pragma: no cover - debugging convenience
         return f"ImportJob(id={self.id!r}, status={self.status!r}, kind={self.kind!r})"
+
+
+# StitchHaven: register the new tables on Base.metadata (kept in their own modules).
+from app import models_auth, models_stitch  # noqa: E402, F401

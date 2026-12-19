@@ -12,7 +12,7 @@ pip install -e ".[dev]"
 uvicorn app.main:app --reload
 ```
 
-The API listens on `http://127.0.0.1:8000`. In development, `CSH_FRONTEND_DIST`
+The API listens on `http://127.0.0.1:8000`. In development, `STITCHHAVEN_FRONTEND_DIST`
 is not set: this process only serves `/api`, and the frontend's Vite server
 proxies requests to it.
 
@@ -31,7 +31,7 @@ pytest         # tests
 
 | Path | Role |
 | --- | --- |
-| `app/config.py` | Settings, all overridable via `CSH_*` variables. |
+| `app/config.py` | Settings, all overridable via `STITCHHAVEN_*` variables. |
 | `app/db.py` | SQLAlchemy engine and SQLite settings (WAL, foreign keys). |
 | `app/models.py` | Models: `patterns`, `palette_entries`, `grids`, `progress`, `progress_events` (Lot 1). |
 | `app/codec.py` | Compact encoding of the grid (`Uint16Array`) and of the progress bitmap (1 bit/cell). |

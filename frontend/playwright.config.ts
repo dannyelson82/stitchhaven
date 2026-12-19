@@ -12,12 +12,18 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // StitchHaven: every test runs signed in (see e2e/global-setup.ts).
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: process.env.CI ? [["line"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:8000",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:7373",
+    storageState: "e2e/.auth/state.json",
+    extraHTTPHeaders: process.env.E2E_CSRF_TOKEN
+      ? { "X-CSRF-Token": process.env.E2E_CSRF_TOKEN }
+      : {},
     trace: "retain-on-failure",
     // The app picks its language from the browser's (FR/EN i18n, see
     // CLAUDE.md); the tests pin French so as not to depend on the default

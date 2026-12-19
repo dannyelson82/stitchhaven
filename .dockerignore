@@ -10,6 +10,10 @@
 **/.ruff_cache
 frontend/test-results
 frontend/playwright-report
+**/*.egg-info
+frontend/e2e/.auth
+LOCAL_NOTES.md
+.local
 
 # User data and secrets never belong in the build context.
 data/

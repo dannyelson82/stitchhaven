@@ -13,6 +13,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app import audit
+from app.auth.deps import UserDep
 from app.auto_backup import is_auto_backup_enabled, set_auto_backup_enabled
 from app.backup import BackupFormatError, build_backup, restore_backup
 from app.db import get_session
@@ -29,7 +31,7 @@ router = APIRouter(prefix="/backup", tags=["backup"])
 )
 def export_backup(session: Annotated[Session, Depends(get_session)]) -> Response:
     document = build_backup(session)
-    filename = f"crossstitchhelper-{datetime.now(UTC):%Y-%m-%d}.json"
+    filename = f"stitchhaven-{datetime.now(UTC):%Y-%m-%d}.json"
     return Response(
         content=document.model_dump_json(),
         media_type="application/json",
@@ -43,12 +45,18 @@ def export_backup(session: Annotated[Session, Depends(get_session)]) -> Response
     summary="Full restore — replaces all existing data",
 )
 def restore(
-    document: BackupDocument, session: Annotated[Session, Depends(get_session)]
+    document: BackupDocument,
+    session: Annotated[Session, Depends(get_session)],
+    principal: UserDep,
 ) -> BackupRestoreSummary:
     try:
-        return restore_backup(session, document)
+        summary = restore_backup(session, document)
     except BackupFormatError as error:
         raise api_error(400, error.code, **error.params) from error
+    # StitchHaven: a restore replaces everything, so it goes in the audit log (ADR 0003).
+    audit.record(session, principal.actor, "backup.restored", None, summary.model_dump())
+    session.commit()
+    return summary
 
 
 @router.get(

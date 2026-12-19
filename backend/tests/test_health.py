@@ -22,7 +22,7 @@ def test_health_reports_ok_and_applied_migration(client: TestClient) -> None:
     assert body["status"] == "ok"
     assert body["version"] == get_settings().app_version
     assert body["database"] == "ok"
-    assert body["schema_revision"] == "0005_progress_extra_layers"
+    assert body["schema_revision"] == "0007_chart_storage"  # StitchHaven
 
 
 def test_database_is_created_inside_the_configured_data_dir(
@@ -30,7 +30,7 @@ def test_database_is_created_inside_the_configured_data_dir(
 ) -> None:
     # A single directory to back up: if this test breaks, a user backing up
     # their volume would lose data without knowing it.
-    assert (tmp_path / "data" / "crossstitchhelper.db").is_file()
+    assert (tmp_path / "data" / "stitchhaven.db").is_file()
 
 
 def test_openapi_is_served_under_api(client: TestClient) -> None:

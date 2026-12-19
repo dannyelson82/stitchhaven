@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
+import { AuthGate } from "./components/AuthGate";
 import { I18nProvider } from "./i18n";
 import "./index.css";
 import { ThemeProvider } from "./lib/theme";
@@ -13,7 +14,9 @@ createRoot(container).render(
   <StrictMode>
     <ThemeProvider>
       <I18nProvider>
-        <App />
+        <AuthGate>
+          <App />
+        </AuthGate>
       </I18nProvider>
     </ThemeProvider>
   </StrictMode>,

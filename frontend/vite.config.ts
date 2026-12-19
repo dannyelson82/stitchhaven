@@ -11,17 +11,17 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icons/apple-touch-icon.png"],
       manifest: {
-        name: "CrossStitchHelper",
-        short_name: "CrossStitch",
-        description:
-          "Suivi de grilles de point de croix, auto-hébergé et hors-ligne.",
-        lang: "fr",
+        // StitchHaven: name and colours from the approved design (addendum §1).
+        name: "StitchHaven",
+        short_name: "StitchHaven",
+        description: "Self-hosted cross-stitch chart tracker and pattern maker. Works offline.",
+        lang: "en",
         start_url: "/",
         scope: "/",
         display: "standalone",
         orientation: "any",
-        background_color: "#f5ead8",
-        theme_color: "#f5ead8",
+        background_color: "#F7F6F3",
+        theme_color: "#F7F6F3",
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },

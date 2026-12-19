@@ -18,7 +18,7 @@ def test_root_serves_the_built_index(make_client: object, frontend_dist: Path) -
         response = client.get("/")
 
     assert response.status_code == 200
-    assert "CrossStitchHelper" in response.text
+    assert "StitchHaven" in response.text
 
 
 def test_deep_application_route_falls_back_to_index(
@@ -29,7 +29,7 @@ def test_deep_application_route_falls_back_to_index(
         response = client.get("/track")
 
     assert response.status_code == 200
-    assert "CrossStitchHelper" in response.text
+    assert "StitchHaven" in response.text
     assert response.headers["cache-control"] == "no-cache"
 
 

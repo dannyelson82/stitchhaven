@@ -73,10 +73,40 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, "unknown");
 }
 
+/** StitchHaven: fired when the server says the session is gone (401) or setup is
+ * needed (409 setup_required); `AuthGate` listens and shows the right screen. */
+export const AUTH_CHANGED_EVENT = "stitchhaven:auth-changed";
+
+function readCookie(name: string): string | null {
+  for (const part of document.cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+}
+
+/**
+ * StitchHaven: every API call goes through here. Adds the CSRF token (ADR 0002) to
+ * requests that change something, and tells `AuthGate` when the login is gone.
+ */
+export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (method !== "GET" && method !== "HEAD") {
+    const token = readCookie("sh_csrf");
+    if (token !== null) headers.set("X-CSRF-Token", token);
+  }
+  const response = await fetch(input, { ...init, headers, credentials: "same-origin" });
+  if (response.status === 401 && !input.startsWith("/api/auth/")) {
+    window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+  }
+  return response;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    headers: { Accept: "application/json" },
+  const response = await apiFetch(`/api${path}`, {
     ...init,
+    headers: { Accept: "application/json", ...(init?.headers as Record<string, string>) },
   });
   if (!response.ok) {
     throw await errorFrom(response);
@@ -106,7 +136,7 @@ function patchJson<T>(path: string, body: unknown, signal?: AbortSignal): Promis
 }
 
 async function deleteRequest(path: string, signal?: AbortSignal): Promise<void> {
-  const response = await fetch(`/api${path}`, {
+  const response = await apiFetch(`/api${path}`, {
     method: "DELETE",
     ...(signal !== undefined && { signal }),
   });
@@ -174,13 +204,17 @@ export interface ApiGrid {
   layer_full: string;
   layer_half: string | null;
   layer_quarter: string | null;
+  /** StitchHaven (ADR 0004): 1 byte per cell, 0 none, 1 "/", 2 "\\". */
+  layer_half_dir?: string | null;
+  /** StitchHaven: Uint16Array, 4 palette indices per cell (TL, TR, BL, BR). */
+  layer_slots?: string | null;
   backstitch: Array<{ x1: number; y1: number; x2: number; y2: number; palette_index: number }>;
   french_knots: Array<{ x: number; y: number; palette_index: number }>;
 }
 
 /** Same enumeration as `backend/app/schemas.py::ProgressOp.layer` (Lot 8) —
  * never an index space shared between categories. */
-export type ApiStitchLayer = "full" | "half" | "quarter" | "backstitch" | "knot";
+export type ApiStitchLayer = "full" | "half" | "quarter" | "slot" | "backstitch" | "knot";
 
 export interface ApiProgress {
   pattern_id: string;
@@ -196,6 +230,12 @@ export interface ApiProgress {
    * `null` if the corresponding list is empty. */
   bitmap_backstitch: string | null;
   bitmap_knots: string | null;
+  /** StitchHaven: 1 bit per quarter slot (index = cell * 4 + slot). */
+  bitmap_slots?: string | null;
+  stitched_count_slots?: number;
+  /** StitchHaven: last-stitch marker. */
+  last_row?: number | null;
+  last_col?: number | null;
   stitched_count_half: number;
   stitched_count_quarter: number;
   stitched_count_backstitch: number;
@@ -506,7 +546,7 @@ export function backupExportUrl(): string {
  * (`JSON.stringify` of a string that is already JSON).
  */
 export async function restoreBackup(fileText: string): Promise<ApiBackupRestoreSummary> {
-  const response = await fetch("/api/backup/restore", {
+  const response = await apiFetch("/api/backup/restore", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: fileText,

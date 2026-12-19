@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stitching on iPhone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7FD3CB}a:hover{color:#A9E5DF}
+button{font-family:Inter,sans-serif;cursor:pointer}
+.keys::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#111418;color:#E8EAED;font-family:Inter,sans-serif;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:8px;padding:14px 12px 10px 8px">
+    <button aria-label="Back to projects" style="width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#E8EAED;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+      <div style="font-family:'Space Grotesk';font-weight:700;font-size:17px">Spring Bloom</div>
+      <div style="font-size:12px;color:#A3AAB3">{{pct}}% done · {{left}} stitches left · today {{today}}</div>
+    </div>
+    <button onClick="{{undo}}" aria-label="Undo last mark" style="width:44px;height:44px;border:1px solid #2C323A;border-radius:12px;background:#1A1E23;color:#E8EAED;display:flex;align-items:center;justify-content:center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>
+    </button>
+    <button onClick="{{toggleLock}}" aria-label="{{lockLabel}}" style="width:44px;height:44px;border:1px solid {{lockBorder}};border-radius:12px;background:{{lockBg}};color:#E8EAED;display:flex;align-items:center;justify-content:center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+    </button>
+  </div>
+  <div style="height:4px;margin:0 16px;background:#23282E;border-radius:2px;overflow:hidden">
+    <div style="height:4px;width:{{pctW}};background:#2BB3A6"></div>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 0">
+    <div style="display:grid;grid-template-columns:repeat(20, 18px);border-top:1px solid #6B7480;border-left:1px solid #6B7480">
+      <sc-for list="{{cells}}" as="c" hint-placeholder-count="480">
+        <div onClick="{{c.tap}}" style="{{c.style}}">{{c.sym}}<sc-if value="{{c.park}}" hint-placeholder-val="{{false}}"><span style="position:absolute;top:0;right:0;width:0;height:0;border-top:7px solid #F5B63C;border-left:7px solid transparent"></span></sc-if></div>
+      </sc-for>
+    </div>
+    <div style="font-size:12px;color:#A3AAB3;background:#1A1E23;border:1px solid #2C323A;border-radius:999px;padding:6px 12px">{{hint}}</div>
+  </div>
+
+  <div style="padding:10px 0 8px;border-top:1px solid #23282E;background:#15181C">
+    <div style="display:flex;justify-content:space-between;padding:0 16px 8px;font-size:12px;color:#A3AAB3">
+      <span>Key · tap a colour to highlight it</span><span>2 strands · 14 ct</span>
+    </div>
+    <div class="keys" style="display:flex;gap:8px;padding:0 12px;overflow-x:auto;scrollbar-width:none">
+      <sc-for list="{{keys}}" as="k" hint-placeholder-count="6">
+        <button onClick="{{k.pick}}" aria-label="Highlight DMC {{k.dmc}}" style="{{k.style}}">
+          <span style="width:28px;height:28px;border-radius:7px;background:{{k.hex}};color:{{k.ink}};display:flex;align-items:center;justify-content:center;font-size:15px;border:1px solid #3A414A">{{k.sym}}</span>
+          <span style="display:flex;flex-direction:column;align-items:flex-start;gap:1px">
+            <span style="font-size:13px;font-weight:600;color:#E8EAED">{{k.dmc}}</span>
+            <span style="font-size:11px;color:#A3AAB3">{{k.left}} left</span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 10px 22px;background:#15181C">
+    <button aria-label="Mark stitches" style="height:56px;border:0;border-radius:12px;background:#0F3E3A;color:#7FD3CB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Mark</button>
+    <button aria-label="Park thread" style="height:56px;border:0;border-radius:12px;background:transparent;color:#C9CED6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v14l-7-4-7 4z"/></svg>Park</button>
+    <button aria-label="Flag to unpick" style="height:56px;border:0;border-radius:12px;background:transparent;color:#C9CED6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16L19 4M16 16L5 4"/></svg>Unpick</button>
+    <button onClick="{{clearHl}}" aria-label="Turn highlight off" style="height:56px;border:0;border-radius:12px;background:transparent;color:#C9CED6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>{{hlLabel}}</button>
+    <button aria-label="More tools" style="height:56px;border:0;border-radius:12px;background:transparent;color:#C9CED6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.COLS = 20; this.ROWS = 24;
+    this.TH = {
+      '742': { hex: '#FFBF57', sym: '●', ink: '#000' },
+      '666': { hex: '#E31D42', sym: '▲', ink: '#FFF' },
+      '498': { hex: '#A7132B', sym: '◆', ink: '#FFF' },
+      '3346': { hex: '#406A3A', sym: '★', ink: '#FFF' },
+      '704': { hex: '#9ECF34', sym: '♣', ink: '#000' },
+      '310': { hex: '#000000', sym: '✚', ink: '#FFF' }
+    };
+    this.grid = [];
+    for (let r = 0; r < this.ROWS; r++) {
+      for (let c = 0; c < this.COLS; c++) this.grid.push(this.at(r, c));
+    }
+    const marked = {};
+    this.grid.forEach((t, i) => {
+      const r = Math.floor(i / this.COLS), c = i % this.COLS;
+      if (t && (r >= 19 || (r === 18 && c < 12))) marked[i] = true;
+    });
+    this.state = { marked, hist: [], hl: '666', locked: false, today: 0 };
+  }
+  at(r, c) {
+    const cx = 9.5, cy = 8.5, dx = c - cx, dy = r - cy;
+    const d = Math.sqrt(dx * dx + dy * dy), th = Math.atan2(dy, dx);
+    if ((r === 16 && (c === 4 || c === 5)) || (r === 17 && c === 5)) return '310';
+    if (d < 2.1) return '742';
+    const pr = 3.4 + 2.4 * Math.abs(Math.cos(2.5 * th));
+    if (d < pr) return d > pr - 1.1 ? '498' : '666';
+    if ((c === 9 || c === 10) && r >= 13) return '3346';
+    const e1 = ((c - 5.5) / 3.4) ** 2 + ((r - 16.5) / 1.6) ** 2;
+    const e2 = ((c - 14) / 3.4) ** 2 + ((r - 19.5) / 1.6) ** 2;
+    if (e1 < 1 || e2 < 1) return '704';
+    return null;
+  }
+  renderVals() {
+    const { marked, hl, locked, hist, today } = this.state;
+    const COLS = this.COLS;
+    const parks = { 125: true, 234: true };
+    let total = 0, done = 0;
+    const leftBy = {};
+    const cells = this.grid.map((t, i) => {
+      const r = Math.floor(i / COLS), c = i % COLS;
+      const br = (c % 10 === 9) ? '1px solid #6B7480' : '1px solid #2A2F36';
+      const bb = (r % 10 === 9) ? '1px solid #6B7480' : '1px solid #2A2F36';
+      let bg = '#191C21', fg = '#C9CED6', op = 1, ring = 'none', sym = '';
+      const isM = !!marked[i];
+      if (t) {
+        total++; if (isM) done++; else leftBy[t] = (leftBy[t] || 0) + 1;
+        const th = this.TH[t]; sym = th.sym;
+        if (isM) { bg = th.hex; fg = th.ink; }
+        else { bg = '#262B32'; fg = '#C9CED6'; }
+        if (hl) {
+          if (t !== hl) op = isM ? 0.4 : 0.3;
+          else if (!isM) { bg = '#313842'; fg = '#FFFFFF'; ring = 'inset 0 0 0 2px #F5B63C'; }
+        }
+      } else if (hl) { op = 0.5; }
+      const style = 'position:relative;width:17px;height:17px;border-right:' + br + ';border-bottom:' + bb +
+        ';background:' + bg + ';color:' + fg + ';opacity:' + op + ';box-shadow:' + ring +
+        ';display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;user-select:none';
+      const tap = () => {
+        if (!t || this.state.locked) return;
+        const m = { ...this.state.marked };
+        const was = !!m[i];
+        if (was) delete m[i]; else m[i] = true;
+        this.setState({ marked: m, hist: [...this.state.hist, i], today: this.state.today + (was ? -1 : 1) });
+      };
+      return { style, sym, tap, park: !!parks[i] && !isM && !!t };
+    });
+    const order = ['666', '498', '742', '3346', '704', '310'];
+    const keys = order.map((dmc) => {
+      const th = this.TH[dmc], sel = hl === dmc;
+      return {
+        dmc, hex: th.hex, sym: th.sym, ink: th.ink, left: leftBy[dmc] || 0,
+        style: 'flex:0 0 auto;min-height:48px;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:12px;background:' +
+          (sel ? '#2A2416' : '#1E2228') + ';border:' + (sel ? '2px solid #F5B63C' : '1px solid #2C323A'),
+        pick: () => this.setState({ hl: this.state.hl === dmc ? null : dmc })
+      };
+    });
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    return {
+      cells, keys, pct, pctW: pct + '%', left: total - done, today: Math.max(0, today),
+      hint: locked ? 'Locked · reading only, taps don\u2019t mark' : 'One finger marks · two fingers move',
+      lockLabel: locked ? 'Unlock marking' : 'Lock chart (read only)',
+      lockBg: locked ? '#3A2E12' : '#1A1E23', lockBorder: locked ? '#F5B63C' : '#2C323A',
+      hlLabel: hl ? 'Hide' : 'Show',
+      undo: () => {
+        const h = [...this.state.hist]; if (!h.length) return;
+        const i = h.pop(); const m = { ...this.state.marked };
+        const was = !!m[i]; if (was) delete m[i]; else m[i] = true;
+        this.setState({ marked: m, hist: h, today: this.state.today + (was ? -1 : 1) });
+      },
+      toggleLock: () => this.setState({ locked: !this.state.locked }),
+      clearHl: () => this.setState({ hl: this.state.hl ? null : '666' })
+    };
+  }
+}
+</script>
+</body>
+</html>

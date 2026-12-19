@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Threads and shopping list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E}a:hover{color:#0B5C56}
+button{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;color:#1C2024;font-family:Inter,sans-serif;display:flex;flex-direction:column">
+  <div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 18px 12px;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-family:'Space Grotesk';font-size:28px">Threads</h1>
+      <button aria-label="Help" style="width:44px;height:44px;border-radius:999px;border:1px solid #E4E1DA;background:#FFFFFF;font-size:17px;font-weight:600;color:#1C2024">?</button>
+    </div>
+    <div role="tablist" aria-label="Threads views" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#ECE9E2;border-radius:12px;padding:4px;gap:4px">
+      <button role="tab" aria-selected="true" style="height:40px;border:0;border-radius:9px;background:#FFFFFF;font-weight:600;font-size:14px;color:#1C2024">Shopping</button>
+      <button role="tab" aria-selected="false" style="height:40px;border:0;border-radius:9px;background:transparent;font-size:14px;color:#5B6168">My stash</button>
+      <button role="tab" aria-selected="false" style="height:40px;border:0;border-radius:9px;background:transparent;font-size:14px;color:#5B6168">Convert</button>
+    </div>
+
+    <div style="background:#13171B;color:#E8EAED;border-radius:16px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:3px">
+        <div style="font-family:'Space Grotesk';font-weight:700;font-size:22px">Buy 8 skeins</div>
+        <div style="font-size:13px;color:#A3AAB3">6 colours · across 3 projects, minus your stash</div>
+      </div>
+      <button style="min-height:44px;padding:0 14px;border-radius:10px;border:0;background:#2BB3A6;color:#06201E;font-weight:600;font-size:14px">Share list</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{items}}" as="t" hint-placeholder-count="6">
+        <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px">
+          <span style="width:34px;height:34px;border-radius:8px;border:1px solid #D9D5CC;box-sizing:border-box;background:{{t.hex}}"></span>
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+            <div style="display:flex;gap:6px;align-items:baseline"><span style="font-weight:600;font-size:15px">{{t.dmc}}</span><span style="font-size:13px;color:#5B6168">{{t.name}}</span></div>
+            <div style="font-size:12px;color:#5B6168">{{t.why}}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+            <span style="font-weight:600;font-size:15px">{{t.buy}}</span>
+            <span style="font-size:11px;color:#5B6168">to buy</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="font-size:12px;color:#5B6168;line-height:1.45">Estimates use each project's fabric count and strands, plus 15% for waste (change in Settings).</div>
+  </div>
+
+  <nav aria-label="Main" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px 24px;background:#FFFFFF;border-top:1px solid #E4E1DA">
+    <a href="Home.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6168;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Stitch</a>
+    <a href="CreateWizard.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6168;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l5-5 4 4 3-3 4 4"/></svg>Create</a>
+    <a href="Threads.dc.html" aria-current="page" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#0F766E;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="6" ry="2.5"/><ellipse cx="12" cy="18" rx="6" ry="2.5"/><path d="M6 6v12M18 6v12"/></svg>Threads</a>
+    <a href="Stats.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6168;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>Stats</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      items: [
+        { dmc: '310', name: 'Black', why: 'Lake Cottage 2 · Sampler 1 · have 1', buy: '2', hex: '#000000' },
+        { dmc: '3865', name: 'Winter White', why: 'Lake Cottage 3 · have 2', buy: '1', hex: '#F9F7F1' },
+        { dmc: '666', name: 'Red Bright', why: 'Spring Bloom 1 · have 0', buy: '1', hex: '#E31D42' },
+        { dmc: '742', name: 'Tangerine Light', why: 'Spring Bloom 1 · Lake Cottage 1 · have 1', buy: '1', hex: '#FFBF57' },
+        { dmc: '3346', name: 'Hunter Green', why: 'Spring Bloom 1 · Sampler 2 · have 1', buy: '2', hex: '#406A3A' },
+        { dmc: '704', name: 'Chartreuse Bright', why: 'Spring Bloom 1 · have 0', buy: '1', hex: '#9ECF34' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

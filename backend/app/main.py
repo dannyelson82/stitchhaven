@@ -16,18 +16,21 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
+from app.api.auth import router as auth_router
 from app.api.backup import router as backup_router
 from app.api.health import router as health_router
 from app.api.imports import router as imports_router
 from app.api.patterns import router as patterns_router
 from app.api.recipes import router as recipes_router
+from app.auth.deps import require_user
 from app.auto_backup import run_auto_backup_loop
 from app.config import get_settings
 from app.db import get_session_factory
 from app.migrations import upgrade_to_head
+from app.security_headers import install_security_headers
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +52,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if settings.run_migrations_on_startup:
         upgrade_to_head()
     logger.info(
-        "CrossStitchHelper %s ready — data in %s", settings.app_version, settings.data_dir
+        "StitchHaven %s ready — data in %s", settings.app_version, settings.data_dir
     )
 
     task: asyncio.Task[None] | None = None
@@ -101,23 +104,39 @@ def _register_frontend(app: FastAPI, dist_dir: Path) -> None:
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
+def _register_api_docs(app: FastAPI) -> None:
+    """StitchHaven: the OpenAPI schema, for signed-in users only. No Swagger page: it
+    loads scripts from a CDN, which the self-hosting rule and the CSP both forbid."""
+    from fastapi.responses import JSONResponse
+
+    @app.get("/api/openapi.json", include_in_schema=False, dependencies=[Depends(require_user)])
+    def openapi_schema() -> JSONResponse:
+        return JSONResponse(app.openapi())
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="CrossStitchHelper",
+        title="StitchHaven",
         version=settings.app_version,
-        summary="Local API for tracking cross-stitch charts.",
+        summary="Self-hosted API for tracking and making cross-stitch charts.",
         lifespan=lifespan,
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        # StitchHaven: API docs only for signed-in users (SECURITY.md), see below.
+        docs_url=None,
+        openapi_url=None,
         redoc_url=None,
     )
 
+    # StitchHaven: health and auth are public; everything else needs a login (ADR 0002).
     app.include_router(health_router, prefix="/api")
-    app.include_router(patterns_router, prefix="/api")
-    app.include_router(imports_router, prefix="/api")
-    app.include_router(recipes_router, prefix="/api")
-    app.include_router(backup_router, prefix="/api")
+    app.include_router(auth_router, prefix="/api")
+    protected = [Depends(require_user)]
+    app.include_router(patterns_router, prefix="/api", dependencies=protected)
+    app.include_router(imports_router, prefix="/api", dependencies=protected)
+    app.include_router(recipes_router, prefix="/api", dependencies=protected)
+    app.include_router(backup_router, prefix="/api", dependencies=protected)
+    _register_api_docs(app)
+    install_security_headers(app, settings.frontend_dist)
 
     # Registered last: the catch-all route must never shadow an API route.
     if settings.frontend_dist is not None:
