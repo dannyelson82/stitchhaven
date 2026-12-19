@@ -38,3 +38,7 @@ Thumbs.db
 
 # Claude Code — worktrees created for isolated sub-agents
 .claude/worktrees/
+
+# Local server notes (never commit)
+LOCAL_NOTES.md
+.local/
