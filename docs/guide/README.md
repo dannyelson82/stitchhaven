@@ -7,6 +7,8 @@ app's help.
 - [Stitching a chart](stitching.md): marking, moving, highlight, lock, themes.
 - [Chart files and parts](chart-files.md): OXS, PCStitch, Pattern Maker, `.stitchhaven`
   files, and charts that come in several files.
+- [Threads](threads.md): shopping list, stash, checking colours against your threads,
+  converting DMC ↔ Anchor.
 - [Use it away from home and offline](remote-access.md): HTTPS with Tailscale Serve or a
   reverse proxy.
 
