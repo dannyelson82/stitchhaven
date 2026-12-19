@@ -422,6 +422,8 @@ export function useTracker(
     restoreLayer("quarter", previous.quarter, current.quarter);
     restoreLayer("backstitch", previous.backstitch, current.backstitch);
     restoreLayer("knot", previous.knot, current.knot);
+    // StitchHaven: quarter slots (ADR 0004).
+    restoreLayer("slot", previous.slot, current.slot);
     setVersion((value) => value + 1);
     if (changes.length > 0) onChangeRef.current?.(changes);
   }, []);
