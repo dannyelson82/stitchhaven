@@ -6,6 +6,8 @@ export interface PaletteEntry {
   name: string;
   /** Display colour, as hexadecimal `#rrggbb`. */
   hex: string;
+  /** StitchHaven (phase 0.5): Display P3 "r g b" of a calibrated thread. */
+  p3?: string;
   /** Symbol shown in the cell at high zoom — text fallback while
    * `symbolSvg` is unavailable or not loaded yet. */
   symbol: string;

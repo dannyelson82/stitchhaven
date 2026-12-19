@@ -124,6 +124,22 @@ export function ShStitchingDay() {
           onChange={(event) => change({ show_streak: event.target.checked })}
         />
       </label>
+      {/* StitchHaven (phase 0.5): waste allowance used by Threads → Shopping. */}
+      <div className="text-muted" style={{ fontSize: 13 }}>{t("sh.settings.waste")}</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {[10, 15, 20, 30].map((percent) => (
+          <button
+            key={percent}
+            type="button"
+            className={settings.waste_percent === percent ? "btn btn-primary" : "btn btn-secondary"}
+            style={{ minHeight: 44, minWidth: 56, padding: "0 12px", fontSize: 14 }}
+            aria-pressed={settings.waste_percent === percent}
+            onClick={() => change({ waste_percent: percent })}
+          >
+            {percent} %
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

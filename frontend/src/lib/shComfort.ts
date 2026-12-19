@@ -28,6 +28,8 @@ export interface UserSettings {
   day_ends_at: string;
   time_zone: string;
   show_streak: boolean;
+  /** Phase 0.5: thread allowance for skein estimates, 0 to 50. */
+  waste_percent: number;
 }
 
 export interface PatternStats {
@@ -47,7 +49,7 @@ export interface PatternStats {
   time_zone: string;
 }
 
-async function json<T>(path: string, init?: RequestInit): Promise<T> {
+export async function json<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(`/api${path}`, {
     ...init,
     headers: { Accept: "application/json", "Content-Type": "application/json" },

@@ -158,6 +158,8 @@ export interface ApiPaletteEntry {
   rgb_hex: string;
   symbol_key: string;
   symbol_svg: string | null;
+  /** StitchHaven (phase 0.5): Display P3 "r g b" when the thread is calibrated. */
+  p3?: string | null;
   strands_full: number | null;
   strands_back: number | null;
   count_full: number;
