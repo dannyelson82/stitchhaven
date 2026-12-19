@@ -26,3 +26,9 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | `.stitchhaven` = zip built on the backup's per-chart dump; import always makes a new chart (ADR 0007) | One writer for both; never overwrites | Delete `app/stitchhaven_file.py` |
 | 2026-12-19 | Parts: import each file, then add at a column/row; filled squares never change (ADR 0007) | Keeps progress where it is; overlapping pages are common | Delete `app/chart_parts.py` and the Parts panel |
 | 2026-12-19 | Import warnings stay English server text for now (ADR 0007) | They carry counts and names | Turn them into codes + i18n keys |
+| 2026-12-19 | Stats by day computed from events, "day ends at" 0:00–6:00 (default 3:00) in the person's time zone ([ADR 0008](../adr/0008-stitching-comfort.md)) | Addendum §2.6; late-evening stitching counts for the evening | Change `app/stats.py` |
+| 2026-12-19 | Parking: one mark per colour, tracker polls every 3 s (ADR 0008) | Simplest way to sync "within a few seconds" | Replace polling in `useComfortMarks.ts` |
+| 2026-12-19 | Long-press (550 ms) fills the 10×10 block; pen marks, fingers move once a pen is used (ADR 0008) | Roadmap 0.4 gestures | Remove the timer and `penSeenRef` in `TrackScreen.tsx` |
+| 2026-12-19 | Work area is per session, not synced (ADR 0008) | A view aid, not chart data | Save it with the chart |
+| 2026-12-19 | Rotate/mirror view and free-form lasso not built (ADR 0008) | Kept phase 0.4 moving; rectangle select covers "mark area done" | Build later |
+| 2026-12-19 | Added `tzdata` (Python) dependency | Slim images may lack time zone data | Remove from `pyproject.toml` |

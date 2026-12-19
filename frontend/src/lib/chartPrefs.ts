@@ -12,11 +12,23 @@ export interface ChartPrefs {
   markStyle: "fill" | "classic";
   /** Keep symbols visible on marked stitches. */
   symbolsOnMarked: boolean;
+  /** Phase 0.4: centre lines (and diagonals) over the chart. */
+  guides: "none" | "centre" | "centreDiagonal";
+  /** Phase 0.4: colour of the every-10 lines; "" = theme default. */
+  majorLineColour: string;
+  /** Phase 0.4: small overview of the whole chart in a corner. */
+  minimap: boolean;
 }
 
 const STORAGE_KEY = "sh.chartPrefs";
 const CHANGED_EVENT = "sh:chart-prefs";
-const DEFAULTS: ChartPrefs = { markStyle: "fill", symbolsOnMarked: true };
+const DEFAULTS: ChartPrefs = {
+  markStyle: "fill",
+  symbolsOnMarked: true,
+  guides: "none",
+  majorLineColour: "",
+  minimap: false,
+};
 
 export function readChartPrefs(): ChartPrefs {
   try {
@@ -26,6 +38,13 @@ export function readChartPrefs(): ChartPrefs {
     return {
       markStyle: parsed.markStyle === "classic" ? "classic" : "fill",
       symbolsOnMarked: parsed.symbolsOnMarked !== false,
+      guides:
+        parsed.guides === "centre" || parsed.guides === "centreDiagonal" ? parsed.guides : "none",
+      majorLineColour:
+        typeof parsed.majorLineColour === "string" && /^#[0-9a-f]{6}$/i.test(parsed.majorLineColour)
+          ? parsed.majorLineColour
+          : "",
+      minimap: parsed.minimap === true,
     };
   } catch {
     return DEFAULTS;

@@ -1,4 +1,5 @@
 import { ShChartParts } from "../components/ShChartParts";
+import { ShDayStats } from "../components/ShDayStats";
 import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
 import {
@@ -243,6 +244,7 @@ export function StatsScreen({
       </div>
 
       <div style={{ marginTop: 16 }}>
+        <ShDayStats patternId={pattern.id} progressVersion={totals.done} />
         <ShChartParts pattern={pattern} onChanged={() => onChartChanged?.()} />
       </div>
     </div>

@@ -104,6 +104,12 @@ export interface DrawGridOptions {
   /** 1-based palette index to highlight; 0 to highlight none. */
   highlight: number;
   gridlines?: boolean;
+  /** StitchHaven (phase 0.4): colour of the every-10 lines (default: theme). */
+  majorLineColour?: string;
+  /** StitchHaven (phase 0.4): centre lines, optionally with the two diagonals. */
+  guides?: "none" | "centre" | "centreDiagonal";
+  /** StitchHaven (phase 0.4): only this box can be marked; outside is dimmed. */
+  workArea?: { x0: number; y0: number; x1: number; y1: number } | null;
   /** Hides already stitched cells (bare fabric) rather than washing them out. */
   hideDone?: boolean;
   /**
@@ -234,6 +240,37 @@ function fillHalfTriangle(
   g.fill();
 }
 
+/** StitchHaven: a half stitch drawn along its diagonal; 1 = "/", 2 = "\\". */
+function fillHalfBand(
+  g: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  cell: number,
+  fillStyle: string,
+  direction: 1 | 2,
+): void {
+  const w = cell * 0.28;
+  g.fillStyle = fillStyle;
+  g.beginPath();
+  if (direction === 1) {
+    g.moveTo(px, py + cell - w);
+    g.lineTo(px + cell - w, py);
+    g.lineTo(px + cell, py);
+    g.lineTo(px + cell, py + w);
+    g.lineTo(px + w, py + cell);
+    g.lineTo(px, py + cell);
+  } else {
+    g.moveTo(px, py);
+    g.lineTo(px + w, py);
+    g.lineTo(px + cell, py + cell - w);
+    g.lineTo(px + cell, py + cell);
+    g.lineTo(px + cell - w, py + cell);
+    g.lineTo(px, py + w);
+  }
+  g.closePath();
+  g.fill();
+}
+
 /** 1/4 stitch (Lot 8): a triangle smaller than a 1/2 stitch, same corner. */
 function fillQuarterTriangle(
   g: CanvasRenderingContext2D,
@@ -346,7 +383,12 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
       const value = pattern.cells[index] ?? 0;
       const halfValue = pattern.cellsHalf[index] ?? 0;
       const quarterValue = pattern.cellsQuarter[index] ?? 0;
-      if (value === 0 && halfValue === 0 && quarterValue === 0) continue;
+      // StitchHaven: quarter slots (TL, TR, BL, BR) — 3/4 and 1/4 stitches.
+      const slots = pattern.cellsSlots;
+      const hasSlots =
+        slots !== undefined &&
+        ((slots[index * 4] ?? 0) | (slots[index * 4 + 1] ?? 0) | (slots[index * 4 + 2] ?? 0) | (slots[index * 4 + 3] ?? 0)) !== 0;
+      if (value === 0 && halfValue === 0 && quarterValue === 0 && !hasSlots) continue;
 
       const px = (x - x0) * cell;
       const py = (y - y0) * cell;
@@ -420,13 +462,14 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
           const isDone = special !== null && special.half[index] === 1;
           if (!(isDone && options.hideDone === true)) {
             g.globalAlpha = highlight !== 0 && highlight !== halfValue ? 0.14 : 1;
-            fillHalfTriangle(
-              g,
-              px,
-              py,
-              cell,
-              isDone ? mix(entry.hex, theme.ground, 0.62) : entry.hex,
-            );
+            const fill = isDone ? mix(entry.hex, theme.ground, 0.62) : entry.hex;
+            const direction = pattern.cellsHalfDir?.[index] ?? 0;
+            if (direction === 1 || direction === 2) {
+              // StitchHaven: a band along the real diagonal ("/" or "\").
+              fillHalfBand(g, px, py, cell, fill, direction);
+            } else {
+              fillHalfTriangle(g, px, py, cell, fill);
+            }
             g.globalAlpha = 1;
           }
         }
@@ -447,6 +490,32 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
             );
             g.globalAlpha = 1;
           }
+        }
+      }
+
+      if (hasSlots && slots !== undefined) {
+        const half = cell / 2;
+        for (let slot = 0; slot < 4; slot++) {
+          const slotValue = slots[index * 4 + slot] ?? 0;
+          if (slotValue === 0) continue;
+          const entry = pattern.palette[slotValue - 1];
+          if (entry === undefined) continue;
+          const isDone = special?.slot?.[index * 4 + slot] === 1;
+          if (isDone && options.hideDone === true) continue;
+          g.globalAlpha = highlight !== 0 && highlight !== slotValue ? 0.14 : 1;
+          const fill =
+            options.markStyle !== "classic"
+              ? isDone
+                ? entry.hex
+                : mix(entry.hex, theme.fabric, 0.45)
+              : isDone
+                ? mix(entry.hex, theme.ground, 0.62)
+                : entry.hex;
+          g.fillStyle = fill;
+          const sx = px + (slot === 1 || slot === 3 ? half : 0);
+          const sy = py + (slot >= 2 ? half : 0);
+          g.fillRect(sx, sy, half + 0.5, half + 0.5);
+          g.globalAlpha = 1;
         }
       }
     }
@@ -577,8 +646,8 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
 
     // Major lines every 10 cells: that is how stitches are counted on a
     // paper chart, and without them you get lost immediately.
-    g.strokeStyle = mix(theme.ground, theme.ink, 0.55);
-    g.lineWidth = 1.6;
+    g.strokeStyle = options.majorLineColour ?? mix(theme.ground, theme.ink, 0.55);
+    g.lineWidth = options.majorLineColour !== undefined ? 2 : 1.6;
     g.beginPath();
     for (let x = firstColumn; x <= x0 + columns; x++) {
       if (x % 10 !== 0) continue;
@@ -593,6 +662,51 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
       g.lineTo(viewWidth, py);
     }
     g.stroke();
+  }
+
+  // StitchHaven (phase 0.4): work area (dim outside) and guides.
+  const area = options.workArea;
+  if (area != null) {
+    const ax = (Math.min(area.x0, area.x1) - x0) * cell;
+    const ay = (Math.min(area.y0, area.y1) - y0) * cell;
+    const aw = (Math.abs(area.x1 - area.x0) + 1) * cell;
+    const ah = (Math.abs(area.y1 - area.y0) + 1) * cell;
+    g.fillStyle = theme.ground;
+    g.globalAlpha = 0.6;
+    g.fillRect(0, 0, viewWidth, Math.max(0, ay));
+    g.fillRect(0, ay + ah, viewWidth, Math.max(0, viewHeight - ay - ah));
+    g.fillRect(0, ay, Math.max(0, ax), ah);
+    g.fillRect(ax + aw, ay, Math.max(0, viewWidth - ax - aw), ah);
+    g.globalAlpha = 1;
+    g.strokeStyle = theme.ink;
+    g.lineWidth = 2;
+    g.setLineDash([8, 5]);
+    g.strokeRect(ax, ay, aw, ah);
+    g.setLineDash([]);
+  }
+  if (options.guides !== undefined && options.guides !== "none") {
+    const left = -x0 * cell;
+    const top = -y0 * cell;
+    const right = (pattern.width - x0) * cell;
+    const bottom = (pattern.height - y0) * cell;
+    const midX = (pattern.width / 2 - x0) * cell;
+    const midY = (pattern.height / 2 - y0) * cell;
+    g.strokeStyle = "#d63384";
+    g.lineWidth = 2;
+    g.setLineDash([10, 6]);
+    g.beginPath();
+    g.moveTo(midX, top);
+    g.lineTo(midX, bottom);
+    g.moveTo(left, midY);
+    g.lineTo(right, midY);
+    if (options.guides === "centreDiagonal") {
+      g.moveTo(left, top);
+      g.lineTo(right, bottom);
+      g.moveTo(right, top);
+      g.lineTo(left, bottom);
+    }
+    g.stroke();
+    g.setLineDash([]);
   }
 
   // Uncertainty markers (import wizard only), drawn last — after every cell,
@@ -631,6 +745,10 @@ export interface OverlayOptions {
   accent: string;
   cursor: { x: number; y: number } | null;
   selection: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** StitchHaven (phase 0.4): parked needles, drawn as a pin in their corner. */
+  parking?: ReadonlyArray<{ row: number; col: number; corner: string; color: string }>;
+  /** StitchHaven (phase 0.4): squares flagged "to unpick", drawn as a red cross. */
+  unpick?: ReadonlyArray<{ row: number; col: number }>;
 }
 
 /** Position and selection markers, drawn on top of the grid. */
@@ -656,6 +774,38 @@ export function drawOverlay(canvas: HTMLCanvasElement, options: OverlayOptions):
     g.stroke();
     g.globalAlpha = 1;
     g.strokeRect(px - 1, py - 1, cell + 2, cell + 2);
+  }
+
+  // StitchHaven (phase 0.4).
+  const flagColor = "#d6453d";
+  for (const flag of options.unpick ?? []) {
+    const px = (flag.col - x0) * cell;
+    const py = (flag.row - y0) * cell;
+    if (px < -cell || py < -cell || px > width || py > height) continue;
+    const inset = Math.max(1, cell * 0.18);
+    g.strokeStyle = flagColor;
+    g.lineWidth = Math.max(1.5, cell * 0.12);
+    g.beginPath();
+    g.moveTo(px + inset, py + inset);
+    g.lineTo(px + cell - inset, py + cell - inset);
+    g.moveTo(px + cell - inset, py + inset);
+    g.lineTo(px + inset, py + cell - inset);
+    g.stroke();
+  }
+  for (const mark of options.parking ?? []) {
+    const right = mark.corner === "tr" || mark.corner === "br";
+    const bottom = mark.corner === "bl" || mark.corner === "br";
+    const cx = (mark.col - x0 + (right ? 1 : 0)) * cell;
+    const cy = (mark.row - y0 + (bottom ? 1 : 0)) * cell;
+    if (cx < -20 || cy < -20 || cx > width + 20 || cy > height + 20) continue;
+    const radius = Math.max(4, Math.min(10, cell * 0.32));
+    g.beginPath();
+    g.arc(cx, cy, radius, 0, Math.PI * 2);
+    g.fillStyle = mark.color;
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = contrastInk(mark.color) === "#ffffff" ? "#ffffff" : "#1b1b1b";
+    g.stroke();
   }
 
   const selection = options.selection;

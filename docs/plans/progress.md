@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase:** 0.1 (branch `phase-0.1`)
+- **Current phase:** 0.5 next; 0.1–0.4 built (branches `phase-0.1` … `phase-0.4`, stacked)
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -37,7 +37,7 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
-## Next step
+## Next step (phase 0.1, done)
 - Read results of the full suite / e2e / image build; fix anything; tick the Done-when
   list in this file; then start Phase 0.2 on branch `phase-0.2` (from `phase-0.1`).
 
@@ -90,7 +90,35 @@ Checks: backend ruff + mypy clean; new tests (OXS 10, PAT 26, XSD 16, .stitchhav
 parts 5) pass; frontend typecheck + build pass; new e2e `sh-phase03-chart-files.spec.ts`
 (2 tests) passes locally.
 
+Full backend suite on phase-0.3: 309 passed (2026-12-19).
+
+## Phase 0.4: stitching comfort (branch `phase-0.4`, from `phase-0.3`)
+Built:
+- Server: `/api/settings` (day ends at, time zone, streak), parking marks, unpick
+  flags, `/stats` by stitching day, timer sessions (`app/api/comfort.py`, `app/stats.py`).
+- Tracker: Park (pin in a corner, jump-back chips, synced by polling), Unpick (red
+  cross), next colour after finishing one, Go to last stitch (Continue card opens there),
+  Wake Lock, long-press 10×10 fill, Apple Pencil rule, quarter slots drawn and
+  markable, directional halves drawn, work area, centre/diagonal guides, every-10 line
+  colour, overview map, timer.
+- Stats: By day panel (today, streak, average, finish estimate, target, month view).
+- Settings: Stitching day; Chart guides, line colour, overview.
+- ADR 0008, decisions-log, docs/guide/stitching.md.
+
+Done when:
+- [x] A day stitched past midnight lands on the right day with "day ends at 3:00 am"
+  (`test_stats_days.py::test_stitching_past_midnight_counts_for_the_evening_before`).
+- [x] Parking marks sync between iPhone and iPad within a few seconds (e2e with a phone
+  and a tablet browser: `sh-phase04-comfort.spec.ts`); on real devices: OWNER-TODO 5.
+- [x] Backstitch segments can be marked one by one at close zoom (inherited, e2e
+  `lot8-special-stitches.spec.ts` passes).
+
+Not done (simplest approach kept): rotate/mirror view; free-form lasso (rectangle
+select instead).
+
+Checks: backend ruff + mypy clean, new tests pass (day stats 8, comfort API 5);
+frontend typecheck + build; e2e for phase 0.2/0.4 and the tool help pass locally.
+
 ## Next step
-- Full backend suite once on phase-0.3, then Phase 0.4 (Track: parking, unpick, stats)
-  on branch `phase-0.4` from `phase-0.3`.
+- Phase 0.5 (threads and colour) on branch `phase-0.5` from `phase-0.4`.
 - Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).

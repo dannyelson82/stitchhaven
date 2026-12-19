@@ -31,6 +31,7 @@ import { useChartPrefs } from "../lib/chartPrefs";
 import {
   HighlightIcon,
   LockIcon,
+  TimerIcon,
   MarkIcon,
   MoreIcon,
   ParkIcon,
@@ -47,6 +48,16 @@ import {
   readGridTheme,
 } from "../pattern/render";
 import type { CellPosition, Tracker } from "../state/useTracker";
+import { useComfortMarks } from "../state/useComfortMarks";
+import { ShMinimap } from "../components/ShMinimap";
+import { fetchProgress } from "../lib/api";
+import {
+  JUMP_TO_LAST_KEY,
+  fetchTimer,
+  startTimer,
+  stopTimer,
+  type Corner,
+} from "../lib/shComfort";
 
 /**
  * Distance, in pixels, beyond which a touch is considered a pan rather than a
@@ -102,6 +113,9 @@ interface TrackScreenProps {
  * it does — the toolbars show icons only, and a touch screen has no hover
  * tooltip to reveal their names. Same icons and names as the toolbars.
  */
+/** StitchHaven (phase 0.4): hold this long without moving to fill a 10×10 block. */
+const LONG_PRESS_MS = 550;
+
 const TOOL_HELP: ReadonlyArray<{
   title: TranslationKey;
   items: ReadonlyArray<{
@@ -116,6 +130,7 @@ const TOOL_HELP: ReadonlyArray<{
     items: [
       { Icon: UndoArrowIcon, label: "track.undo", description: "track.help.undo" },
       { Icon: LockIcon, label: "sh.track.lock", description: "sh.track.help.lock" },
+      { Icon: TimerIcon, label: "sh.track.timer", description: "sh.track.help.timer" },
     ],
   },
   {
@@ -127,6 +142,9 @@ const TOOL_HELP: ReadonlyArray<{
       { Icon: StitchIcon, label: "track.tool.stitch", description: "track.help.stitch" },
       { Icon: PanIcon, label: "track.tool.pan", description: "track.help.pan" },
       { Icon: SelectIcon, label: "track.tool.select", description: "track.help.select" },
+      // StitchHaven (phase 0.4).
+      { Icon: ParkIcon, label: "sh.track.parkTool", description: "sh.track.help.park" },
+      { Icon: UnpickIcon, label: "sh.track.unpickTool", description: "sh.track.help.unpick" },
     ],
   },
   {
@@ -162,6 +180,15 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     noticeTimer.current = window.setTimeout(() => setNotice(null), 2600);
   }, []);
   useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
+  // StitchHaven (phase 0.4): Park and Unpick modes; a tap then parks the
+  // needle (corner nearest the tap) or flags/clears the square.
+  const [comfortMode, setComfortMode] = useState<"park" | "unpick" | null>(null);
+  const comfort = useComfortMarks(tracker.pattern.id);
+  // StitchHaven (phase 0.4): once an Apple Pencil (or any pen) is used, the
+  // pen marks and fingers only move the chart.
+  const penSeenRef = useRef(false);
+  const longPressTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(longPressTimer.current), []);
 
   const dragRef = useRef<{
     active: boolean;
@@ -179,6 +206,8 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     pointerType: string;
     startTime: number;
     stroke: { value: 0 | 1 | null; last: CellPosition } | null;
+    /** StitchHaven (phase 0.4): a long-press filled a block; the release is not a tap. */
+    longPressed?: boolean;
   }>({
     pointerType: "mouse",
     startTime: 0,
@@ -224,6 +253,117 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     version,
   } = tracker;
 
+  // StitchHaven (phase 0.4): when the highlighted colour is finished, move
+  // the highlight to the next colour that still has stitches left.
+  const highlightRemaining = highlight === 0 ? null : (counts[highlight - 1]?.remaining ?? null);
+  const previousRemaining = useRef<{ index: number; remaining: number | null }>({
+    index: 0,
+    remaining: null,
+  });
+  useEffect(() => {
+    const previous = previousRemaining.current;
+    previousRemaining.current = { index: highlight, remaining: highlightRemaining };
+    if (
+      highlight === 0 ||
+      previous.index !== highlight ||
+      previous.remaining === null ||
+      previous.remaining === 0 ||
+      highlightRemaining !== 0
+    ) {
+      return;
+    }
+    const next = counts.find((entry) => entry.index > highlight && entry.remaining > 0) ??
+      counts.find((entry) => entry.remaining > 0);
+    if (next === undefined) return;
+    tracker.toggleHighlight(next.index);
+    showNotice(
+      t("sh.track.nextColour", { done: counts[highlight - 1]?.code ?? "", next: next.code }),
+    );
+  }, [highlight, highlightRemaining, counts, tracker, showNotice, t]);
+
+  // StitchHaven (phase 0.4): keep the screen on while the chart is open.
+  useEffect(() => {
+    const wakeLock = (navigator as Navigator & {
+      wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
+    }).wakeLock;
+    if (wakeLock === undefined) return;
+    let sentinel: { release: () => Promise<void> } | null = null;
+    let live = true;
+    const acquire = (): void => {
+      if (document.visibilityState !== "visible") return;
+      wakeLock
+        .request("screen")
+        .then((lock) => {
+          if (live) sentinel = lock;
+          else void lock.release();
+        })
+        .catch(() => undefined);
+    };
+    acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      live = false;
+      document.removeEventListener("visibilitychange", acquire);
+      void sentinel?.release().catch(() => undefined);
+    };
+  }, []);
+
+  // StitchHaven (phase 0.4): stitching timer, shared by every device.
+  const [timerStart, setTimerStart] = useState<number | null>(null);
+  const [, setTimerTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fetchTimer(pattern.id)
+      .then((rows) => {
+        const running = rows.find((row) => row.ended_at === null);
+        if (live) setTimerStart(running ? Date.parse(running.started_at) : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [pattern.id]);
+  useEffect(() => {
+    if (timerStart === null) return;
+    const id = window.setInterval(() => setTimerTick((v) => v + 1), 15000);
+    return () => window.clearInterval(id);
+  }, [timerStart]);
+  const toggleTimer = (): void => {
+    if (timerStart === null) {
+      setTimerStart(Date.now());
+      void startTimer(pattern.id)
+        .then((row) => setTimerStart(Date.parse(row.started_at)))
+        .catch(() => {
+          setTimerStart(null);
+          showNotice(t("sh.track.offlineAction"));
+        });
+    } else {
+      setTimerStart(null);
+      void stopTimer(pattern.id)
+        .then((row) =>
+          showNotice(t("sh.track.timerSaved", { count: row.stitch_count, minutes: row.minutes })),
+        )
+        .catch(() => showNotice(t("sh.track.offlineAction")));
+    }
+  };
+  const timerMinutes = timerStart === null ? 0 : Math.max(0, Math.floor((Date.now() - timerStart) / 60000));
+
+  // StitchHaven (phase 0.4): the last stitch marked on any device.
+  const [lastStitch, setLastStitch] = useState<{ row: number; col: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchProgress(pattern.id)
+      .then((progress) => {
+        if (live && progress.last_row != null && progress.last_col != null) {
+          setLastStitch({ row: progress.last_row, col: progress.last_col });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [pattern.id]);
+
   // A real symbol (Lot 4) decodes asynchronously the first time it appears on
   // screen (see `onSymbolImageLoaded`): this counter forces a re-render once
   // it is ready, to replace the text fallback shown in the meantime.
@@ -248,13 +388,28 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       // StitchHaven (phase 0.2).
       markStyle: chartPrefs.markStyle,
       symbolsOnMarked: chartPrefs.symbolsOnMarked,
+      guides: chartPrefs.guides,
+      ...(chartPrefs.majorLineColour !== "" && { majorLineColour: chartPrefs.majorLineColour }),
+      workArea: tracker.workArea,
       highlightRing:
         getComputedStyle(canvas).getPropertyValue("--color-highlight-ring").trim() || "#f5b63c",
     });
     if (!drawn) return;
 
     const accent = getComputedStyle(canvas).getPropertyValue("--color-accent").trim();
-    drawOverlay(canvas, { view, accent, cursor, selection });
+    drawOverlay(canvas, {
+      view,
+      accent,
+      cursor,
+      selection,
+      parking: comfort.parking.map((mark) => ({
+        ...mark,
+        color: pattern.palette[mark.palette_index - 1]?.hex ?? accent,
+      })),
+      unpick: comfort.unpick
+        .filter((flag) => flag.layer === "full")
+        .map((flag) => ({ row: Math.floor(flag.index / pattern.width), col: flag.index % pattern.width })),
+    });
   }, [
     chartPrefs,
     pattern,
@@ -266,6 +421,9 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     hideDone,
     cursor,
     selection,
+    comfort.parking,
+    comfort.unpick,
+    tracker.workArea,
     resolved,
     size,
     symbolImageTick,
@@ -337,7 +495,10 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     event.currentTarget.setPointerCapture(event.pointerId);
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (event.pointerType === "pen") penSeenRef.current = true;
+    window.clearTimeout(longPressTimer.current);
 
+    if (pointersRef.current.size >= 2) window.clearTimeout(longPressTimer.current);
     if (pointersRef.current.size >= 2 && pinchRef.current === null) {
       // Second touch: switch to pinching, whatever the active tool — it is a
       // navigation gesture, not a tool, it must work with "check", "move" and
@@ -390,6 +551,25 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       return;
     }
     if (tool === "stitch") tracker.setCursor(cell);
+    const fingerOnly = event.pointerType === "touch" && penSeenRef.current;
+    if (
+      tool === "stitch" &&
+      event.pointerType !== "mouse" &&
+      !fingerOnly &&
+      !tracker.locked &&
+      activeLayer === "full" &&
+      comfortMode === null
+    ) {
+      longPressTimer.current = window.setTimeout(() => {
+        const drag = dragRef.current;
+        if (!drag.active || drag.panning || drag.stroke !== null || drag.cell === null) return;
+        const changed = tracker.fillBlock(drag.cell);
+        if (changed === 0) return;
+        drag.longPressed = true;
+        navigator.vibrate?.(20);
+        showNotice(t(changed > 0 ? "sh.track.blockFilled" : "sh.track.blockCleared", { count: Math.abs(changed) }));
+      }, LONG_PRESS_MS);
+    }
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
@@ -455,8 +635,14 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     // StitchHaven (phase 0.2): on a touch screen, one finger marks — a drag
     // marks every full stitch it passes over; moving is two fingers. Mouse
     // drags, the lock, and the other stitch layers keep the pan below.
+    if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) >= DRAG_THRESHOLD) {
+      window.clearTimeout(longPressTimer.current);
+    }
     const touchMarks =
-      drag.pointerType !== "mouse" && !tracker.locked && activeLayer === "full";
+      drag.pointerType !== "mouse" &&
+      !(drag.pointerType === "touch" && penSeenRef.current) &&
+      !tracker.locked &&
+      activeLayer === "full";
     if (touchMarks) {
       if (drag.stroke === null) {
         const travelled = Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY);
@@ -492,8 +678,53 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     pan();
   };
 
+  const comfortTap = (gx: number, gy: number): void => {
+    const col = Math.floor(gx);
+    const row = Math.floor(gy);
+    if (col < 0 || row < 0 || col >= pattern.width || row >= pattern.height) return;
+    const index = row * pattern.width + col;
+    if (comfortMode === "unpick") {
+      const existing = comfort.unpick.find((flag) => flag.layer === "full" && flag.index === index);
+      void (existing ? comfort.clearFlag(existing.id) : comfort.flag(index)).catch(() =>
+        showNotice(t("sh.track.offlineAction")),
+      );
+      return;
+    }
+    const colour = highlight !== 0 ? highlight : (pattern.cells[index] ?? 0);
+    if (colour === 0) {
+      showNotice(t("sh.track.parkPickColour"));
+      return;
+    }
+    const corner = (`${gy - row < 0.5 ? "t" : "b"}${gx - col < 0.5 ? "l" : "r"}`) as Corner;
+    void comfort
+      .park(colour, row, col, corner)
+      .then(() =>
+        showNotice(t("sh.track.parked", { code: pattern.palette[colour - 1]?.code ?? "" })),
+      )
+      .catch(() => showNotice(t("sh.track.offlineAction")));
+  };
+
+  // The Continue card asks to open at the last stitch (sessionStorage flag).
+  const jumpedRef = useRef(false);
+  useEffect(() => {
+    if (jumpedRef.current || lastStitch === null || size.width === 0) return;
+    jumpedRef.current = true;
+    if (sessionStorage.getItem(JUMP_TO_LAST_KEY) !== pattern.id) return;
+    sessionStorage.removeItem(JUMP_TO_LAST_KEY);
+    jumpTo(lastStitch.row, lastStitch.col);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastStitch, size.width]);
+
+  /** Centres the view on a square (parking jump-back list, last stitch). */
+  const jumpTo = (row: number, col: number): void => {
+    const columns = size.width / view.cell;
+    const rows = size.height / view.cell;
+    tracker.setOffset(col + 0.5 - columns / 2, row + 0.5 - rows / 2);
+  };
+
   const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     pointersRef.current.delete(event.pointerId);
+    window.clearTimeout(longPressTimer.current);
 
     if (pinchRef.current !== null) {
       if (pointersRef.current.size < 2) {
@@ -515,18 +746,21 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     // StitchHaven: a quick flick that never became a marking drag is not a tap.
     const flicked =
       Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) >= DRAG_THRESHOLD * 2;
-    if (
+    const isTap =
+      !drag.longPressed &&
+      !(drag.pointerType === "touch" && penSeenRef.current) &&
       event.type === "pointerup" &&
       drag.active &&
       !drag.panning &&
       !flicked &&
       drag.stroke === null &&
-      drag.point !== null &&
-      tool === "stitch"
-    ) {
+      drag.point !== null;
+    if (isTap && comfortMode !== null && drag.point !== null) {
+      comfortTap(drag.point.gx, drag.point.gy);
+    } else if (isTap && drag.point !== null && tool === "stitch") {
       tracker.toggleAtPoint(drag.point);
     }
-    dragRef.current = { ...drag, active: false, panning: false, cell: null, point: null, stroke: null };
+    dragRef.current = { ...drag, active: false, panning: false, cell: null, point: null, stroke: null, longPressed: false };
   };
 
   const activeColor = highlight === 0 ? null : (counts[highlight - 1] ?? null);
@@ -619,6 +853,15 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
           >
             {tracker.locked ? <LockIcon /> : <UnlockIcon />}
           </button>
+          <button
+            type="button"
+            className="sh-icon-btn"
+            aria-pressed={timerStart !== null}
+            onClick={toggleTimer}
+            aria-label={t(timerStart !== null ? "sh.track.timerStop" : "sh.track.timer")}
+          >
+            <TimerIcon />
+          </button>
         </header>
 
         <div className="track-canvas-wrap" ref={wrapRef}>
@@ -644,6 +887,73 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
               <span aria-hidden="true">?</span> {t("track.help.open")}
             </button>
 
+          {(comfort.parking.length > 0 ||
+            lastStitch !== null ||
+            tracker.workArea !== null ||
+            timerStart !== null) && (
+            <div className="sh-parked" role="group" aria-label={t("sh.track.parkedList")}>
+              {timerStart !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip num"
+                  onClick={toggleTimer}
+                  aria-label={t("sh.track.timerRunning", {
+                    time: `${Math.floor(timerMinutes / 60)}:${String(timerMinutes % 60).padStart(2, "0")}`,
+                  })}
+                >
+                  <TimerIcon size={14} />
+                  {Math.floor(timerMinutes / 60)}:{String(timerMinutes % 60).padStart(2, "0")}
+                </button>
+              )}
+              {tracker.workArea !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip"
+                  onClick={() => tracker.setWorkArea(null)}
+                >
+                  {t("sh.track.workAreaClear")}
+                </button>
+              )}
+              {lastStitch !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip"
+                  onClick={() => jumpTo(lastStitch.row, lastStitch.col)}
+                >
+                  {t("sh.track.lastStitch")}
+                </button>
+              )}
+              {comfort.parking.map((mark) => {
+                const entry = pattern.palette[mark.palette_index - 1];
+                return (
+                  <span key={mark.id} className="sh-parked-chip">
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(mark.row, mark.col)}
+                      aria-label={t("sh.track.jumpTo", { code: entry?.code ?? "" })}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ width: 14, height: 14, borderRadius: 4, background: entry?.hex }}
+                      />
+                      {entry?.code}
+                    </button>
+                    {comfortMode === "park" && (
+                      <button
+                        type="button"
+                        className="sh-parked-remove"
+                        onClick={() => void comfort.unpark(mark.id)}
+                        aria-label={t("sh.track.unpark", { code: entry?.code ?? "" })}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
             {selection !== null && (
               <>
                 <span
@@ -662,6 +972,18 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
                 </button>
                 <button type="button" className="badge" onClick={() => tracker.fillSelection(0)}>
                   {t("track.emptySelection")}
+                </button>
+                <button
+                  type="button"
+                  className="badge"
+                  onClick={() => {
+                    tracker.setWorkArea(selection);
+                    tracker.setSelection(null);
+                    tracker.setTool("stitch");
+                    showNotice(t("sh.track.workAreaOn"));
+                  }}
+                >
+                  {t("sh.track.workAreaSet")}
                 </button>
                 <button
                   type="button"
@@ -736,6 +1058,22 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
             >
               <SelectIcon />
             </button>
+            <button
+              type="button"
+              aria-pressed={comfortMode === "park"}
+              onClick={() => setComfortMode((mode) => (mode === "park" ? null : "park"))}
+              aria-label={t("sh.track.parkTool")}
+            >
+              <ParkIcon />
+            </button>
+            <button
+              type="button"
+              aria-pressed={comfortMode === "unpick"}
+              onClick={() => setComfortMode((mode) => (mode === "unpick" ? null : "unpick"))}
+              aria-label={t("sh.track.unpickTool")}
+            >
+              <UnpickIcon />
+            </button>
           </div>
 
           {tool === "stitch" && (
@@ -793,6 +1131,17 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
           </>
           )}
 
+          {chartPrefs.minimap && size.width > 0 && (
+            <ShMinimap
+              pattern={pattern}
+              done={tracker.done}
+              version={version}
+              view={view}
+              viewport={size}
+              onJump={jumpTo}
+            />
+          )}
+
           {notice !== null && (
             <div className="sh-notice" role="status">
               {notice}
@@ -829,21 +1178,38 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
             <nav className="sh-tools" aria-label={t("sh.track.tools")}>
               <button
                 type="button"
-                aria-pressed={tool === "stitch" && !tracker.locked}
+                aria-pressed={tool === "stitch" && !tracker.locked && comfortMode === null}
                 onClick={() => {
                   tracker.setLocked(false);
                   tracker.setTool("stitch");
                   tracker.setSelection(null);
+                  setComfortMode(null);
                 }}
               >
                 <MarkIcon />
                 {t("sh.track.mark")}
               </button>
-              <button type="button" onClick={() => showNotice(t("sh.track.parkSoon"))}>
+              <button
+                type="button"
+                aria-pressed={comfortMode === "park"}
+                onClick={() => {
+                  const next = comfortMode === "park" ? null : "park";
+                  setComfortMode(next);
+                  if (next !== null) showNotice(t("sh.track.parkHint"));
+                }}
+              >
                 <ParkIcon />
                 {t("sh.track.park")}
               </button>
-              <button type="button" onClick={() => showNotice(t("sh.track.unpickSoon"))}>
+              <button
+                type="button"
+                aria-pressed={comfortMode === "unpick"}
+                onClick={() => {
+                  const next = comfortMode === "unpick" ? null : "unpick";
+                  setComfortMode(next);
+                  if (next !== null) showNotice(t("sh.track.unpickHint"));
+                }}
+              >
                 <UnpickIcon />
                 {t("sh.track.unpick")}
               </button>

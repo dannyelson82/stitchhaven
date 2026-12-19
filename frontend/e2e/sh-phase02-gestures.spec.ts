@@ -102,3 +102,29 @@ test("one finger marks by tap and by drag, undo takes it back, the lock stops ma
   expect(await remaining(page)).toBe(before);
   await page.getByRole("button", { name: "Déverrouiller la grille" }).click();
 });
+
+// StitchHaven phase 0.4: holding one finger still fills the 10×10 block.
+test("a long press fills the 10×10 block, a second one clears it", async ({ page }) => {
+  await page.goto(`/track/${DEMO_PATTERN_ID}`);
+  const canvas = page.locator("canvas.track-canvas");
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  const before = await remaining(page);
+
+  await touch(cdp, "touchStart", [at]);
+  await page.waitForTimeout(800);
+  await touch(cdp, "touchEnd", []);
+  await expect(page.getByText(/cases cochées dans ce bloc 10×10\.$/)).toBeVisible();
+  const filled = before - (await remaining(page));
+  expect(filled).toBeGreaterThan(0);
+  expect(filled).toBeLessThanOrEqual(100);
+
+  await page.waitForTimeout(300);
+  await touch(cdp, "touchStart", [at]);
+  await page.waitForTimeout(800);
+  await touch(cdp, "touchEnd", []);
+  await expect(page.getByText(/cases décochées dans ce bloc 10×10\.$/)).toBeVisible();
+  await expect.poll(() => remaining(page)).toBeGreaterThanOrEqual(before);
+});

@@ -9,6 +9,7 @@
 | [0005](0005-first-run-admin-creation.md) | First-run admin creation without a setup code |
 | [0006](0006-suite-look-and-gestures.md) | Suite look and chart gestures |
 | [0007](0007-chart-files-and-parts.md) | Chart files, the .stitchhaven file, and charts made of parts |
+| [0008](0008-stitching-comfort.md) | Stitching comfort (parking, unpick, stats by day, gestures) |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.
