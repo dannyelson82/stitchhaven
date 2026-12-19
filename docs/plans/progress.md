@@ -170,6 +170,8 @@ Done when:
 Not done (see ADR 0010): colour families, ΔE 8 neighbour rule, skin/fur rules, face
 detection, fractionals, auto backstitch, blends, mottled preview, "Touch up" (phase 0.7).
 
+Full backend suite on phase-0.6: 364 passed (2026-12-19).
+
 ## Next step
 - Phase 0.7 (Create mode: editor and outputs) on branch `phase-0.7` from `phase-0.6`.
 - Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).
