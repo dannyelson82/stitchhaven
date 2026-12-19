@@ -98,3 +98,18 @@ LOCAL_NOTES.md says the `ollama` container on Tower was stopped in November. Whe
 reach phase 0.10: start it, set autostart, give it the GPU, and pull `glm-ocr` and
 `qwen3-vl:4b` (or `:8b`). Claude isn't allowed to start containers. (vibe-code-haven
 also has its own Ollama, which Claude can use for tests.)
+
+## 9. Try real chart files (phase 0.3 check, pending)
+
+**Why:** the OXS, PCStitch and Pattern Maker readers and the "parts" feature were
+tested only with tiny made-up files. A real chart is the real test.
+
+Put any of these you own in `stitchhaven-testcharts/designer-charts/` (they never go
+into the repo), then tell Claude:
+1. An `.oxs` file exported from any program (WinStitch, KG-Chart, Ursa…).
+2. A PCStitch `.pat` or Pattern Maker `.xsd` file, if you have one.
+3. A chart that comes as **3 or more PDF files** (one per part of the picture), or two
+   months of a stitch-along. This checks the roadmap item "a 3-file PDF chart imports
+   into one project; a later part 4 adds to it without changing progress".
+
+Claude will import them, compare with the original, and fix what's wrong.

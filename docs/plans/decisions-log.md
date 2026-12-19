@@ -19,3 +19,10 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | Inter + Space Grotesk bundled from @fontsource (ADR 0006) | Design fonts with no third-party request | Remove the imports in `stitchhaven.css` |
 | 2026-12-19 | Touch: one finger marks (tap or drag), two fingers move; mouse drag still moves (ADR 0006) | Addendum rule 1; a mouse has no second finger | Remove the touch branch in `TrackScreen.onPointerMove` |
 | 2026-12-19 | Park/Unpick buttons show a "next version" note until phase 0.4 (ADR 0006) | Design shows 5 tools; features are phase 0.4 | — |
+| 2026-12-19 | API sends every time as UTC (`app/schemas.py`) | SQLite drops the zone; browsers outside UTC sorted "recent" wrongly | Remove `_as_utc` in `app/schemas.py` |
+| 2026-12-19 | Chart files (OXS, PAT, XSD) skip the PDF wizard; warnings for anything skipped ([ADR 0007](../adr/0007-chart-files-and-parts.md)) | These formats are exact | Remove the `CHART_FILE_PATTERN` branch in `ImportScreen.upload` |
+| 2026-12-19 | Non-DMC threads, blends and beads become `U<n>` placeholder threads (ADR 0007) | Never recolour silently; Threads screen comes in 0.5 | Map them in `app/formats/*.py` |
+| 2026-12-19 | PAT/XSD readers ported from stitchx (ISC), PCStitch 7 and Pattern Maker 4.8.4.12 only (ADR 0007) | Proven bounded readers with synthetic fixtures | Delete `app/formats/pat.py`, `xsd.py` |
+| 2026-12-19 | `.stitchhaven` = zip built on the backup's per-chart dump; import always makes a new chart (ADR 0007) | One writer for both; never overwrites | Delete `app/stitchhaven_file.py` |
+| 2026-12-19 | Parts: import each file, then add at a column/row; filled squares never change (ADR 0007) | Keeps progress where it is; overlapping pages are common | Delete `app/chart_parts.py` and the Parts panel |
+| 2026-12-19 | Import warnings stay English server text for now (ADR 0007) | They carry counts and names | Turn them into codes + i18n keys |

@@ -5,6 +5,8 @@ app's help.
 
 - [Getting started](getting-started.md): first start, the admin account, signing in.
 - [Stitching a chart](stitching.md): marking, moving, highlight, lock, themes.
+- [Chart files and parts](chart-files.md): OXS, PCStitch, Pattern Maker, `.stitchhaven`
+  files, and charts that come in several files.
 - [Use it away from home and offline](remote-access.md): HTTPS with Tailscale Serve or a
   reverse proxy.
 

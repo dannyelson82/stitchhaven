@@ -395,7 +395,7 @@ export const fr = {
   "sh.home.continueMeta": "{percent} % · {left} points restants",
   "sh.home.continueCta": "Reprendre la broderie",
   "sh.home.addChart": "Ajouter une grille",
-  "sh.home.addChartHint": "PDF ou image d'une grille",
+  "sh.home.addChartHint": "PDF, image ou fichier de grille",
   "sh.home.create": "Créer un motif",
   "sh.home.createHint": "À partir d'une photo, couleurs DMC",
   "sh.create.title": "Créer",

@@ -377,7 +377,7 @@ export const en: Record<TranslationKey, string> = {
   "sh.home.continueMeta": "{percent}% · {left} stitches left",
   "sh.home.continueCta": "Continue stitching",
   "sh.home.addChart": "Add a chart",
-  "sh.home.addChartHint": "PDF or picture of a chart",
+  "sh.home.addChartHint": "PDF, picture or chart file",
   "sh.home.create": "Create a pattern",
   "sh.home.createHint": "From any photo, DMC colours",
   "sh.create.title": "Create",
