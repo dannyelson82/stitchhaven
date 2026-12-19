@@ -73,10 +73,40 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, "unknown");
 }
 
+/** StitchHaven: fired when the server says the session is gone (401) or setup is
+ * needed (409 setup_required); `AuthGate` listens and shows the right screen. */
+export const AUTH_CHANGED_EVENT = "stitchhaven:auth-changed";
+
+function readCookie(name: string): string | null {
+  for (const part of document.cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+}
+
+/**
+ * StitchHaven: every API call goes through here. Adds the CSRF token (ADR 0002) to
+ * requests that change something, and tells `AuthGate` when the login is gone.
+ */
+export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (method !== "GET" && method !== "HEAD") {
+    const token = readCookie("sh_csrf");
+    if (token !== null) headers.set("X-CSRF-Token", token);
+  }
+  const response = await fetch(input, { ...init, headers, credentials: "same-origin" });
+  if (response.status === 401 && !input.startsWith("/api/auth/")) {
+    window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+  }
+  return response;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    headers: { Accept: "application/json" },
+  const response = await apiFetch(`/api${path}`, {
     ...init,
+    headers: { Accept: "application/json", ...(init?.headers as Record<string, string>) },
   });
   if (!response.ok) {
     throw await errorFrom(response);
@@ -106,7 +136,7 @@ function patchJson<T>(path: string, body: unknown, signal?: AbortSignal): Promis
 }
 
 async function deleteRequest(path: string, signal?: AbortSignal): Promise<void> {
-  const response = await fetch(`/api${path}`, {
+  const response = await apiFetch(`/api${path}`, {
     method: "DELETE",
     ...(signal !== undefined && { signal }),
   });
@@ -506,7 +536,7 @@ export function backupExportUrl(): string {
  * (`JSON.stringify` of a string that is already JSON).
  */
 export async function restoreBackup(fileText: string): Promise<ApiBackupRestoreSummary> {
-  const response = await fetch("/api/backup/restore", {
+  const response = await apiFetch("/api/backup/restore", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: fileText,

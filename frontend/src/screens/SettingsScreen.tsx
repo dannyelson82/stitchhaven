@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
+import { AccountPanel } from "../components/AccountPanel";
 import { LANGUAGES, useI18n, type Language } from "../i18n";
 import {
   backupExportUrl,
@@ -177,6 +178,7 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
       <h2 style={{ margin: "0 0 18px" }}>{t("settings.title")}</h2>
 
       <div style={{ maxWidth: 620, display: "flex", flexDirection: "column", gap: 14 }}>
+        <AccountPanel />
         <section className="panel">
           <div>
             <div className="panel-title">{t("settings.theme")}</div>

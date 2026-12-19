@@ -158,7 +158,7 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            CrossStitchHelper ${{ env.VERSION }} is available.
+            StitchHaven ${{ env.VERSION }} is available.
 
             ```bash
             docker pull ${{ steps.image.outputs.name }}:${{ env.VERSION }}

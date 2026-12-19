@@ -6,7 +6,7 @@
  * is what guarantees that no translation silently goes missing.
  */
 export const fr = {
-  "app.name": "CrossStitchHelper",
+  "app.name": "StitchHaven",
   "app.tagline": "Auto-hébergé",
 
   "nav.library": "Bibliothèque",
@@ -200,7 +200,7 @@ export const fr = {
   "settings.data.restore.confirm":
     "Restaurer ce fichier remplacera TOUS les motifs, toute la progression et toutes les recettes actuellement sur ce serveur — action irréversible. Continuer ?",
   "settings.data.restore.invalidFile":
-    "Ce fichier n'est pas un JSON valide — vérifiez qu'il s'agit bien d'un export CrossStitchHelper.",
+    "Ce fichier n'est pas un JSON valide — vérifiez qu'il s'agit bien d'un export StitchHaven.",
   "settings.data.restore.success": "{patterns} motif(s) et {recipes} recette(s) restauré(s).",
   "settings.data.restore.error": "Restauration impossible : {message}",
   "settings.data.autoBackup": "Sauvegarde automatique quotidienne",
@@ -216,7 +216,7 @@ export const fr = {
   "settings.recipes.usage": "{count} utilisation(s)",
   "settings.recipes.delete": "Supprimer",
   "settings.about":
-    "CrossStitchHelper {version} — logiciel libre, auto-hébergé. Aucune donnée ne quitte votre serveur. Ajoutez l'app à l'écran d'accueil pour l'utiliser hors ligne.",
+    "StitchHaven {version} — logiciel libre, auto-hébergé. Aucune donnée ne quitte votre serveur. Ajoutez l'app à l'écran d'accueil pour l'utiliser hors ligne.",
 
   "server.ok": "Serveur joignable",
   "server.unreachable": "Serveur injoignable — les modifications resteront locales.",
@@ -231,6 +231,33 @@ export const fr = {
   // fallback if the server returns a code this frontend does not know yet
   // (version skew).
   "error.unknown": "Une erreur est survenue.",
+  // StitchHaven: sign-in (ADR 0002)
+  "auth.username": "Nom d'utilisateur",
+  "auth.usernameHint": "Lettres, chiffres, point, tiret et tiret bas.",
+  "auth.password": "Mot de passe",
+  "auth.passwordHint": "Au moins {min} caractères.",
+  "auth.passwordRepeat": "Mot de passe (encore)",
+  "auth.passwordsDiffer": "Les deux mots de passe sont différents.",
+  "auth.remember": "Rester connecté sur cet appareil",
+  "auth.setup.title": "Bienvenue dans StitchHaven",
+  "auth.setup.intro": "Créez le compte administrateur. Il servira à vous connecter sur votre iPhone, iPad et ordinateur.",
+  "auth.setup.submit": "Créer le compte",
+  "auth.signIn.title": "Connexion",
+  "auth.signIn.intro": "Connectez-vous pour voir vos grilles.",
+  "auth.signIn.submit": "Se connecter",
+  "auth.signOut": "Se déconnecter",
+  "auth.signOutEverywhere": "Se déconnecter sur tous les appareils",
+  "auth.signedInAs": "Connecté en tant que {name}",
+  "auth.section": "Compte",
+  "error.setup_required": "StitchHaven n'est pas encore configuré.",
+  "error.setup_already_done": "StitchHaven est déjà configuré. Connectez-vous.",
+  "error.not_authenticated": "Veuillez vous reconnecter.",
+  "error.csrf_failed": "La vérification de session a échoué. Rechargez la page et réessayez.",
+  "error.invalid_credentials": "Nom d'utilisateur ou mot de passe incorrect.",
+  "error.too_many_attempts": "Trop de tentatives. Réessayez dans {retry_after} secondes.",
+  "error.wrong_current_password": "Votre mot de passe actuel est incorrect.",
+  "error.session_required": "Connectez-vous avec votre mot de passe pour faire ceci.",
+  "error.validation_failed": "Vérifiez ce que vous avez saisi.",
   "error.backup_unexpected_format": "Format de sauvegarde inattendu : {got} (attendu {expected}).",
   "error.backup_unsupported_version":
     "Version de sauvegarde non prise en charge : {got} (cette instance sait lire la version {expected}).",

@@ -42,3 +42,6 @@ Thumbs.db
 # Local server notes (never commit)
 LOCAL_NOTES.md
 .local/
+
+# StitchHaven: e2e sign-in state
+frontend/e2e/.auth/
