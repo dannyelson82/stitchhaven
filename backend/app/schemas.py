@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Literal
+from datetime import UTC
+from datetime import datetime as _datetime
+from typing import Annotated, Literal, TypeAlias
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+
+def _as_utc(value: _datetime) -> _datetime:
+    """StitchHaven: SQLite drops time zones, so stored times come back naive
+    (they are UTC). Mark them, so browsers outside UTC don't read them as
+    local time (which broke "recent" sorting and "x minutes ago")."""
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+# Every datetime field in this module goes through `_as_utc`.
+datetime: TypeAlias = Annotated[_datetime, AfterValidator(_as_utc)]  # noqa: UP040
 
 
 class ApiErrorDetail(BaseModel):

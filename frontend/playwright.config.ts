@@ -29,6 +29,9 @@ export default defineConfig({
     // CLAUDE.md); the tests pin French so as not to depend on the default
     // locale of the machine running them.
     locale: "fr-FR",
+    // StitchHaven: containers often have a tiny /dev/shm (64 MB) and Chromium
+    // crashes on it (e.g. on file upload); use /tmp instead. Harmless in CI.
+    launchOptions: { args: ["--disable-dev-shm-usage"] },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

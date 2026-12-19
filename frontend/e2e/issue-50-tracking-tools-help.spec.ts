@@ -26,6 +26,9 @@ test("the tool help names and explains every toolbar button", async ({ page, req
   await expect(page.getByText(demo.name)).toBeVisible();
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
 
+  // StitchHaven (phase 0.2): on iPhone the full toolbar sits behind "More".
+  await page.getByRole("button", { name: "Plus d'outils" }).click();
+
   // Every button of both toolbars, by its accessible name.
   const toolbarNames = async (name: string): Promise<string[]> =>
     page
@@ -43,8 +46,10 @@ test("the tool help names and explains every toolbar button", async ({ page, req
 
   // Each toolbar button has an entry with a non-empty explanation.
   const entries = help.getByRole("listitem");
-  await expect(entries).toHaveCount(tools.length + layers.length);
-  for (const name of [...tools, ...layers]) {
+  // Plus the two header buttons (Undo and the lock).
+  const header = ["Annuler", "Verrouiller la grille (pas de cochage)"];
+  await expect(entries).toHaveCount(tools.length + layers.length + header.length);
+  for (const name of [...header, ...tools, ...layers]) {
     const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
     const entry = entries.filter({ has: page.locator("strong", { hasText: exact }) });
     await expect(entry, name).toHaveCount(1);

@@ -11,7 +11,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export const SCREENS = ["library", "import", "track", "stats", "settings"] as const;
+// StitchHaven (phase 0.2): Create, Threads and the "How it works" page.
+export const SCREENS = [
+  "library",
+  "import",
+  "track",
+  "stats",
+  "settings",
+  "create",
+  "threads",
+  "howto",
+] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** Screens that carry a pattern id in their URL. */
@@ -23,6 +33,9 @@ const BASE_PATHS: Record<Screen, string> = {
   track: "/track",
   stats: "/stats",
   settings: "/settings",
+  create: "/create",
+  threads: "/threads",
+  howto: "/how-it-works",
 };
 
 interface Route {

@@ -90,7 +90,7 @@ test("backstitch stays visible well below the symbol appearance threshold", asyn
 }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
 
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();

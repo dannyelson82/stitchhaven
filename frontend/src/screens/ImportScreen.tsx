@@ -12,6 +12,7 @@ import { ImportGridPainter, StitchTypeBar } from "../components/ImportGridPainte
 import { SourcePreview } from "../components/SourcePreview";
 import { BackIcon, UploadIcon } from "../components/Icons";
 import { PatternThumbnail } from "../components/PatternThumbnail";
+import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
 import { useWideLayout } from "../lib/hooks";
 import { unresolvedUncertainCells } from "../lib/importFills";
@@ -417,9 +418,12 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
           }}
         >
           <h3 style={{ margin: 0 }}>{t("import.title")}</h3>
-          <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={onCancel}>
-            {t("import.cancel")}
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <HelpButton topic="import" />
+            <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={onCancel}>
+              {t("import.cancel")}
+            </button>
+          </div>
         </div>
 
         <ol style={{ display: "flex", gap: 8, listStyle: "none", margin: 0, padding: 0 }}>

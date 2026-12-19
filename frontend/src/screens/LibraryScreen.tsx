@@ -33,6 +33,8 @@ interface LibraryScreenProps {
   wide: boolean;
   onOpen: (patternId: string) => void;
   onImport: () => void;
+  /** StitchHaven: the home's "Add a chart" tile replaces the phone button. */
+  showImportCta?: boolean;
   /**
    * Pattern actions (issue #52), absent when they cannot apply — the built-in
    * demo patterns, or a library served from the offline cache: both need the
@@ -53,6 +55,7 @@ export function LibraryScreen({
   wide,
   onOpen,
   onImport,
+  showImportCta = true,
   onDuplicate,
   onDelete,
 }: LibraryScreenProps) {
@@ -220,7 +223,7 @@ export function LibraryScreen({
         </div>
       </div>
 
-      {!wide && (
+      {!wide && showImportCta && (
         <button
           type="button"
           className="btn btn-primary btn-block elev-md"

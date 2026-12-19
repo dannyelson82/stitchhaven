@@ -65,7 +65,7 @@ test("checking cells shows up in the real statistics activity history", async ({
   const pattern = await fetchDemoPattern(request);
 
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
 
@@ -85,6 +85,8 @@ test("checking cells shows up in the real statistics activity history", async ({
   expect(activity.sessions[0].stitches).toBeGreaterThan(0);
   expect(activity.sessions[0].hours_ago).toBeLessThan(0.1);
 
+  // StitchHaven (phase 0.2): the tracker is full screen; Back, then Stats.
+  await page.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("button", { name: "Statistiques" }).click();
   await expect(page.getByRole("heading", { name: "Statistiques" })).toBeVisible();
   // A real recent session, never frozen text from the fake data set (see
@@ -95,7 +97,7 @@ test("checking cells shows up in the real statistics activity history", async ({
 test("hiding already stitched cells visually empties them", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
 
@@ -131,13 +133,14 @@ test("hiding already stitched cells visually empties them", async ({ page, reque
     });
 
   const stitchedColor = await sample();
-  // Stitched cell: washed out (black/background mix), hence light — never pure black.
-  expect(stitchedColor[0]).toBeGreaterThan(80);
+  // StitchHaven (phase 0.2, ADR 0006): a stitched cell is filled with its
+  // thread colour — here DMC 310, so dark.
+  expect(stitchedColor[0]).toBeLessThan(60);
 
   const hideButton = page.getByRole("button", { name: "Masquer les cases faites" });
   await hideButton.click();
   const hiddenColor = await sample();
-  // Hidden: bare fabric colour, noticeably different from the washed-out one.
+  // Hidden: bare fabric colour, noticeably different from the stitched one.
   expect(Math.abs(hiddenColor[0] - stitchedColor[0])).toBeGreaterThan(20);
 
   await page.getByRole("button", { name: "Réafficher les cases faites" }).click();
@@ -148,7 +151,7 @@ test("hiding already stitched cells visually empties them", async ({ page, reque
 test("undo goes back over several areas checked in a row", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
 

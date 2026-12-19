@@ -1,3 +1,4 @@
+import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
 import { patternExportUrl } from "../lib/api";
 import { useNumberFormat, useSessionRelativeTime, useWeekdayLabel } from "../lib/format";
@@ -48,6 +49,8 @@ export function StatsScreen({ pattern, counts, totals, activity, sessions }: Sta
             {pattern.name} · {pattern.width} × {pattern.height}
           </div>
         </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flex: "none" }}>
+        <HelpButton topic="stats" />
         <a
           className="btn btn-secondary"
           style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
@@ -55,6 +58,7 @@ export function StatsScreen({ pattern, counts, totals, activity, sessions }: Sta
         >
           {t("stats.export")}
         </a>
+        </div>
       </div>
 
       <div

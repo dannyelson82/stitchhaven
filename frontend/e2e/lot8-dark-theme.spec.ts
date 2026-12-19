@@ -58,7 +58,7 @@ test("canvas rendering follows the theme (--canvas-* variables)", async ({ page,
   const patternName = await fetchDemoPatternName(request);
 
   await page.goto("/");
-  await page.getByText(patternName).click();
+  await page.locator(".library-card").getByText(patternName).click();
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
 
   const readCanvasVars = (): Promise<[string, string, string]> =>
@@ -73,6 +73,8 @@ test("canvas rendering follows the theme (--canvas-* variables)", async ({ page,
 
   const light = await readCanvasVars();
 
+  // StitchHaven (phase 0.2): the tracker is full screen; Back, then Settings.
+  await page.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("button", { name: "Réglages", exact: true }).click();
   await page.getByRole("button", { name: "Sombre", exact: true }).click();
   const dark = await readCanvasVars();

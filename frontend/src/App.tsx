@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AppShell } from "./components/AppShell";
+import { HowItWorksScreen, Walkthrough } from "./components/ShHelp";
+import { ShComingSoon, ShHomeTop } from "./components/ShHome";
 import { createDemoPattern, createDemoProgress } from "./demo/lavender";
 import { createDemoVariants } from "./demo/variants";
 import { useT } from "./i18n";
@@ -119,8 +121,29 @@ export function App() {
         </div>
       )}
 
+      {/* StitchHaven (phase 0.2): first-open walkthrough and the home top. */}
+      <Walkthrough />
+      {screen === "library" && (
+        <ShHomeTop
+          entries={entries}
+          loading={library.source === "loading"}
+          online={serverState !== "unreachable"}
+          wide={wide}
+          onContinue={openPattern}
+          onAddChart={() => navigate("import")}
+          onCreate={() => navigate("create")}
+          onSettings={() => navigate("settings")}
+          onHowItWorks={() => navigate("howto")}
+        />
+      )}
+      {(screen === "create" || screen === "threads") && (
+        <ShComingSoon section={screen} wide={wide} onSettings={() => navigate("settings")} />
+      )}
+      {screen === "howto" && <HowItWorksScreen onBack={() => navigate("library")} />}
+
       {screen === "library" && (
         <LibraryScreen
+          showImportCta={false}
           entries={entries}
           loading={library.source === "loading"}
           wide={wide}

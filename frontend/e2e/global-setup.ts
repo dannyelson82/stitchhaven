@@ -7,7 +7,7 @@
  * `playwright.config.ts` turns into an `X-CSRF-Token` header for API calls.
  */
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { type FullConfig, request } from "@playwright/test";
@@ -33,4 +33,12 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   mkdirSync(dirname(STORAGE_STATE), { recursive: true });
   await context.storageState({ path: STORAGE_STATE });
   await context.dispose();
+  // The first-open walkthrough (phase 0.2) would cover every screen: mark it seen.
+  const saved = JSON.parse(readFileSync(STORAGE_STATE, "utf8")) as {
+    origins: Array<{ origin: string; localStorage: Array<{ name: string; value: string }> }>;
+  };
+  saved.origins = [
+    { origin: new URL(baseURL).origin, localStorage: [{ name: "sh.walkthroughDone", value: "1" }] },
+  ];
+  writeFileSync(STORAGE_STATE, JSON.stringify(saved));
 }

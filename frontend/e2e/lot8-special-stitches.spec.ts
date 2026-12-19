@@ -150,7 +150,7 @@ async function tapCenter(page: Page, box: Box): Promise<void> {
 
 async function openTrackScreen(page: Page, patternName: string): Promise<Locator> {
   await page.goto("/");
-  await page.getByText(patternName).click();
+  await page.locator(".library-card").getByText(patternName).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
   return canvas;

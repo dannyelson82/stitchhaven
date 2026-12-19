@@ -443,3 +443,12 @@ def test_duplicate_requires_a_name_and_an_existing_pattern(seeded_client: TestCl
     assert empty.status_code == 422
     missing = seeded_client.post("/api/patterns/nope/duplicate", json={"name": "x"})
     assert missing.status_code == 404
+
+
+def test_times_are_sent_with_a_time_zone(seeded_client: TestClient) -> None:
+    # StitchHaven: SQLite drops the zone; browsers outside UTC would read a bare
+    # time as local time.
+    patterns = seeded_client.get("/api/patterns").json()
+    assert patterns
+    for pattern in patterns:
+        assert pattern["updated_at"].endswith(("Z", "+00:00")), pattern["updated_at"]
