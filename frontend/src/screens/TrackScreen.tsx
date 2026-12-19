@@ -887,6 +887,73 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
               <span aria-hidden="true">?</span> {t("track.help.open")}
             </button>
 
+          {(comfort.parking.length > 0 ||
+            lastStitch !== null ||
+            tracker.workArea !== null ||
+            timerStart !== null) && (
+            <div className="sh-parked" role="group" aria-label={t("sh.track.parkedList")}>
+              {timerStart !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip num"
+                  onClick={toggleTimer}
+                  aria-label={t("sh.track.timerRunning", {
+                    time: `${Math.floor(timerMinutes / 60)}:${String(timerMinutes % 60).padStart(2, "0")}`,
+                  })}
+                >
+                  <TimerIcon size={14} />
+                  {Math.floor(timerMinutes / 60)}:{String(timerMinutes % 60).padStart(2, "0")}
+                </button>
+              )}
+              {tracker.workArea !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip"
+                  onClick={() => tracker.setWorkArea(null)}
+                >
+                  {t("sh.track.workAreaClear")}
+                </button>
+              )}
+              {lastStitch !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip"
+                  onClick={() => jumpTo(lastStitch.row, lastStitch.col)}
+                >
+                  {t("sh.track.lastStitch")}
+                </button>
+              )}
+              {comfort.parking.map((mark) => {
+                const entry = pattern.palette[mark.palette_index - 1];
+                return (
+                  <span key={mark.id} className="sh-parked-chip">
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(mark.row, mark.col)}
+                      aria-label={t("sh.track.jumpTo", { code: entry?.code ?? "" })}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{ width: 14, height: 14, borderRadius: 4, background: entry?.hex }}
+                      />
+                      {entry?.code}
+                    </button>
+                    {comfortMode === "park" && (
+                      <button
+                        type="button"
+                        className="sh-parked-remove"
+                        onClick={() => void comfort.unpark(mark.id)}
+                        aria-label={t("sh.track.unpark", { code: entry?.code ?? "" })}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
             {selection !== null && (
               <>
                 <span
@@ -1062,73 +1129,6 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
             </div>
           )}
           </>
-          )}
-
-          {(comfort.parking.length > 0 ||
-            lastStitch !== null ||
-            tracker.workArea !== null ||
-            timerStart !== null) && (
-            <div className="sh-parked" role="group" aria-label={t("sh.track.parkedList")}>
-              {timerStart !== null && (
-                <button
-                  type="button"
-                  className="sh-parked-chip num"
-                  onClick={toggleTimer}
-                  aria-label={t("sh.track.timerRunning", {
-                    time: `${Math.floor(timerMinutes / 60)}:${String(timerMinutes % 60).padStart(2, "0")}`,
-                  })}
-                >
-                  <TimerIcon size={14} />
-                  {Math.floor(timerMinutes / 60)}:{String(timerMinutes % 60).padStart(2, "0")}
-                </button>
-              )}
-              {tracker.workArea !== null && (
-                <button
-                  type="button"
-                  className="sh-parked-chip"
-                  onClick={() => tracker.setWorkArea(null)}
-                >
-                  {t("sh.track.workAreaClear")}
-                </button>
-              )}
-              {lastStitch !== null && (
-                <button
-                  type="button"
-                  className="sh-parked-chip"
-                  onClick={() => jumpTo(lastStitch.row, lastStitch.col)}
-                >
-                  {t("sh.track.lastStitch")}
-                </button>
-              )}
-              {comfort.parking.map((mark) => {
-                const entry = pattern.palette[mark.palette_index - 1];
-                return (
-                  <span key={mark.id} className="sh-parked-chip">
-                    <button
-                      type="button"
-                      onClick={() => jumpTo(mark.row, mark.col)}
-                      aria-label={t("sh.track.jumpTo", { code: entry?.code ?? "" })}
-                    >
-                      <span
-                        aria-hidden="true"
-                        style={{ width: 14, height: 14, borderRadius: 4, background: entry?.hex }}
-                      />
-                      {entry?.code}
-                    </button>
-                    {comfortMode === "park" && (
-                      <button
-                        type="button"
-                        className="sh-parked-remove"
-                        onClick={() => void comfort.unpark(mark.id)}
-                        aria-label={t("sh.track.unpark", { code: entry?.code ?? "" })}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
           )}
 
           {chartPrefs.minimap && size.width > 0 && (
