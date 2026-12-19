@@ -7,6 +7,7 @@ Every API router except health, auth state, setup and login is included with
 from __future__ import annotations
 
 import ipaddress
+import logging
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
@@ -21,6 +22,8 @@ from app.db import get_session
 from app.http import api_error
 from app.models import AppMeta
 from app.models_auth import User
+
+logger = logging.getLogger(__name__)
 
 SESSION_COOKIE = "sh_session"
 CSRF_COOKIE = "sh_csrf"
@@ -48,9 +51,27 @@ def _peer(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+_warned_peers: set[str] = set()
+
+
 def _trusted_peer(request: Request) -> bool:
     peer = _peer(request)
-    return peer is not None and peer in get_settings().trusted_proxy_set
+    trusted = peer is not None and peer in get_settings().trusted_proxy_set
+    # Say once per address, so the owner can find the value for the setting.
+    if (
+        not trusted
+        and peer is not None
+        and "x-forwarded-for" in request.headers
+        and peer not in _warned_peers
+        and len(_warned_peers) < 100
+    ):
+        _warned_peers.add(peer)
+        logger.warning(
+            "Ignoring X-Forwarded-* headers from %s. If that is your reverse proxy "
+            "(for example Tailscale Serve), add it to STITCHHAVEN_TRUSTED_PROXIES.",
+            peer,
+        )
+    return trusted
 
 
 def client_ip(request: Request) -> str | None:

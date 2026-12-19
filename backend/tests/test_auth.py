@@ -6,10 +6,12 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
+from app.config import get_settings
 from app.db import get_session_factory
-from app.models_auth import AuditLog
+from app.models import AppMeta
+from app.models_auth import AuditLog, User
 
 
 @pytest.fixture
@@ -144,3 +146,32 @@ def test_api_docs_need_a_login(client: TestClient) -> None:
     client.cookies.clear()
     assert client.get("/api/openapi.json").status_code == 401
     assert client.get("/api/docs").status_code == 404
+
+
+def test_forwarded_address_is_used_only_from_a_trusted_proxy(
+    make_client: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def logins_from(header_ip: str) -> list[str | None]:
+        with make_client(None, signed_in=False) as c:  # type: ignore[operator]
+            c.post(
+                "/api/setup",
+                json={"username": "danny", "password": "a" * 12},
+                headers={"X-Forwarded-For": header_ip},
+            )
+        with get_session_factory()() as session:
+            return list(
+                session.scalars(
+                    select(AuditLog.target).where(AuditLog.action == "setup.admin_created")
+                )
+            )
+
+    # Starlette's test client connects from the address "testclient".
+    assert logins_from("203.0.113.9") == ["testclient"]
+    monkeypatch.setenv("STITCHHAVEN_TRUSTED_PROXIES", "testclient")
+    get_settings.cache_clear()
+    with get_session_factory()() as session:
+        session.execute(delete(User))
+        session.execute(delete(AppMeta))
+        session.execute(delete(AuditLog))
+        session.commit()
+    assert logins_from("203.0.113.9") == ["203.0.113.9"]

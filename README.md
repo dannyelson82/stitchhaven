@@ -1,127 +1,67 @@
-# CrossStitchHelper
+# StitchHaven
 
-Free, open-source, **self-hosted** cross-stitch pattern tracker. It turns a
-PDF grid into a followable pattern: check off stitches as you go, always know
-which color goes where, and see your progress stats.
+Self-hosted cross-stitch chart tracker and pattern maker for your own server, part of
+the Haven suite (PlanHaven, ReelHaven, BackupHaven). StitchHaven turns PDF charts into
+interactive charts you stitch from on iPhone, iPad or a computer, and (coming in later
+versions) makes DMC patterns from your own pictures.
 
-Runs in a browser, mainly iPhone/iPad, and installs to the home screen to
-work like a native app, including offline. **No data leaves your server.** No
-account, no telemetry, no third-party calls.
+- Works in Safari and installs to the home screen; works offline over HTTPS.
+- Everything stays on your server. No account with anyone, no telemetry.
+- Fork of [CrossStitchHelper](https://github.com/matthieuEv/CrossStitchHelper) (MIT);
+  StitchHaven is GPL-3.0-or-later (see `NOTICE`).
 
----
+> **Status:** early development (phase 0.1 of `docs/plans/ROADMAP.md`). Expect changes.
 
-## Setup tutorial
+## Install on Unraid
 
-You don't need to clone this repository, the published Docker image is all
-you need.
+1. In Unraid, open **Docker** → **Add Container**.
+2. In **Template**, paste
+   `https://raw.githubusercontent.com/dannyelson82/stitchhaven/main/unraid/stitchhaven.xml`
+   (or fill the fields by hand from that file): image
+   `ghcr.io/dannyelson82/stitchhaven:latest`, port **7373**, path `/config` →
+   `/mnt/user/appdata/stitchhaven`.
+3. Click **Apply**, then open the **Web UI**.
+4. Create the admin account on the first screen. Do this before exposing StitchHaven to
+   the internet: until then, whoever opens it first can create the admin.
 
-**1. Create a directory for your instance** with a `docker-compose.yml`
-inside it:
+## Install with Docker Compose
 
 ```yaml
 services:
-  crossstitchhelper:
-    image: ghcr.io/matthieuev/crossstitchhelper:latest
-    container_name: crossstitchhelper
+  stitchhaven:
+    image: ghcr.io/dannyelson82/stitchhaven:latest
+    container_name: stitchhaven
     restart: unless-stopped
     ports:
-      - "8765:8000"
+      - "7373:7373"
     volumes:
-      - ./data:/data
+      - ./data:/config
 ```
 
-**2. Start it:**
+`docker compose up -d`, then open `http://<server>:7373/`.
 
-```bash
-docker compose up -d
-```
+## Offline use needs HTTPS
 
-**3. Open `http://<server-address>:8765`** in your browser.
+iPhone and iPad only allow offline mode and a proper home-screen app over HTTPS. Over
+plain `http://` StitchHaven still works, online only. See
+[docs/guide/remote-access.md](docs/guide/remote-access.md) (Tailscale Serve is the
+easiest).
 
-**4. Check it's healthy:**
+## Updating and backups
 
-```bash
-curl http://localhost:8765/api/health
-# {"status":"ok","version":"v1.2.3","database":"ok","schema_revision":"..."}
-```
+- Update: pull the new image and recreate the container (Unraid: **Check for Updates**).
+  Database migrations run automatically at start.
+- Everything lives in `/config` (database, backups). Back up that folder; StitchHaven
+  also keeps 14 daily backups in `/config/backups`.
 
-`status` is `"ok"` once the database has been created **and** migrated.
-Migrations run automatically on every startup, no manual step needed after an
-update.
+## Tags
 
-That's it. Everything below is optional detail.
+- `latest`: the newest release. `X.Y.Z`: a specific release.
+- `edge`: built from `main` after every merge (for testing).
 
-### Add it to your home screen (iPhone / iPad)
+## For developers
 
-1. Open the instance URL in **Safari** (Chrome on iOS can't install PWAs).
-2. Share button → **Add to Home Screen**.
-3. It now behaves like an app: full screen, no address bar, works offline.
-
-### Who owns `./data` (Linux)
-
-Nothing to do: on startup the container makes `./data` writable whoever owns
-it, then drops root. If you created `./data` yourself, the app runs as your
-user and the files stay yours; if Docker created it, they belong to uid 10001.
-To pick the uid/gid explicitly, set them in `docker-compose.yml`:
-
-```yaml
-    environment:
-      PUID: 1000
-      PGID: 1000
-```
-
-### Building from source instead
-
-Prefer to build the image yourself? Clone the repo and uncomment the `build:`
-line in `docker-compose.yml`:
-
-```bash
-git clone https://github.com/matthieuEv/CrossStitchHelper.git
-cd CrossStitchHelper
-# edit docker-compose.yml: comment `image:`, uncomment `build: .`
-docker compose up -d --build
-```
-
----
-
-## Updating
-
-```bash
-docker compose pull
-docker compose up -d
-```
-
-Your data isn't touched: it lives in the `./data` volume, not in the image.
-
-## Backup and restore
-
-Everything lives in one directory, `./data`: the SQLite database and user
-files.
-
-```bash
-# Backup (stop the container first for a guaranteed-consistent copy)
-docker compose stop
-tar czf crossstitchhelper-$(date +%F).tar.gz data/
-docker compose start
-```
-
-```bash
-# Restore
-docker compose down
-rm -rf data/
-tar xzf crossstitchhelper-YYYY-MM-DD.tar.gz
-docker compose up -d
-```
-
-If stopping the service isn't an option, `sqlite3 data/crossstitchhelper.db
-".backup backup.db"` takes a consistent copy while it's running.
-
-Without server access, the app also offers its own backup from Settings →
-Data: a downloadable JSON export you can use to restore later (replaces all
-existing data). A daily automatic backup, toggled in the same place, writes a
-snapshot to `data/backups/` (last 14 kept), already covered by the procedure
-above since it's in the same `./data` volume.
-
-## License
-
-[MIT](LICENSE)
+Read [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md),
+[SECURITY.md](SECURITY.md) and [docs/adr/](docs/adr/). The plan is in
+[docs/plans/](docs/plans/). Upstream's original README is kept in
+[docs/upstream/](docs/upstream/).
