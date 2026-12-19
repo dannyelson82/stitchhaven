@@ -38,7 +38,7 @@ export const en: Record<TranslationKey, string> = {
   "import.step.recap": "Review",
   "import.drop.title": "Drop the PDF here",
   "import.drop.hint":
-    "PDF, PNG, JPEG, or a chart file (OXS, PCStitch .pat, Pattern Maker .xsd). The file stays on your server — nothing is sent anywhere else.",
+    "PDF, PNG, JPEG, or a chart file (OXS, PCStitch .pat, Pattern Maker .xsd, .stitchhaven). The file stays on your server — nothing is sent anywhere else.",
   "import.drop.choose": "Choose a file",
   "import.drop.uploading": "Uploading…",
   "import.drop.error": "Upload failed: {message}",
@@ -169,6 +169,7 @@ export const en: Record<TranslationKey, string> = {
   "sh.import.chart.size": "{width} × {height} stitches · {colours} colours",
   "sh.import.chart.warnings": "Please check",
   "sh.import.chart.open": "Open the chart",
+  "sh.stats.exportStitchHaven": "Export (.stitchhaven)",
   "sh.stats.exportOxs": "Export (.oxs)",
   "error.chart_format_unsupported": "This file type can't be imported. Use OXS, PCStitch 7 (.pat), Pattern Maker (.xsd), PDF or an image.",
   "error.chart_file_invalid": "This chart file couldn't be read: {reason}",

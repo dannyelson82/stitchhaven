@@ -525,7 +525,7 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
                 {uploading ? t("import.drop.uploading") : t("import.drop.choose")}
                 <input
                   type="file"
-                  accept="application/pdf,image/png,image/jpeg,.oxs,.xml,.pat,.xsd"
+                  accept="application/pdf,image/png,image/jpeg,.oxs,.xml,.pat,.xsd,.stitchhaven"
                   style={{ display: "none" }}
                   disabled={uploading}
                   onChange={onFileChosen}

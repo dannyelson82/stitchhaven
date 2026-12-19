@@ -240,105 +240,7 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
     session.execute(delete(Recipe))
 
     for pattern_data in document.patterns:
-        pattern = Pattern(
-            id=pattern_data.id,
-            owner_id=pattern_data.owner_id,
-            name=pattern_data.name,
-            source_filename=pattern_data.source_filename,
-            source_sha256=pattern_data.source_sha256,
-            width=pattern_data.width,
-            height=pattern_data.height,
-            fabric_count=pattern_data.fabric_count,
-            created_at=pattern_data.created_at,
-            updated_at=pattern_data.updated_at,
-            import_config_json=pattern_data.import_config_json,
-            recipe_id=pattern_data.recipe_id,
-            notes=pattern_data.notes,
-            **_extras(pattern_data, _PATTERN_EXTRAS),
-        )
-        session.add(pattern)
-
-        for entry in pattern_data.palette:
-            session.add(
-                PaletteEntry(
-                    id=entry.id,
-                    pattern_id=pattern.id,
-                    index_in_grid=entry.index_in_grid,
-                    brand=entry.brand,
-                    code=entry.code,
-                    name=entry.name,
-                    rgb_hex=entry.rgb_hex,
-                    symbol_key=entry.symbol_key,
-                    symbol_svg=entry.symbol_svg,
-                    strands_full=entry.strands_full,
-                    strands_back=entry.strands_back,
-                    count_full=entry.count_full,
-                    count_half=entry.count_half,
-                    count_quarter=entry.count_quarter,
-                    count_french=entry.count_french,
-                    count_beads=entry.count_beads,
-                    backstitch_length_cm=entry.backstitch_length_cm,
-                    **_extras(entry, _PALETTE_EXTRAS),
-                )
-            )
-
-        if pattern_data.grid is not None:
-            grid = pattern_data.grid
-            session.add(
-                Grid(
-                    pattern_id=pattern.id,
-                    layer_full=base64_to_bytes(grid.layer_full),
-                    layer_half=base64_to_bytes(grid.layer_half)
-                    if grid.layer_half is not None
-                    else None,
-                    layer_quarter=base64_to_bytes(grid.layer_quarter)
-                    if grid.layer_quarter is not None
-                    else None,
-                    backstitch_json=grid.backstitch_json,
-                    french_knots_json=grid.french_knots_json,
-                    encoding=grid.encoding,
-                    version=grid.version,
-                    **_unblob(grid, _GRID_BLOB_EXTRAS),
-                )
-            )
-
-        if pattern_data.progress is not None:
-            progress = pattern_data.progress
-            session.add(
-                Progress(
-                    pattern_id=pattern.id,
-                    bitmap=base64_to_bytes(progress.bitmap),
-                    bitmap_half=base64_to_bytes(progress.bitmap_half)
-                    if progress.bitmap_half is not None
-                    else None,
-                    bitmap_quarter=base64_to_bytes(progress.bitmap_quarter)
-                    if progress.bitmap_quarter is not None
-                    else None,
-                    bitmap_backstitch=base64_to_bytes(progress.bitmap_backstitch)
-                    if progress.bitmap_backstitch is not None
-                    else None,
-                    bitmap_knots=base64_to_bytes(progress.bitmap_knots)
-                    if progress.bitmap_knots is not None
-                    else None,
-                    version=progress.version,
-                    stitched_count=progress.stitched_count,
-                    updated_at=progress.updated_at,
-                    **_unblob(progress, ("bitmap_slots",)),
-                    **_extras(progress, _PROGRESS_EXTRAS),
-                )
-            )
-
-        for event in pattern_data.progress_events:
-            session.add(
-                ProgressEvent(
-                    id=event.id,
-                    pattern_id=pattern.id,
-                    ts=event.ts,
-                    ops_json=event.ops_json,
-                    version_after=event.version_after,
-                    **_extras(event, _EVENT_EXTRAS),
-                )
-            )
+        insert_backup_pattern(session, pattern_data)
 
     for recipe_data in document.recipes:
         session.add(
@@ -360,3 +262,110 @@ def restore_backup(session: Session, document: BackupDocument) -> BackupRestoreS
         recipes_count=len(document.recipes),
         progress_events_count=sum(len(p.progress_events) for p in document.patterns),
     )
+
+
+def insert_backup_pattern(session: Session, pattern_data: BackupPattern) -> None:
+    """Add one backed-up pattern with its palette, grid, progress and events.
+
+    StitchHaven: moved out of `restore_backup` so the `.stitchhaven` file
+    (`app/stitchhaven_file.py`) reuses it; the body is unchanged.
+    """
+    pattern = Pattern(
+        id=pattern_data.id,
+        owner_id=pattern_data.owner_id,
+        name=pattern_data.name,
+        source_filename=pattern_data.source_filename,
+        source_sha256=pattern_data.source_sha256,
+        width=pattern_data.width,
+        height=pattern_data.height,
+        fabric_count=pattern_data.fabric_count,
+        created_at=pattern_data.created_at,
+        updated_at=pattern_data.updated_at,
+        import_config_json=pattern_data.import_config_json,
+        recipe_id=pattern_data.recipe_id,
+        notes=pattern_data.notes,
+        **_extras(pattern_data, _PATTERN_EXTRAS),
+    )
+    session.add(pattern)
+
+    for entry in pattern_data.palette:
+        session.add(
+            PaletteEntry(
+                id=entry.id,
+                pattern_id=pattern.id,
+                index_in_grid=entry.index_in_grid,
+                brand=entry.brand,
+                code=entry.code,
+                name=entry.name,
+                rgb_hex=entry.rgb_hex,
+                symbol_key=entry.symbol_key,
+                symbol_svg=entry.symbol_svg,
+                strands_full=entry.strands_full,
+                strands_back=entry.strands_back,
+                count_full=entry.count_full,
+                count_half=entry.count_half,
+                count_quarter=entry.count_quarter,
+                count_french=entry.count_french,
+                count_beads=entry.count_beads,
+                backstitch_length_cm=entry.backstitch_length_cm,
+                **_extras(entry, _PALETTE_EXTRAS),
+            )
+        )
+
+    if pattern_data.grid is not None:
+        grid = pattern_data.grid
+        session.add(
+            Grid(
+                pattern_id=pattern.id,
+                layer_full=base64_to_bytes(grid.layer_full),
+                layer_half=base64_to_bytes(grid.layer_half)
+                if grid.layer_half is not None
+                else None,
+                layer_quarter=base64_to_bytes(grid.layer_quarter)
+                if grid.layer_quarter is not None
+                else None,
+                backstitch_json=grid.backstitch_json,
+                french_knots_json=grid.french_knots_json,
+                encoding=grid.encoding,
+                version=grid.version,
+                **_unblob(grid, _GRID_BLOB_EXTRAS),
+            )
+        )
+
+    if pattern_data.progress is not None:
+        progress = pattern_data.progress
+        session.add(
+            Progress(
+                pattern_id=pattern.id,
+                bitmap=base64_to_bytes(progress.bitmap),
+                bitmap_half=base64_to_bytes(progress.bitmap_half)
+                if progress.bitmap_half is not None
+                else None,
+                bitmap_quarter=base64_to_bytes(progress.bitmap_quarter)
+                if progress.bitmap_quarter is not None
+                else None,
+                bitmap_backstitch=base64_to_bytes(progress.bitmap_backstitch)
+                if progress.bitmap_backstitch is not None
+                else None,
+                bitmap_knots=base64_to_bytes(progress.bitmap_knots)
+                if progress.bitmap_knots is not None
+                else None,
+                version=progress.version,
+                stitched_count=progress.stitched_count,
+                updated_at=progress.updated_at,
+                **_unblob(progress, ("bitmap_slots",)),
+                **_extras(progress, _PROGRESS_EXTRAS),
+            )
+        )
+
+    for event in pattern_data.progress_events:
+        session.add(
+            ProgressEvent(
+                id=event.id or None,  # StitchHaven: 0 = let the database number it
+                pattern_id=pattern.id,
+                ts=event.ts,
+                ops_json=event.ops_json,
+                version_after=event.version_after,
+                **_extras(event, _EVENT_EXTRAS),
+            )
+        )

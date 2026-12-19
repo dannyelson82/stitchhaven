@@ -42,7 +42,7 @@ export const fr = {
   "import.step.recap": "Récap",
   "import.drop.title": "Déposez le PDF ici",
   "import.drop.hint":
-    "PDF, PNG, JPEG ou un fichier de grille (OXS, PCStitch .pat, Pattern Maker .xsd). Le fichier reste sur votre serveur, rien n'est envoyé ailleurs.",
+    "PDF, PNG, JPEG ou un fichier de grille (OXS, PCStitch .pat, Pattern Maker .xsd, .stitchhaven). Le fichier reste sur votre serveur, rien n'est envoyé ailleurs.",
   "import.drop.choose": "Choisir un fichier",
   "import.drop.uploading": "Envoi en cours…",
   "import.drop.error": "Échec de l'envoi : {message}",
@@ -176,6 +176,7 @@ export const fr = {
   "sh.import.chart.size": "{width} × {height} points · {colours} couleurs",
   "sh.import.chart.warnings": "À vérifier",
   "sh.import.chart.open": "Ouvrir la grille",
+  "sh.stats.exportStitchHaven": "Exporter (.stitchhaven)",
   "sh.stats.exportOxs": "Exporter (.oxs)",
   "error.chart_format_unsupported": "Ce type de fichier ne peut pas être importé. Utilisez OXS, PCStitch 7 (.pat), Pattern Maker (.xsd), un PDF ou une image.",
   "error.chart_file_invalid": "Impossible de lire ce fichier de grille : {reason}",

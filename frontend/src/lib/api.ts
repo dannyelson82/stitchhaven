@@ -470,12 +470,17 @@ export interface ApiChartImport {
 }
 
 /** File names the chart-file importer reads directly (no PDF wizard). */
-export const CHART_FILE_PATTERN = /\.(oxs|xml|pat|xsd)$/i;
+export const CHART_FILE_PATTERN = /\.(oxs|xml|pat|xsd|stitchhaven)$/i;
 
 export function importChartFile(file: File): Promise<ApiChartImport> {
   const body = new FormData();
   body.append("file", file);
   return request<ApiChartImport>("/charts/import", { method: "POST", body });
+}
+
+/** StitchHaven (phase 0.3): chart, progress and history, to move or keep. */
+export function patternStitchHavenExportUrl(id: string): string {
+  return `/api/patterns/${id}/export/stitchhaven`;
 }
 
 /** StitchHaven (phase 0.3): the chart as OXS, readable by other programs. */

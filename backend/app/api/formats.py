@@ -1,9 +1,11 @@
 """StitchHaven: chart files in and out (phase 0.3).
 
-- ``POST /api/charts/import``: an OXS (and later XSD/PAT) file becomes a new
-  pattern straight away — these formats are exact, so there's nothing to
-  detect or guess; anything skipped is returned as ``warnings``.
+- ``POST /api/charts/import``: an OXS, PCStitch ``.pat``, Pattern Maker
+  ``.xsd`` or ``.stitchhaven`` file becomes a new pattern straight away —
+  these formats are exact, so there's nothing to detect or guess; anything
+  skipped is returned as ``warnings``.
 - ``GET /api/patterns/{id}/export/oxs``: the chart as OXS.
+- ``GET /api/patterns/{id}/export/stitchhaven``: chart, progress and history.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import audit
@@ -27,6 +30,12 @@ from app.formats.oxs import parse_oxs, write_oxs
 from app.formats.pat import parse_pat
 from app.formats.xsd import parse_xsd
 from app.http import api_error, content_disposition
+from app.models import Pattern, ProgressEvent
+from app.stitchhaven_file import (
+    StitchHavenFileError,
+    build_stitchhaven_file,
+    import_stitchhaven_file,
+)
 
 router = APIRouter(tags=["formats"])
 
@@ -57,7 +66,7 @@ def _reader(filename: str) -> Reader | None:
 @router.post(
     "/charts/import",
     response_model=ChartImportOut,
-    summary="Import an OXS, PCStitch 7 or Pattern Maker chart file",
+    summary="Import a chart file (OXS, PCStitch 7, Pattern Maker, .stitchhaven)",
 )
 async def import_chart_file(
     session: Annotated[Session, Depends(get_session)],
@@ -66,8 +75,9 @@ async def import_chart_file(
     file: UploadFile,
 ) -> ChartImportOut:
     filename = file.filename or "chart"
+    suffix = PurePath(filename).suffix.lower()
     reader = _reader(filename)
-    if reader is None:
+    if reader is None and suffix != ".stitchhaven":
         raise api_error(400, "chart_format_unsupported")
     max_bytes = settings.import_max_upload_mb * 1024 * 1024
     data = bytearray()
@@ -75,6 +85,8 @@ async def import_chart_file(
         data.extend(chunk)
         if len(data) > max_bytes:
             raise api_error(400, "import_file_too_large", max_mb=settings.import_max_upload_mb)
+    if reader is None:
+        return _import_stitchhaven(session, principal.actor, filename, bytes(data))
     try:
         chart: ChartData = reader(bytes(data), PurePath(filename).stem)
         pattern_id = persist_chart(
@@ -94,6 +106,52 @@ async def import_chart_file(
         height=chart.height,
         colours=len(chart.palette),
         warnings=chart.warnings,
+    )
+
+
+def _import_stitchhaven(session: Session, actor: str, filename: str, data: bytes) -> ChartImportOut:
+    try:
+        pattern = import_stitchhaven_file(session, data, owner_id=None)
+    except StitchHavenFileError as error:
+        raise api_error(
+            400, "chart_file_invalid", reason=f"This file can't be opened: {error}."
+        ) from error
+    audit.record(session, actor, "chart.imported", pattern.id, {"file": filename})
+    session.commit()
+    return ChartImportOut(
+        pattern_id=pattern.id,
+        name=pattern.name,
+        width=pattern.width,
+        height=pattern.height,
+        colours=len(pattern.palette_entries),
+        warnings=[],
+    )
+
+
+@router.get(
+    "/patterns/{pattern_id}/export/stitchhaven",
+    summary="Export a chart with progress and history (.stitchhaven)",
+    response_class=Response,
+)
+def export_stitchhaven(
+    pattern_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Response:
+    pattern = session.get(Pattern, pattern_id)
+    if pattern is None:
+        raise api_error(404, "pattern_not_found")
+    events = list(
+        session.execute(
+            select(ProgressEvent)
+            .where(ProgressEvent.pattern_id == pattern_id)
+            .order_by(ProgressEvent.id)
+        ).scalars()
+    )
+    return Response(
+        content=build_stitchhaven_file(pattern, events, settings.app_version),
+        media_type="application/zip",
+        headers={"Content-Disposition": content_disposition(f"{pattern.name}.stitchhaven")},
     )
 
 
