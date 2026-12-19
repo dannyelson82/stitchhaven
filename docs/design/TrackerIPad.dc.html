@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stitching on iPad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7FD3CB}a:hover{color:#A9E5DF}
+button{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width:1180px;height:820px;box-sizing:border-box;background:#111418;color:#E8EAED;font-family:Inter,sans-serif;display:flex">
+  <aside aria-label="Key" style="width:290px;flex:0 0 290px;background:#15181C;border-right:1px solid #23282E;display:flex;flex-direction:column;gap:14px;padding:20px 16px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-family:'Space Grotesk';font-weight:700;font-size:20px">Spring Meadow</div>
+      <div style="font-size:13px;color:#A3AAB3">{{pct}}% · {{leftAll}} left · 14 ct · 2 strands</div>
+      <div style="height:5px;background:#23282E;border-radius:3px;overflow:hidden;margin-top:6px"><div style="height:5px;width:{{pctW}};background:#2BB3A6"></div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#A3AAB3;padding-top:4px"><span>Key</span><span>left</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <sc-for list="{{keys}}" as="k" hint-placeholder-count="6">
+        <button style="{{k.style}}">
+          <span style="width:30px;height:30px;border-radius:7px;background:{{k.hex}};color:{{k.ink}};border:1px solid #3A414A;display:flex;align-items:center;justify-content:center;font-size:16px">{{k.sym}}</span>
+          <span style="flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px">
+            <span style="font-size:14px;font-weight:600;color:#E8EAED">{{k.dmc}}</span>
+            <span style="font-size:12px;color:#A3AAB3">{{k.name}}</span>
+          </span>
+          <span style="font-size:13px;color:#E8EAED">{{k.left}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="margin-top:auto;background:#1E2228;border:1px solid #2C323A;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;color:#A3AAB3">Parked threads</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px"><span>666 · row 9, col 27 ↗</span><a href="#" style="font-weight:600">Jump</a></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px"><span>704 · row 21, col 6 ↙</span><a href="#" style="font-weight:600">Jump</a></div>
+    </div>
+  </aside>
+
+  <main style="flex:1;display:flex;flex-direction:column;min-width:0">
+    <div style="display:flex;align-items:center;gap:6px;padding:14px 16px;border-bottom:1px solid #23282E">
+      <sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+        <button aria-label="{{t.label}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+      <div style="flex:1"></div>
+      <button aria-label="Undo last mark" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #2C323A;background:#1A1E23;color:#E8EAED;font-size:14px">Undo</button>
+      <button aria-label="Lock chart" style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #2C323A;background:#1A1E23;color:#E8EAED;font-size:14px">Lock</button>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative">
+      <div style="display:grid;grid-template-columns:repeat(36, 18px);border-top:1px solid #6B7480;border-left:1px solid #6B7480">
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="1008">
+          <div style="{{c.style}}">{{c.sym}}</div>
+        </sc-for>
+      </div>
+      <div style="position:absolute;top:14px;right:16px;font-size:12px;color:#A3AAB3;background:#1A1E23;border:1px solid #2C323A;border-radius:999px;padding:6px 12px">Highlighting 310 Black · {{hlLeft}} left</div>
+    </div>
+    <div style="display:flex;gap:24px;align-items:center;padding:12px 20px;border-top:1px solid #23282E;font-size:13px;color:#A3AAB3">
+      <span>Session <b style="color:#E8EAED">0:48</b></span>
+      <span>Today <b style="color:#E8EAED">214 stitches</b></span>
+      <span>Last stitch <b style="color:#E8EAED">row 18, col 12</b></span>
+      <span style="flex:1"></span>
+      <span>Screen stays on while you stitch</span>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  at(r, c) {
+    const fl = [[9, 9], [26, 10]];
+    for (const [cx, cy] of fl) {
+      const dx = c - cx, dy = r - cy, d = Math.sqrt(dx * dx + dy * dy), th = Math.atan2(dy, dx);
+      if (d < 1.6) return '742';
+      if (d < 2.5) return '310';
+      const pr = 3.6 + 2.6 * Math.abs(Math.cos(2.5 * th));
+      if (d < pr) return d > pr - 1.1 ? '498' : '666';
+    }
+    if ((c === 9 || c === 26) && r >= 16) return '3346';
+    const leaf = (x, y) => ((c - x) / 3.6) ** 2 + ((r - y) / 1.6) ** 2 < 1;
+    if (leaf(5.5, 21) || leaf(13, 24) || leaf(22.5, 22) || leaf(30, 25)) return '704';
+    return null;
+  }
+  renderVals() {
+    const TH = {
+      '742': { hex: '#FFBF57', sym: '●', ink: '#000', name: 'Tangerine Lt' },
+      '310': { hex: '#000000', sym: '✚', ink: '#FFF', name: 'Black' },
+      '666': { hex: '#E31D42', sym: '▲', ink: '#FFF', name: 'Red Bright' },
+      '498': { hex: '#A7132B', sym: '◆', ink: '#FFF', name: 'Red Dark' },
+      '3346': { hex: '#406A3A', sym: '★', ink: '#FFF', name: 'Hunter Green' },
+      '704': { hex: '#9ECF34', sym: '♣', ink: '#000', name: 'Chartreuse Bt' }
+    };
+    const hl = '310', COLS = 36, ROWS = 28;
+    const cells = [], left = {}; let total = 0, done = 0;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const t = this.at(r, c);
+      const marked = !!t && (r >= 19 || (r === 18 && c < 13) || (t === '742'));
+      if (t) { total++; if (marked) done++; else left[t] = (left[t] || 0) + 1; }
+      const br = (c % 10 === 9) ? '1px solid #6B7480' : '1px solid #2A2F36';
+      const bb = (r % 10 === 9) ? '1px solid #6B7480' : '1px solid #2A2F36';
+      let bg = '#191C21', fg = '#C9CED6', op = 1, ring = 'none', sym = '';
+      if (t) {
+        sym = TH[t].sym;
+        if (marked) { bg = TH[t].hex; fg = TH[t].ink; } else { bg = '#262B32'; }
+        if (t !== hl) op = marked ? 0.4 : 0.3;
+        else if (!marked) { bg = '#313842'; fg = '#FFFFFF'; ring = 'inset 0 0 0 2px #F5B63C'; }
+      } else op = 0.5;
+      cells.push({ sym, style: 'width:17px;height:17px;border-right:' + br + ';border-bottom:' + bb + ';background:' + bg + ';color:' + fg + ';opacity:' + op + ';box-shadow:' + ring + ';display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1' });
+    }
+    const keys = ['310', '666', '498', '742', '3346', '704'].map((d) => ({
+      dmc: d, hex: TH[d].hex, sym: TH[d].sym, ink: TH[d].ink, name: TH[d].name, left: left[d] || 0,
+      style: 'min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 10px 6px 8px;border-radius:12px;text-align:left;background:' +
+        (d === hl ? '#2A2416' : '#1A1E23') + ';border:' + (d === hl ? '2px solid #F5B63C' : '1px solid #2C323A')
+    }));
+    const names = ['Mark', 'Park', 'Unpick', 'Fill 10×10', 'Backstitch', 'Knot', 'More'];
+    const tools = names.map((n, i) => ({
+      label: n,
+      style: 'min-height:44px;padding:0 14px;border-radius:10px;border:0;font-size:14px;font-weight:' + (i === 0 ? '600' : '500') +
+        ';background:' + (i === 0 ? '#0F3E3A' : 'transparent') + ';color:' + (i === 0 ? '#7FD3CB' : '#C9CED6')
+    }));
+    const pct = Math.round(done / total * 100);
+    return { cells, keys, tools, pct, pctW: pct + '%', leftAll: total - done, hlLeft: left[hl] || 0 };
+  }
+}
+</script>
+</body>
+</html>

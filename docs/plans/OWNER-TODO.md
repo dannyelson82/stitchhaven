@@ -1,0 +1,100 @@
+# Things only Danny can do
+
+Each item says why, the exact steps, and what it unblocks. Tick them off by telling
+Claude "done" in the StitchHaven session.
+
+## 1. Let this machine upload CI files to GitHub (blocks everything online)
+
+**Why:** GitHub refuses the first upload of StitchHaven because the GitHub login on
+vibe-code-haven doesn't have the `workflow` permission (needed for any change under
+`.github/workflows/`, and CrossStitchHelper's history contains such files). All work is
+saved locally until this is fixed.
+
+**Steps:**
+1. In the Claude Code session on vibe-code-haven, type:
+   `! gh auth refresh -h github.com -s workflow`
+2. It shows a one-time code and a link (`https://github.com/login/device`). Open the link
+   on your Mac or phone, sign in to GitHub, type the code, and click **Authorize**.
+3. Tell Claude: "workflow permission done, push StitchHaven".
+
+**Unblocks:** pushing `main` and the phase branches, CI runs, pull requests, the `edge`
+image, and everything below that needs the image.
+
+## 2. Make the StitchHaven image public (after the first image is published)
+
+**Why:** GitHub creates a new container package as private; Unraid can't download a
+private image without a login.
+
+**Steps:**
+1. Open https://github.com/users/dannyelson82/packages/container/stitchhaven/settings
+2. Scroll to **Danger Zone** → **Change visibility** → **Public**, type `stitchhaven`,
+   confirm.
+
+## 3. Install StitchHaven on Tower (after 1 and 2)
+
+**Why:** Claude isn't allowed to create or start containers.
+
+**Steps:**
+1. Unraid → **Docker** → **Add Container**.
+2. **Template**: paste
+   `https://raw.githubusercontent.com/dannyelson82/stitchhaven/main/unraid/stitchhaven.xml`
+   (if the field only offers a list, fill the fields by hand from that file).
+3. Change **Repository** to `ghcr.io/dannyelson82/stitchhaven:edge` until the first
+   release exists (then `latest`).
+4. Check port **7373** is free (it was in November) and **Config** is
+   `/mnt/user/appdata/stitchhaven`. Click **Apply**.
+5. Open the **Web UI** straight away and create the admin account.
+
+## 4. HTTPS with Tailscale Serve (for offline use on iPhone/iPad)
+
+Follow `docs/guide/remote-access.md` → "Recommended: Tailscale Serve". Then put the
+address from the StitchHaven log into **Trusted proxies**.
+
+## 5. iPhone and iPad check for phase 0.1 (pending)
+
+Do this after item 3 (and 4 for the offline parts). Takes about 10 minutes.
+
+1. On iPhone, open StitchHaven in Safari, sign in. You should see your library with the
+   demo pattern if seeded, or an empty library.
+2. **Share** → **Add to Home Screen** → **Add**. Open it from the icon: the teal heart
+   icon, name "StitchHaven".
+3. Open a chart, mark about 10 stitches. Close the app, reopen: still marked.
+4. Turn on Airplane Mode, mark 5 more stitches, close and reopen the app: still marked.
+   Turn Airplane Mode off, wait 10 seconds.
+5. On iPad, sign in and open the same chart: all 15 stitches are marked.
+6. On iPad, pinch and pan around the biggest chart for a while: it should stay smooth and
+   no stitches should get marked by accident.
+7. In Settings → Account, tap **Sign out**: you get the sign-in screen.
+Tell Claude what happened (or send screenshots of anything odd).
+
+## 6. Decide about the six inherited test PDFs
+
+**Why:** CrossStitchHelper keeps six real chart PDFs (five from DMC, one from
+LaserArtsDesigns) in `fixtures/`, and its tests use them. They came with the fork and
+are already public in the original repository. Your rule is "no copyrighted charts in
+the repo".
+
+**Options:** (a) keep them, as upstream does (current state); (b) remove them from
+StitchHaven's files (history still has them) and run those tests only on vibe-code-haven
+with copies in the test folder. Tell Claude a or b.
+
+## 7. Test files for later phases
+
+Put these in the test folder `stitchhaven-testcharts` on the `vibe-code` share (on the
+Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
+
+| What | Folder | Needed for |
+|---|---|---|
+| DMC colour card with real thread samples (physical) | — | Phase 0.5 calibration check |
+| 4 test photos: a pet, a face, a cartoon or logo, a landscape with sky | `photos/` | Phase 0.6 "Done when" |
+| 5–10 designer PDF charts you own | `designer-charts/` | Phases 0.6–0.7, 0.9 |
+| An Android phone or tablet with Pattern Keeper | — | Phases 0.7–0.8 |
+| A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | Phase 0.7 (exact key header names) |
+| Progress export files from Pattern Keeper, Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 |
+
+## 8. Ollama for local AI (phase 0.10, not urgent)
+
+LOCAL_NOTES.md says the `ollama` container on Tower was stopped in November. When we
+reach phase 0.10: start it, set autostart, give it the GPU, and pull `glm-ocr` and
+`qwen3-vl:4b` (or `:8b`). Claude isn't allowed to start containers. (vibe-code-haven
+also has its own Ollama, which Claude can use for tests.)

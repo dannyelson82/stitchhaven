@@ -1,0 +1,18 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-19T06:04:59Z"},"title":"StitchHaven app design","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1440,"h":940,"title":"Overview: workflow and design rules"},
+"Home.dc.html":{"x":0,"y":1360,"w":390,"h":844,"title":"iPhone · Home"},
+"Tracker.dc.html":{"x":470,"y":1360,"w":390,"h":844,"title":"iPhone · Stitching (tap to try)","is_interactive":true},
+"ImportCheck.dc.html":{"x":940,"y":1360,"w":390,"h":844,"title":"iPhone · Import check"},
+"Threads.dc.html":{"x":1410,"y":1360,"w":390,"h":844,"title":"iPhone · Threads"},
+"Stats.dc.html":{"x":1880,"y":1360,"w":390,"h":844,"title":"iPhone · Stats"},
+"TrackerIPad.dc.html":{"x":0,"y":2584,"w":1180,"h":820,"title":"iPad · Stitching"},
+"CreateWizard.dc.html":{"x":1260,"y":2584,"w":1180,"h":820,"title":"iPad · Create mode (pick a version)","is_interactive":true}
+},
+"order":["Main.dc.html","Home.dc.html","Tracker.dc.html","ImportCheck.dc.html","Threads.dc.html","Stats.dc.html","TrackerIPad.dc.html","CreateWizard.dc.html"],
+"notes":{
+"t1":{"x":0,"y":-280,"text":"StitchHaven: workflow, layout and screens","kind":"title1","maxW":1440},
+"t2":{"x":0,"y":1090,"text":"iPhone: one-handed, key always visible","kind":"title1","maxW":2270},
+"t3":{"x":0,"y":2310,"text":"iPad: sidebar key, Create mode","kind":"title1","maxW":2440}
+},
+"designSystems":[]}

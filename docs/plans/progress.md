@@ -14,10 +14,29 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
   CI runs. Once pushing works: push `main`, then each phase branch, open PRs in order.
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
-## Done
-- Instructions saved (`~/stitchhaven-pack/AUTONOMOUS.md`), pack unzipped in `~/stitchhaven-pack/pack/`.
-- Cloned upstream with full history; pack copied in; LOCAL_NOTES.md gitignored (commit 14a2df0).
+## Phase 0.1 — Fork, foundation and chart storage (branch `phase-0.1`)
+
+Done (commits on `phase-0.1`):
+- Pack copied in (server names replaced by generic wording); LOCAL_NOTES.md gitignored.
+- GPL-3.0-or-later + NOTICE + MIT notice kept (ADR 0001).
+- Image: `/config`, port 7373, `STITCHHAVEN_` settings, UMASK, no uvicorn access log.
+- Login (ADR 0002, 0005): setup, sign in/out, sessions, CSRF, throttle, API key,
+  security headers, signed-in-only OpenAPI. Audit log (ADR 0003).
+- Chart storage (ADR 0004, migration 0007): slots + half direction, blends, catalogue,
+  fabric, parking, unpick, event device/source, last stitch, stitch sessions, chart
+  sources, designs + versions, stash, symbol memory, user settings. Backups carry them.
+- Web: setup/sign-in screens, Account panel, CSRF in `apiFetch`, slots in Dexie cache.
+- CI: port 7373, e2e signs in (global setup), `edge.yml`, `privacy.yml`.
+- Unraid template, icon (`tools/make_icon.py`).
+- Docs: README, CLAUDE.md, ARCHITECTURE.md, SECURITY.md, docs/guide/, upstream-sync.md,
+  OWNER-TODO.md, decisions-log.md.
+
+Checks:
+- Baseline before changes: 225 backend tests passed.
+- New backend tests (auth, migrations up/down, 3/4 + 1/4 slots, backup round trip) pass;
+  ruff + mypy clean; frontend typecheck + build pass.
+- In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
 ## Next step
-- Read upstream docs (specification.md, models.py), ReelHaven conventions; run the
-  inherited test suite for a baseline; then Phase 0.1 work list.
+- Read results of the full suite / e2e / image build; fix anything; tick the Done-when
+  list in this file; then start Phase 0.2 on branch `phase-0.2` (from `phase-0.1`).

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stitching stats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E}a:hover{color:#0B5C56}
+button{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;color:#1C2024;font-family:Inter,sans-serif;display:flex;flex-direction:column">
+  <div style="flex:1;display:flex;flex-direction:column;gap:14px;padding:22px 18px 12px;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-family:'Space Grotesk';font-size:28px">Stats</h1>
+      <button style="min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #E4E1DA;background:#FFFFFF;font-size:14px;color:#1C2024">All projects ▾</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:13px;color:#5B6168">Today</span>
+        <span style="font-family:'Space Grotesk';font-weight:700;font-size:28px">214</span>
+        <span style="font-size:12px;color:#5B6168">stitches · 48 min</span>
+      </div>
+      <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:13px;color:#5B6168">This month</span>
+        <span style="font-family:'Space Grotesk';font-weight:700;font-size:28px">3,184</span>
+        <span style="font-size:12px;color:#5B6168">stitches · 14 days stitched</span>
+      </div>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600;font-size:15px">December</span><span style="font-size:12px;color:#5B6168">kept forever</span></div>
+      <div style="display:flex;align-items:flex-end;gap:3px;height:96px" role="img" aria-label="Daily stitches for December, highest 410 on the 14th">
+        <sc-for list="{{bars}}" as="b" hint-placeholder-count="31">
+          <div style="flex:1;height:{{b.h}};background:{{b.c}};border-radius:2px 2px 0 0"></div>
+        </sc-for>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#5B6168"><span>1</span><span>8</span><span>15</span><span>22</span><span>31</span></div>
+    </div>
+
+    <div style="background:#13171B;color:#E8EAED;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;color:#7FD3CB;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Lake Cottage at Dusk</div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-family:'Space Grotesk';font-weight:700;font-size:22px">Done around 14 May 2027</span>
+        <span style="font-size:13px;color:#A3AAB3">at your average of 182 stitches a day</span>
+      </div>
+      <div style="border-top:1px solid #2C323A;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span style="font-size:14px;line-height:1.4">To finish by <b>1 March</b>: 246 a day</span>
+        <button style="min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #3A414A;background:#1E2228;color:#E8EAED;font-size:14px">Change date</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:0;background:#FFFFFF;border:1px solid #E4E1DA;border-radius:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #ECE9E2">
+        <span style="font-size:14px">Day ends at</span><span style="font-size:14px;font-weight:600;color:#0F766E">3:00 am</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px">
+        <span style="font-size:14px">Show streak</span>
+        <span style="width:46px;height:28px;border-radius:999px;background:#C9C5BC;position:relative" role="img" aria-label="Off"><span style="position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:999px;background:#FFFFFF"></span></span>
+      </div>
+    </div>
+  </div>
+
+  <nav aria-label="Main" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px 24px;background:#FFFFFF;border-top:1px solid #E4E1DA">
+    <a href="Home.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6168;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Stitch</a>
+    <a href="CreateWizard.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6168;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l5-5 4 4 3-3 4 4"/></svg>Create</a>
+    <a href="Threads.dc.html" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#5B6168;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="6" ry="2.5"/><ellipse cx="12" cy="18" rx="6" ry="2.5"/><path d="M6 6v12M18 6v12"/></svg>Threads</a>
+    <a href="Stats.dc.html" aria-current="page" style="height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#0F766E;text-decoration:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>Stats</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = [120, 0, 260, 180, 90, 0, 310, 220, 0, 150, 280, 200, 0, 410, 330, 180, 0, 240, 214, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const bars = v.map((n, i) => ({
+      h: (n ? Math.max(6, Math.round((n / 410) * 96)) : 2) + 'px',
+      c: i === 18 ? '#0F766E' : (n ? '#8FC9C2' : '#ECE9E2')
+    }));
+    return { bars };
+  }
+}
+</script>
+</body>
+</html>

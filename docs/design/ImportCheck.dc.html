@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check an imported chart</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E}a:hover{color:#0B5C56}
+button{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F6F3;color:#1C2024;font-family:Inter,sans-serif;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:6px;padding:14px 12px 6px 6px">
+    <button aria-label="Back" style="width:44px;height:44px;border:0;background:transparent;color:#1C2024;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div style="flex:1;font-size:13px;color:#5B6168">Add a chart · step 2 of 3</div>
+    <button aria-label="Help" style="width:44px;height:44px;border-radius:999px;border:1px solid #E4E1DA;background:#FFFFFF;font-size:17px;font-weight:600;color:#1C2024">?</button>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:2px 18px 10px;overflow:hidden">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h1 style="margin:0;font-family:'Space Grotesk';font-size:26px">Check your chart</h1>
+      <div style="font-size:14px;color:#5B6168;line-height:1.45">Lake Cottage at Dusk · 3 files. Fix anything wrong before you stitch.</div>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="width:24px;height:24px;border-radius:999px;background:#0F766E;color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+        <div style="flex:1;font-weight:600;font-size:15px">6 pages joined into one chart</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
+        <sc-for list="{{pages}}" as="p" hint-placeholder-count="6">
+          <div style="height:30px;border-radius:6px;background:#EEF3F2;border:1px solid #CFE0DD;display:flex;align-items:center;justify-content:center;font-size:12px;color:#0B4F4A">{{p}}</div>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #ECE9E2;padding-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#5B6168">Size in stitches</span><span style="font-weight:600;font-size:15px">180 wide × 240 high</span></div>
+          <button style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #E4E1DA;background:#FFFFFF;font-size:14px;color:#1C2024">Change</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#5B6168">Pages overlap by</span><span style="font-weight:600;font-size:15px">2 rows and columns</span></div>
+          <button style="min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #E4E1DA;background:#FFFFFF;font-size:14px;color:#1C2024">Change</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font-weight:600;font-size:15px">Key: 37 of 38 found</div>
+        <span style="font-size:12px;color:#5B6168">from the key page</span>
+      </div>
+      <sc-for list="{{keys}}" as="k" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="width:30px;height:30px;border-radius:7px;border:1px solid #D9D5CC;box-sizing:border-box;background:{{k.hex}};color:{{k.ink}};display:flex;align-items:center;justify-content:center;font-size:15px">{{k.sym}}</span>
+          <span style="font-weight:600;font-size:14px;width:44px">{{k.dmc}}</span>
+          <span style="flex:1;font-size:13px;color:#5B6168">{{k.name}}</span>
+          <span style="font-size:13px;color:#1C2024">{{k.n}}</span>
+        </div>
+      </sc-for>
+      <div style="font-size:12px;color:#5B6168">+ 35 more, all matched</div>
+      <div style="background:#FFF4E5;border:1px solid #F3D3A6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="width:30px;height:30px;border-radius:7px;background:#FFFFFF;border:1px solid #F3D3A6;display:flex;align-items:center;justify-content:center;font-size:16px;color:#7A3E0E">⊕</span>
+          <span style="flex:1;font-size:14px;color:#5A2E08;line-height:1.4"><b>⊕</b> is on the chart 212 times but not in the key.</span>
+        </div>
+        <button style="min-height:44px;border-radius:10px;border:0;background:#7A3E0E;color:#FFFFFF;font-weight:600;font-size:14px">Pick its thread from the key page</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px;padding:12px 18px 26px;background:#FFFFFF;border-top:1px solid #E4E1DA">
+    <button style="height:50px;border-radius:12px;border:0;background:#0F766E;color:#FFFFFF;font-weight:600;font-size:16px">Fix 1 colour, then start</button>
+    <button style="height:44px;border-radius:12px;border:0;background:transparent;color:#0F766E;font-weight:600;font-size:15px">Start anyway, fix later</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      pages: ['Page 1', 'Page 2', 'Page 3', 'Page 4', 'Page 5', 'Page 6'],
+      keys: [
+        { sym: '■', dmc: '310', name: 'Black', n: '1,904', hex: '#000000', ink: '#FFFFFF' },
+        { sym: '▲', dmc: '3865', name: 'Winter White', n: '3,210', hex: '#F9F7F1', ink: '#1C2024' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create mode: pick a version</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F766E}a:hover{color:#0B5C56}
+button{font-family:Inter,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1180px;height:820px;box-sizing:border-box;background:#F7F6F3;color:#1C2024;font-family:Inter,sans-serif;display:flex">
+  <nav aria-label="Create steps" style="width:230px;flex:0 0 230px;background:#FFFFFF;border-right:1px solid #E4E1DA;padding:24px 16px;display:flex;flex-direction:column;gap:6px">
+    <div style="font-family:'Space Grotesk';font-weight:700;font-size:20px;padding:0 8px 12px">Create</div>
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+      <div style="{{s.style}}">
+        <span style="{{s.dot}}">{{s.mark}}</span>
+        <span style="display:flex;flex-direction:column;gap:1px"><span style="font-size:14px;font-weight:600">{{s.name}}</span><span style="font-size:12px;color:#5B6168">{{s.sub}}</span></span>
+      </div>
+    </sc-for>
+    <div style="margin-top:auto;font-size:12px;color:#5B6168;line-height:1.45;padding:0 8px">Lake at sunset.jpg · 160 × 128 stitches · 14 ct cream Aida · 11.4 × 9.1 in</div>
+  </nav>
+
+  <main style="flex:1;display:flex;flex-direction:column;gap:18px;padding:26px 28px;min-width:0">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h1 style="margin:0;font-family:'Space Grotesk';font-size:28px">Pick a version</h1>
+        <div style="font-size:14px;color:#5B6168">Same photo, three presets. Tap one to see its report. You can touch it up next.</div>
+      </div>
+      <button aria-label="Help" style="width:44px;height:44px;border-radius:999px;border:1px solid #E4E1DA;background:#FFFFFF;font-size:17px;font-weight:600;color:#1C2024">?</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+      <sc-for list="{{cards}}" as="v" hint-placeholder-count="3">
+        <button onClick="{{v.pick}}" aria-pressed="{{v.pressed}}" style="{{v.style}}">
+          <div style="display:grid;grid-template-columns:repeat(30, 8px);justify-content:center">
+            <sc-for list="{{v.px}}" as="p" hint-placeholder-count="720"><div style="width:8px;height:8px;background:{{p}}"></div></sc-for>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;width:100%">
+            <span style="font-family:'Space Grotesk';font-weight:700;font-size:18px;color:#1C2024">{{v.name}}</span>
+            <span style="font-size:13px;color:#5B6168">{{v.colours}} colours</span>
+          </div>
+          <span style="font-size:13px;color:#5B6168;text-align:left;width:100%">{{v.blurb}}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="background:#FFFFFF;border:1px solid #E4E1DA;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:600;font-size:16px">Quality report · {{r.name}}</div>
+        <div style="font-size:14px;font-weight:600;color:{{r.gradeInk}};background:{{r.gradeBg}};border-radius:999px;padding:6px 12px">{{r.grade}}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+        <sc-for list="{{r.stats}}" as="m" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;gap:3px">
+            <span style="font-size:12px;color:#5B6168">{{m.k}}</span>
+            <span style="font-family:'Space Grotesk';font-weight:700;font-size:20px">{{m.v}}</span>
+            <span style="font-size:12px;color:{{m.c}}">{{m.n}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;border-top:1px solid #ECE9E2;padding-top:14px">
+        <button style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #F3D3A6;background:#FFF4E5;color:#7A3E0E;font-weight:600;font-size:14px">{{r.fix}}</button>
+        <span style="font-size:13px;color:#5B6168">Merges lone stitches into the colour around them. Eyes and protected areas stay.</span>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:auto">
+      <button style="min-height:48px;padding:0 20px;border-radius:12px;border:1px solid #E4E1DA;background:#FFFFFF;color:#1C2024;font-size:15px">Back</button>
+      <button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#0F766E;color:#FFFFFF;font-weight:600;font-size:15px">Touch up this version</button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 'classic' }; }
+  scene(r, c, lv, noise) {
+    const SKY = ['#F4D8B0', '#E9D6C3', '#C9D8E6', '#A9C8E6', '#8DB6DE'];
+    const HILL = ['#7FA650', '#5E8C3A', '#406A3A', '#2F4F2B'];
+    const LAKE = ['#6F9CC0', '#4F7FA6', '#3C6A8F', '#2C5373'];
+    const q = (ramp, t) => {
+      const n = Math.min(lv, ramp.length);
+      let i = Math.round(t * (n - 1));
+      if (noise) { const h = Math.sin(r * 12.9898 + c * 78.233) * 43758.5453; const f = h - Math.floor(h); if (f > 0.82) i = Math.min(n - 1, i + 1); else if (f < 0.12) i = Math.max(0, i - 1); }
+      const idx = n === 1 ? 0 : Math.round(i * (ramp.length - 1) / (n - 1));
+      return ramp[idx];
+    };
+    const sd = Math.hypot(c - 21, r - 6);
+    if (sd < 2.6) return '#FFBF57';
+    const ridge = 11 + 1.6 * Math.sin(c / 3.2) + 0.8 * Math.sin(c / 1.7);
+    if (r < ridge && r < 14) return q(SKY, 1 - r / 13);
+    if (r < 16) return q(HILL, Math.min(1, (r - ridge + 1) / 5 + (c % 7) / 30));
+    if (Math.abs(c - 21) < 1.6 - (r - 16) * 0.08 && r % 2 === 0) return '#F2C46D';
+    return q(LAKE, Math.min(1, (r - 16) / 7));
+  }
+  renderVals() {
+    const sel = this.state.sel;
+    const P = {
+      beginner: { name: 'Beginner', colours: 12, lv: 2, noise: false, blurb: 'Big calm patches. Quick to stitch, less detail.',
+        grade: 'Very easy to stitch', stats: [['Colours', '12', 'limit 12'], ['Lone stitches', '0.1%', 'target under 1%'], ['Avg patch', '41', 'stitches'], ['Rare colours', '0', 'under 30 stitches'], ['Thread changes', 'Low', 'per row'], ['Skeins', '14', '+15% waste']], fix: 'Nothing to fix' },
+      classic: { name: 'Classic designer', colours: 25, lv: 3, noise: false, blurb: 'Balanced detail and tidy shapes. The default.',
+        grade: 'Good · designer quality', stats: [['Colours', '25', 'limit 25'], ['Lone stitches', '0.6%', 'target under 1%'], ['Avg patch', '19', 'stitches'], ['Rare colours', '2', 'under 30 stitches'], ['Thread changes', 'Medium', 'per row'], ['Skeins', '23', '+15% waste']], fix: 'Fix confetti (36 lone stitches)' },
+      detailed: { name: 'Detailed', colours: 44, lv: 4, noise: true, blurb: 'Most like the photo. Slower, more thread changes.',
+        grade: 'Challenging', stats: [['Colours', '44', 'limit 50'], ['Lone stitches', '3.8%', 'over target'], ['Avg patch', '6', 'stitches'], ['Rare colours', '9', 'under 30 stitches'], ['Thread changes', 'High', 'per row'], ['Skeins', '38', '+15% waste']], fix: 'Fix confetti (778 lone stitches)' }
+    };
+    const cards = ['beginner', 'classic', 'detailed'].map((id) => {
+      const p = P[id], on = sel === id, px = [];
+      for (let r = 0; r < 24; r++) for (let c = 0; c < 30; c++) px.push(this.scene(r, c, p.lv, p.noise));
+      return {
+        name: p.name, colours: p.colours, blurb: p.blurb, px, pressed: on ? 'true' : 'false',
+        pick: () => this.setState({ sel: id }),
+        style: 'display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:16px;background:#FFFFFF;border:' +
+          (on ? '2px solid #0F766E' : '1px solid #E4E1DA') + ';box-shadow:' + (on ? '0 0 0 4px #D5EBE8' : 'none')
+      };
+    });
+    const p = P[sel];
+    const warn = (k, v) => (k === 'Lone stitches' && parseFloat(v) >= 1) || (k === 'Rare colours' && parseInt(v, 10) > 5);
+    const r = {
+      name: p.name, grade: p.grade, fix: p.fix,
+      gradeBg: sel === 'detailed' ? '#FFF4E5' : '#E6F2F1', gradeInk: sel === 'detailed' ? '#7A3E0E' : '#0B4F4A',
+      stats: p.stats.map(([k, v, n]) => ({ k, v, n, c: warn(k, v) ? '#9A3412' : '#5B6168' }))
+    };
+    const stepNames = [['Image', 'Cropped, background removed'], ['Size & fabric', '160 × 128 · cream Aida'], ['Pick a version', 'Compare presets'], ['Touch up', 'Editor, backstitch'], ['Stitch or export', 'Tracker, PDF, OXS']];
+    const steps = stepNames.map(([name, sub], i) => {
+      const done = i < 2, cur = i === 2;
+      return {
+        name, sub, mark: done ? '✓' : String(i + 1),
+        style: 'display:flex;gap:10px;align-items:center;padding:10px 8px;border-radius:10px;background:' + (cur ? '#E6F2F1' : 'transparent'),
+        dot: 'width:26px;height:26px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:0 0 26px;' +
+          (done ? 'background:#0F766E;color:#FFFFFF' : cur ? 'background:#FFFFFF;color:#0F766E;border:2px solid #0F766E;box-sizing:border-box' : 'background:#ECE9E2;color:#5B6168')
+      };
+    });
+    return { cards, r, steps };
+  }
+}
+</script>
+</body>
+</html>
