@@ -52,12 +52,14 @@ class SettingsOut(BaseModel):
     day_ends_at: str = Field("03:00", description='"HH:MM", 00:00 to 06:00.')
     time_zone: str = Field("UTC", description="IANA name, e.g. America/Chicago.")
     show_streak: bool = True
+    waste_percent: int = Field(20, description="Phase 0.5: thread allowance for skein estimates.")
 
 
 class SettingsIn(BaseModel):
     day_ends_at: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     time_zone: str | None = Field(None, max_length=64)
     show_streak: bool | None = None
+    waste_percent: int | None = Field(None, ge=0, le=50)
 
 
 def _settings(session: Session, owner_id: str) -> SettingsOut:
@@ -67,6 +69,7 @@ def _settings(session: Session, owner_id: str) -> SettingsOut:
         day_ends_at=parse_day_ends_at(values.get("day_ends_at")).strftime("%H:%M"),
         time_zone=str(parse_time_zone(values.get("time_zone"))),
         show_streak=bool(values.get("show_streak", True)),
+        waste_percent=int(values.get("waste_percent", 20)),
     )
 
 

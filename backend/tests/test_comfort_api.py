@@ -28,6 +28,7 @@ def test_settings_defaults_and_changes(client: TestClient) -> None:
         "day_ends_at": "03:00",
         "time_zone": "UTC",
         "show_streak": True,
+        "waste_percent": 20,
     }
     changed = client.put(
         "/api/settings", json={"day_ends_at": "02:30", "time_zone": "America/Chicago"}
@@ -97,7 +98,9 @@ def test_timer_counts_stitches_made_while_running(seeded: TestClient) -> None:
         f"{P}/progress",
         json={
             "base_version": version,
-            "ops": [{"layer": "full", "index": 90 * 255 + 130 + i, "stitched": True} for i in range(3)],
+            "ops": [
+                {"layer": "full", "index": 90 * 255 + 130 + i, "stitched": True} for i in range(3)
+            ],
         },
     )
     stopped = seeded.post(f"{P}/timer/stop").json()

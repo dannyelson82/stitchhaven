@@ -35,7 +35,6 @@ from app.http import api_error, content_disposition
 from app.models import Grid, PaletteEntry, Pattern, Progress, ProgressEvent
 from app.schemas import (
     GridOut,
-    PaletteEntryOut,
     PatternActivityOut,
     PatternDetail,
     PatternDuplicateIn,
@@ -46,6 +45,7 @@ from app.schemas import (
     ProgressSyncRequest,
     ProgressSyncResponse,
 )
+from app.threads import calibrated_palette  # noqa: E402 - StitchHaven
 
 router = APIRouter(prefix="/patterns", tags=["patterns"])
 
@@ -120,7 +120,8 @@ def get_pattern(
         notes=pattern.notes,
         created_at=pattern.created_at,
         updated_at=pattern.updated_at,
-        palette=[PaletteEntryOut.model_validate(entry) for entry in pattern.palette_entries],
+        # StitchHaven (phase 0.5): calibrated thread colours win everywhere.
+        palette=calibrated_palette(session, pattern.palette_entries),
     )
 
 

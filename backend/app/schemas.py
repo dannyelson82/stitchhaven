@@ -53,6 +53,8 @@ class PaletteEntryOut(BaseModel):
     blend_brand: str | None = None
     blend_code: str | None = None
     blend_strands: int | None = None
+    # StitchHaven (phase 0.5): Display P3 "r g b" when the thread is calibrated.
+    p3: str | None = None
 
     model_config = {"from_attributes": True}
 
