@@ -30,9 +30,9 @@ ARG VERSION=v0.0.0-dev
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
-    CSH_DATA_DIR=/data \
-    CSH_FRONTEND_DIST=/app/frontend-dist \
-    CSH_APP_VERSION=$VERSION
+    STITCHHAVEN_DATA_DIR=/config \
+    STITCHHAVEN_FRONTEND_DIST=/app/frontend-dist \
+    STITCHHAVEN_APP_VERSION=$VERSION
 
 WORKDIR /app
 
@@ -53,20 +53,21 @@ COPY --from=frontend /build/dist /app/frontend-dist
 # entrypoint first makes the data directory writable (whoever owns it on the
 # host), then drops to an unprivileged uid — see docker-entrypoint.sh.
 # The code stays root's and only readable: the uid chosen at startup is not
-# necessarily `csh`, and the application never writes to it anyway.
-RUN groupadd --system --gid 10001 csh \
-    && useradd --system --uid 10001 --gid csh --home /app csh \
+# necessarily `stitchhaven`, and the application never writes to it anyway.
+RUN groupadd --system --gid 10001 stitchhaven \
+    && useradd --system --uid 10001 --gid stitchhaven --home /app stitchhaven \
     && chmod -R a+rX /app \
-    && mkdir -p /data \
-    && chown csh:csh /data
+    && mkdir -p /config \
+    && chown stitchhaven:stitchhaven /config
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-VOLUME ["/data"]
-EXPOSE 8000
+# StitchHaven: Haven conventions, /config volume and port 7373 (SPEC.md §4, §9).
+VOLUME ["/config"]
+EXPOSE 7373
 
 # `curl` is not installed in the slim image: the probe uses Python.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"
+    CMD python -c "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:7373/api/health', timeout=4).status == 200 else 1)"
 
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7373", "--no-access-log", "--no-proxy-headers"]

@@ -185,7 +185,7 @@ def test_create_import_rejects_unsupported_content_type(client: TestClient) -> N
 def test_create_import_rejects_oversized_file(
     make_client: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("CSH_IMPORT_MAX_UPLOAD_MB", "1")
+    monkeypatch.setenv("STITCHHAVEN_IMPORT_MAX_UPLOAD_MB", "1")
     with make_client(None) as client:  # type: ignore[operator]
         big = b"0" * (2 * 1024 * 1024)
         response = client.post(

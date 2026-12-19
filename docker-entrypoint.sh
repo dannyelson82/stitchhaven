@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes the data directory writable, then runs the application unprivileged.
 #
-# The image cannot know who owns the host directory bind-mounted on /data: on
+# The image cannot know who owns the host directory bind-mounted on /config: on
 # Linux it is root when Docker created it, the host user when they created it
 # themselves, and a fixed application uid could write in neither. So the
 # container starts as root, picks the uid to run as, hands it the data
@@ -9,8 +9,8 @@
 #
 # - PUID/PGID, when set, are used as-is.
 # - Otherwise the owner of the data directory is reused when it is not root,
-#   so that files written to ./data stay the host user's own (backups, `rm`).
-# - Otherwise (directory created by Docker, owned by root) the image's `csh`
+#   so that files written to the data folder stay the host user's own (backups, `rm`).
+# - Otherwise (directory created by Docker, owned by root) the image's `stitchhaven`
 #   user is used.
 #
 # If the filesystem refuses the ownership change and leaves the directory
@@ -18,7 +18,10 @@
 # than not starting at all.
 set -eu
 
-data_dir="${CSH_DATA_DIR:-/data}"
+data_dir="${STITCHHAVEN_DATA_DIR:-/config}"
+
+# Unraid convention: UMASK for files the app creates (default 022).
+umask "${UMASK:-022}"
 
 # Started with `user:` / `--user`: whoever chose the uid owns the permissions.
 if [ "$(id -u)" != 0 ]; then
@@ -33,8 +36,8 @@ if [ "$owner_uid" != 0 ]; then
     default_uid="$owner_uid"
     default_gid="$owner_gid"
 else
-    default_uid="$(id -u csh)"
-    default_gid="$(id -g csh)"
+    default_uid="$(id -u stitchhaven)"
+    default_gid="$(id -g stitchhaven)"
 fi
 uid="${PUID:-$default_uid}"
 gid="${PGID:-$default_gid}"

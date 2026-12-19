@@ -14,8 +14,8 @@ alongside the backend.
 ```bash
 # 1. Backend, with the demo pattern
 cd backend
-CSH_DATA_DIR=/tmp/csh-e2e-data .venv/bin/python scripts/seed_demo_pattern.py
-CSH_DATA_DIR=/tmp/csh-e2e-data .venv/bin/uvicorn app.main:app --port 8000 &
+STITCHHAVEN_DATA_DIR=/tmp/csh-e2e-data .venv/bin/python scripts/seed_demo_pattern.py
+STITCHHAVEN_DATA_DIR=/tmp/csh-e2e-data .venv/bin/uvicorn app.main:app --port 8000 &
 
 # 2. Frontend (dev server, /api proxied to port 8000)
 cd frontend
