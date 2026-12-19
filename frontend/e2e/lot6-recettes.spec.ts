@@ -86,6 +86,8 @@ test("a recipe saved at the end of an import is re-applied to a second file from
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
 
   // The recipe must now exist in the local library (Settings).
+  // StitchHaven (phase 0.2): the tracker is full screen; Back, then Settings.
+  await page.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("button", { name: "Réglages", exact: true }).click();
   await expect(page.getByText(recipeLabel)).toBeVisible();
   await expect(page.getByText("0 utilisation(s)")).toBeVisible();
