@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase:** 0.7 next; 0.1–0.6 built (branches `phase-0.1` … `phase-0.6`, stacked)
+- **Current phase:** 0.7 next; 0.1–0.6 built and merged into `main` (PRs #1–#6, 19 Dec 2026)
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -173,5 +173,5 @@ detection, fractionals, auto backstitch, blends, mottled preview, "Touch up" (ph
 Full backend suite on phase-0.6: 364 passed (2026-12-19).
 
 ## Next step
-- Phase 0.7 (Create mode: editor and outputs) on branch `phase-0.7` from `phase-0.6`.
+- Phase 0.7 (Create mode: editor and outputs) on branch `phase-0.7` from `main`.
 - Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).

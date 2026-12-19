@@ -3,7 +3,7 @@
 Each item says why, the exact steps, and what it unblocks. Tick them off by telling
 Claude "done" in the StitchHaven session.
 
-## 1. Let this machine upload CI files to GitHub (blocks everything online)
+## 1. Let this machine upload CI files to GitHub: **done 19 Dec 2026**
 
 **Why:** GitHub refuses the first upload of StitchHaven because the GitHub login on
 vibe-code-haven doesn't have the `workflow` permission (needed for any change under
@@ -20,7 +20,7 @@ saved locally until this is fixed.
 **Unblocks:** pushing `main` and the phase branches, CI runs, pull requests, the `edge`
 image, and everything below that needs the image.
 
-## 2. Make the StitchHaven image public (after the first image is published)
+## 2. Make the StitchHaven image public: **done** (it was public on first publish, 19 Dec 2026)
 
 **Why:** GitHub creates a new container package as private; Unraid can't download a
 private image without a login.
