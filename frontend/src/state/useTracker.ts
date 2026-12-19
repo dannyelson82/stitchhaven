@@ -399,11 +399,40 @@ export function useTracker(
     [snapshot],
   );
 
+  // StitchHaven: one quarter slot (ADR 0004), same undo/sync path as the rest.
+  const toggleSlot = useCallback(
+    (slotIndex: number) => {
+      const current = doneRef.current;
+      if (slotIndex < 0 || slotIndex >= current.slot.length) return;
+      snapshot();
+      const next = current.slot[slotIndex] === 1 ? 0 : 1;
+      current.slot[slotIndex] = next;
+      setVersion((value) => value + 1);
+      onChangeRef.current?.([{ layer: "slot", index: slotIndex, stitched: next }]);
+    },
+    [snapshot],
+  );
+
   const toggleAtPoint = useCallback(
     (point: GridPoint) => {
       if (activeLayer === "full") {
         toggleCell({ x: Math.floor(point.gx), y: Math.floor(point.gy) });
         return;
+      }
+      // StitchHaven: on charts with quarter slots, 1/4 marks the slot under
+      // the finger (the corner of the square nearest the tap).
+      if (activeLayer === "quarter" && pattern.cellsSlots !== undefined) {
+        const x = Math.floor(point.gx);
+        const y = Math.floor(point.gy);
+        if (x >= 0 && y >= 0 && x < pattern.width && y < pattern.height) {
+          const slot = (point.gy - y >= 0.5 ? 2 : 0) + (point.gx - x >= 0.5 ? 1 : 0);
+          const slotIndex = (y * pattern.width + x) * 4 + slot;
+          const colour = pattern.cellsSlots[slotIndex] ?? 0;
+          if (colour !== 0 && (highlight === 0 || colour === highlight)) {
+            toggleSlot(slotIndex);
+            return;
+          }
+        }
       }
       if (activeLayer === "half" || activeLayer === "quarter") {
         toggleGridLayer(activeLayer, { x: Math.floor(point.gx), y: Math.floor(point.gy) });
@@ -427,7 +456,7 @@ export function useTracker(
         if (index !== null) toggleElementLayer("knot", index);
       }
     },
-    [activeLayer, cell, highlight, pattern, toggleCell, toggleGridLayer, toggleElementLayer],
+    [activeLayer, cell, highlight, pattern, toggleCell, toggleGridLayer, toggleElementLayer, toggleSlot],
   );
 
   const fillSelection = useCallback(

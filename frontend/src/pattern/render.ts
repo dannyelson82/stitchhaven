@@ -234,6 +234,37 @@ function fillHalfTriangle(
   g.fill();
 }
 
+/** StitchHaven: a half stitch drawn along its diagonal; 1 = "/", 2 = "\\". */
+function fillHalfBand(
+  g: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  cell: number,
+  fillStyle: string,
+  direction: 1 | 2,
+): void {
+  const w = cell * 0.28;
+  g.fillStyle = fillStyle;
+  g.beginPath();
+  if (direction === 1) {
+    g.moveTo(px, py + cell - w);
+    g.lineTo(px + cell - w, py);
+    g.lineTo(px + cell, py);
+    g.lineTo(px + cell, py + w);
+    g.lineTo(px + w, py + cell);
+    g.lineTo(px, py + cell);
+  } else {
+    g.moveTo(px, py);
+    g.lineTo(px + w, py);
+    g.lineTo(px + cell, py + cell - w);
+    g.lineTo(px + cell, py + cell);
+    g.lineTo(px + cell - w, py + cell);
+    g.lineTo(px, py + w);
+  }
+  g.closePath();
+  g.fill();
+}
+
 /** 1/4 stitch (Lot 8): a triangle smaller than a 1/2 stitch, same corner. */
 function fillQuarterTriangle(
   g: CanvasRenderingContext2D,
@@ -346,7 +377,12 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
       const value = pattern.cells[index] ?? 0;
       const halfValue = pattern.cellsHalf[index] ?? 0;
       const quarterValue = pattern.cellsQuarter[index] ?? 0;
-      if (value === 0 && halfValue === 0 && quarterValue === 0) continue;
+      // StitchHaven: quarter slots (TL, TR, BL, BR) — 3/4 and 1/4 stitches.
+      const slots = pattern.cellsSlots;
+      const hasSlots =
+        slots !== undefined &&
+        ((slots[index * 4] ?? 0) | (slots[index * 4 + 1] ?? 0) | (slots[index * 4 + 2] ?? 0) | (slots[index * 4 + 3] ?? 0)) !== 0;
+      if (value === 0 && halfValue === 0 && quarterValue === 0 && !hasSlots) continue;
 
       const px = (x - x0) * cell;
       const py = (y - y0) * cell;
@@ -420,13 +456,14 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
           const isDone = special !== null && special.half[index] === 1;
           if (!(isDone && options.hideDone === true)) {
             g.globalAlpha = highlight !== 0 && highlight !== halfValue ? 0.14 : 1;
-            fillHalfTriangle(
-              g,
-              px,
-              py,
-              cell,
-              isDone ? mix(entry.hex, theme.ground, 0.62) : entry.hex,
-            );
+            const fill = isDone ? mix(entry.hex, theme.ground, 0.62) : entry.hex;
+            const direction = pattern.cellsHalfDir?.[index] ?? 0;
+            if (direction === 1 || direction === 2) {
+              // StitchHaven: a band along the real diagonal ("/" or "\").
+              fillHalfBand(g, px, py, cell, fill, direction);
+            } else {
+              fillHalfTriangle(g, px, py, cell, fill);
+            }
             g.globalAlpha = 1;
           }
         }
@@ -447,6 +484,32 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
             );
             g.globalAlpha = 1;
           }
+        }
+      }
+
+      if (hasSlots && slots !== undefined) {
+        const half = cell / 2;
+        for (let slot = 0; slot < 4; slot++) {
+          const slotValue = slots[index * 4 + slot] ?? 0;
+          if (slotValue === 0) continue;
+          const entry = pattern.palette[slotValue - 1];
+          if (entry === undefined) continue;
+          const isDone = special?.slot?.[index * 4 + slot] === 1;
+          if (isDone && options.hideDone === true) continue;
+          g.globalAlpha = highlight !== 0 && highlight !== slotValue ? 0.14 : 1;
+          const fill =
+            options.markStyle !== "classic"
+              ? isDone
+                ? entry.hex
+                : mix(entry.hex, theme.fabric, 0.45)
+              : isDone
+                ? mix(entry.hex, theme.ground, 0.62)
+                : entry.hex;
+          g.fillStyle = fill;
+          const sx = px + (slot === 1 || slot === 3 ? half : 0);
+          const sy = py + (slot >= 2 ? half : 0);
+          g.fillRect(sx, sy, half + 0.5, half + 0.5);
+          g.globalAlpha = 1;
         }
       }
     }

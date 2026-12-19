@@ -107,3 +107,48 @@ test("stats show the day panel and a daily target", async ({ page }) => {
     panel.getByText(/Brodez .+ points par jour pour finir à temps\./),
   ).toBeVisible();
 });
+
+test("3/4 stitches are drawn in their corners and marked one slot at a time", async ({ page, request }) => {
+  const title = `e2e slots ${Date.now()}`;
+  // Square 0: a 3/4 stitch "/" with its quarter in the top-left (direction 3 +
+  // quarter); square 1: a "\\" half stitch.
+  const oxs = `<chart><properties chartwidth="2" chartheight="1" charttitle="${title}"/>
+<palette><palette_item index="0" number="cloth" color="FFFFFF"/>
+<palette_item index="1" number="DMC 321" color="C72B3B"/></palette>
+<partstitches>
+<partstitch x="0" y="0" palindex1="1" palindex2="1" direction="1"/>
+<partstitch x="1" y="0" palindex1="1" direction="4"/>
+</partstitches></chart>`;
+  const response = await request.post("/api/charts/import", {
+    multipart: { file: { name: "slots.oxs", mimeType: "application/xml", buffer: Buffer.from(oxs) } },
+  });
+  expect(response.ok()).toBe(true);
+  const { pattern_id: id } = (await response.json()) as { pattern_id: string };
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`/track/${id}`);
+  const canvas = page.locator("canvas.track-canvas");
+  await expect(canvas).toBeVisible();
+  await page.screenshot({ path: "test-results/sh-slots.png" });
+
+  await page.getByRole("button", { name: "Point 1/4" }).click();
+  const grid = (await (await request.get(`/api/patterns/${id}/grid`)).json()) as { layer_slots: string };
+  const raw = Buffer.from(grid.layer_slots, "base64");
+  const slot = [0, 1, 2, 3].find((q) => raw.readUInt16LE(q * 2) !== 0);
+  if (slot === undefined) throw new Error("square 0 has no slot");
+  // At this size the first square's top-left corner is at (64, 146), 16 px
+  // per square (checked on the screenshot above).
+  const x = 64 + (slot % 2 === 1 ? 12 : 4);
+  const y = 146 + (slot >= 2 ? 12 : 4);
+  await page.mouse.click(x, y);
+  await expect
+    .poll(async () => {
+      const progress = (await (await request.get(`/api/patterns/${id}/progress`)).json()) as {
+        bitmap_slots: string | null;
+      };
+      const bits = Buffer.from(progress.bitmap_slots ?? "", "base64");
+      return ((bits[0] ?? 0) >> slot) & 1;
+    })
+    .toBe(1);
+  await page.screenshot({ path: "test-results/sh-slots-marked.png" });
+});
