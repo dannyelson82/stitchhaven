@@ -25,6 +25,7 @@ from app.db import get_session
 from app.formats.chart import ChartData, ChartError, load_chart, persist_chart
 from app.formats.oxs import parse_oxs, write_oxs
 from app.formats.pat import parse_pat
+from app.formats.xsd import parse_xsd
 from app.http import api_error, content_disposition
 
 router = APIRouter(tags=["formats"])
@@ -48,13 +49,15 @@ def _reader(filename: str) -> Reader | None:
         return parse_oxs
     if suffix == ".pat":
         return parse_pat
+    if suffix == ".xsd":
+        return parse_xsd
     return None
 
 
 @router.post(
     "/charts/import",
     response_model=ChartImportOut,
-    summary="Import an OXS or PCStitch 7 chart file",
+    summary="Import an OXS, PCStitch 7 or Pattern Maker chart file",
 )
 async def import_chart_file(
     session: Annotated[Session, Depends(get_session)],
