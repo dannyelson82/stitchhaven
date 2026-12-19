@@ -63,6 +63,8 @@ interface TrackerState {
   quarter: Uint8Array;
   backstitch: Uint8Array;
   knot: Uint8Array;
+  /** StitchHaven: quarter slots (ADR 0004); empty when the chart has none. */
+  slot: Uint8Array;
 }
 
 function layerArray(state: TrackerState, layer: StitchLayer): Uint8Array {
@@ -77,6 +79,8 @@ function layerArray(state: TrackerState, layer: StitchLayer): Uint8Array {
       return state.backstitch;
     case "knot":
       return state.knot;
+    case "slot":
+      return state.slot;
   }
 }
 
@@ -198,6 +202,7 @@ export function useTracker(
     quarter: initialSpecial.quarter,
     backstitch: initialSpecial.backstitch,
     knot: initialSpecial.knot,
+    slot: initialSpecial.slot ?? new Uint8Array(0),
   });
   const historyRef = useRef<TrackerState[]>([]);
   const [version, setVersion] = useState(0);
@@ -252,6 +257,7 @@ export function useTracker(
       quarter: current.quarter.slice(),
       backstitch: current.backstitch.slice(),
       knot: current.knot.slice(),
+      slot: current.slot.slice(),
     });
     if (historyRef.current.length > HISTORY_LIMIT) historyRef.current.shift();
   }, []);
@@ -490,7 +496,13 @@ export function useTracker(
   return {
     pattern,
     done,
-    special: { half: state.half, quarter: state.quarter, backstitch: state.backstitch, knot: state.knot },
+    special: {
+      half: state.half,
+      quarter: state.quarter,
+      backstitch: state.backstitch,
+      knot: state.knot,
+      ...(state.slot.length > 0 && { slot: state.slot }),
+    },
     version,
     counts,
     totals,

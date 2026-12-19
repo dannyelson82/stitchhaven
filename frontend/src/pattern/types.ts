@@ -45,7 +45,14 @@ export interface FrenchKnot {
  * `backend/app/schemas.py::ProgressOp.layer`, never an index space shared
  * between categories (a grid index for `full`/`half`/`quarter`, an index into
  * `Pattern.backstitch`/`frenchKnots` for `backstitch`/`knot`). */
-export type StitchLayer = "full" | "half" | "quarter" | "backstitch" | "knot";
+export type StitchLayer = "full" | "half" | "quarter" | "slot" | "backstitch" | "knot";
+
+/** StitchHaven (ADR 0004): quarter slots per cell, in this order. */
+export const SLOT_TL = 0;
+export const SLOT_TR = 1;
+export const SLOT_BL = 2;
+export const SLOT_BR = 3;
+export const SLOTS_PER_CELL = 4;
 
 /**
  * A pattern grid.
@@ -69,6 +76,11 @@ export interface Pattern {
   readonly cells: Uint8Array;
   readonly cellsHalf: Uint8Array;
   readonly cellsQuarter: Uint8Array;
+  /** StitchHaven: half-stitch direction per cell (0 none, 1 "/", 2 "\\"). Absent
+   * on charts without directions (older imports, demo). */
+  readonly cellsHalfDir?: Uint8Array;
+  /** StitchHaven: 4 palette indices per cell (TL, TR, BL, BR), `width*height*4`. */
+  readonly cellsSlots?: Uint8Array;
   readonly backstitch: readonly BackstitchSegment[];
   readonly frenchKnots: readonly FrenchKnot[];
   readonly palette: readonly PaletteEntry[];
@@ -91,6 +103,9 @@ export interface SpecialProgress {
   quarter: Uint8Array;
   backstitch: Uint8Array;
   knot: Uint8Array;
+  /** StitchHaven: one 0/1 byte per quarter slot (`width*height*4`), when the chart
+   * has slots. */
+  slot?: Uint8Array;
 }
 
 export function emptySpecialProgress(pattern: Pattern): SpecialProgress {
@@ -99,6 +114,9 @@ export function emptySpecialProgress(pattern: Pattern): SpecialProgress {
     quarter: new Uint8Array(pattern.width * pattern.height),
     backstitch: new Uint8Array(pattern.backstitch.length),
     knot: new Uint8Array(pattern.frenchKnots.length),
+    ...(pattern.cellsSlots !== undefined && {
+      slot: new Uint8Array(pattern.width * pattern.height * 4),
+    }),
   };
 }
 

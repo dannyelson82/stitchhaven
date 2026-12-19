@@ -204,13 +204,17 @@ export interface ApiGrid {
   layer_full: string;
   layer_half: string | null;
   layer_quarter: string | null;
+  /** StitchHaven (ADR 0004): 1 byte per cell, 0 none, 1 "/", 2 "\\". */
+  layer_half_dir?: string | null;
+  /** StitchHaven: Uint16Array, 4 palette indices per cell (TL, TR, BL, BR). */
+  layer_slots?: string | null;
   backstitch: Array<{ x1: number; y1: number; x2: number; y2: number; palette_index: number }>;
   french_knots: Array<{ x: number; y: number; palette_index: number }>;
 }
 
 /** Same enumeration as `backend/app/schemas.py::ProgressOp.layer` (Lot 8) —
  * never an index space shared between categories. */
-export type ApiStitchLayer = "full" | "half" | "quarter" | "backstitch" | "knot";
+export type ApiStitchLayer = "full" | "half" | "quarter" | "slot" | "backstitch" | "knot";
 
 export interface ApiProgress {
   pattern_id: string;
@@ -226,6 +230,12 @@ export interface ApiProgress {
    * `null` if the corresponding list is empty. */
   bitmap_backstitch: string | null;
   bitmap_knots: string | null;
+  /** StitchHaven: 1 bit per quarter slot (index = cell * 4 + slot). */
+  bitmap_slots?: string | null;
+  stitched_count_slots?: number;
+  /** StitchHaven: last-stitch marker. */
+  last_row?: number | null;
+  last_col?: number | null;
   stitched_count_half: number;
   stitched_count_quarter: number;
   stitched_count_backstitch: number;

@@ -77,7 +77,13 @@ export function patternFromApi(detail: ApiPatternDetail, grid: ApiGrid): Pattern
   const half = grid.layer_half !== null ? decodeUint16Layer(base64ToBytes(grid.layer_half)) : null;
   const quarter =
     grid.layer_quarter !== null ? decodeUint16Layer(base64ToBytes(grid.layer_quarter)) : null;
+  // StitchHaven: fractional slots and half direction (ADR 0004).
+  const slots =
+    grid.layer_slots != null ? Uint8Array.from(decodeUint16Layer(base64ToBytes(grid.layer_slots))) : null;
+  const halfDir = grid.layer_half_dir != null ? base64ToBytes(grid.layer_half_dir) : null;
   return {
+    ...(slots !== null && { cellsSlots: slots }),
+    ...(halfDir !== null && { cellsHalfDir: halfDir }),
     id: detail.id,
     name: detail.name,
     width: detail.width,
@@ -134,5 +140,12 @@ export function specialProgressFromApi(grid: ApiGrid, progress: ApiProgress): Sp
       progress.bitmap_knots !== null
         ? unpackBitmap(base64ToBytes(progress.bitmap_knots), knotCount)
         : new Uint8Array(knotCount),
+    // StitchHaven: quarter slots, only when the chart has them.
+    ...(grid.layer_slots != null && {
+      slot:
+        progress.bitmap_slots != null
+          ? unpackBitmap(base64ToBytes(progress.bitmap_slots), cellCount * 4)
+          : new Uint8Array(cellCount * 4),
+    }),
   };
 }
