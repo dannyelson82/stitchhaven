@@ -372,7 +372,7 @@ test("a palette entered by hand keeps its text fallback, with no real symbol to 
   // image.
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
 
   await expect(page.getByText("DMC 310")).toBeVisible();

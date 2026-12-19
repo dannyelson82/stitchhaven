@@ -46,14 +46,14 @@ test("the library shows a pattern loaded from the server", async ({ page, reques
 
   const demo = await fetchDemoPattern(request);
   await page.goto("/");
-  await expect(page.getByText(demo.name)).toBeVisible();
+  await expect(page.locator(".library-card").getByText(demo.name)).toBeVisible();
 });
 
 test("checking an area of cells persists after a reload", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
 
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
 
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();

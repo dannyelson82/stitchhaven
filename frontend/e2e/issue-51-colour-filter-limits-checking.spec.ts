@@ -99,9 +99,8 @@ test("under a colour filter, only cells of that colour can be checked", async ({
 
   const code = detail.palette.find((entry) => entry.index_in_grid === filtered)?.code;
   if (code === undefined) throw new Error(`Palette entry ${filtered} not found`);
-  await page.getByRole("button", { name: "Couleurs" }).click();
-  await page.getByRole("button", { name: new RegExp(`DMC ${code}\\b`) }).first().click();
-  await page.getByRole("button", { name: "Fermer" }).click();
+  // StitchHaven (phase 0.2): the iPhone key strip replaces the Colours drawer button.
+  await page.getByRole("button", { name: `Mettre en avant DMC ${code}`, exact: true }).click();
   await expect(page.getByText(`Filtre DMC ${code}`)).toBeVisible();
 
   // A tap on a dimmed cell of another colour changes nothing.

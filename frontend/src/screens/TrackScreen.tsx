@@ -21,7 +21,6 @@ import {
   QuarterStitchIcon,
   SelectIcon,
   StitchIcon,
-  UndoIcon,
 } from "../components/Icons";
 import { useT } from "../i18n";
 import type { TranslationKey } from "../i18n/fr";
@@ -112,11 +111,18 @@ const TOOL_HELP: ReadonlyArray<{
   }>;
 }> = [
   {
+    // StitchHaven (phase 0.2): Undo and the lock live in the header.
+    title: "sh.track.help.headerTitle",
+    items: [
+      { Icon: UndoArrowIcon, label: "track.undo", description: "track.help.undo" },
+      { Icon: LockIcon, label: "sh.track.lock", description: "sh.track.help.lock" },
+    ],
+  },
+  {
     title: "track.help.toolsTitle",
     items: [
       { Icon: MinusIcon, label: "track.zoomOut", description: "track.help.zoomOut" },
       { Icon: PlusIcon, label: "track.zoomIn", description: "track.help.zoomIn" },
-      { Icon: UndoIcon, label: "track.undo", description: "track.help.undo" },
       { Icon: EyeOffIcon, label: "track.hideDone", description: "track.help.hideDone" },
       { Icon: StitchIcon, label: "track.tool.stitch", description: "track.help.stitch" },
       { Icon: PanIcon, label: "track.tool.pan", description: "track.help.pan" },

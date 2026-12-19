@@ -65,7 +65,7 @@ test("checking cells shows up in the real statistics activity history", async ({
   const pattern = await fetchDemoPattern(request);
 
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
 
@@ -95,7 +95,7 @@ test("checking cells shows up in the real statistics activity history", async ({
 test("hiding already stitched cells visually empties them", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
 
@@ -148,7 +148,7 @@ test("hiding already stitched cells visually empties them", async ({ page, reque
 test("undo goes back over several areas checked in a row", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
 

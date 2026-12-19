@@ -413,4 +413,6 @@ export const en: Record<TranslationKey, string> = {
   "sh.settings.markFill": "Fill with thread colour",
   "sh.settings.markClassic": "Fade with a cross",
   "sh.settings.symbolsOnMarked": "Show symbols on marked stitches",
+  "sh.track.help.headerTitle": "At the top",
+  "sh.track.help.lock": "Makes the chart read-only: you can move and zoom, but nothing gets marked. Tap again to unlock.",
 };

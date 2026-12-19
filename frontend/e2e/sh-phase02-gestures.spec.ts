@@ -14,7 +14,11 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 
 type Point = { x: number; y: number };
 
-async function touch(cdp: CDPSession, type: string, points: Point[]): Promise<void> {
+async function touch(
+  cdp: CDPSession,
+  type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+  points: Point[],
+): Promise<void> {
   await cdp.send("Input.dispatchTouchEvent", {
     type,
     touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })),

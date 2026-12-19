@@ -47,6 +47,9 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
   const t = useT();
 
   const current = sectionOf(screen);
+  // StitchHaven (phase 0.2): the tracker is full screen, like the design;
+  // its Back button returns to the Stitch section.
+  const showNav = screen !== "track";
 
   const label = (item: NavItem, short: boolean): string => {
     switch (item) {
@@ -83,7 +86,7 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
       {!wide && <div className="status-bar-spacer" />}
 
       <div className="app-body">
-        {wide && (
+        {wide && showNav && (
           <nav className="sidebar" aria-label={t("app.name")}>
             <div className="sidebar-brand">
               StitchHaven
@@ -131,7 +134,7 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
         <div className="app-main">{children}</div>
       </div>
 
-      {!wide && (
+      {!wide && showNav && (
         <nav className="tabbar" aria-label={t("app.name")}>
           {NAV_ITEMS.map((item) => (
             <button

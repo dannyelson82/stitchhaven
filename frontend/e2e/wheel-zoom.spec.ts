@@ -44,7 +44,7 @@ async function column(page: Page): Promise<number> {
 test("the wheel/trackpad zooms Tracking under the cursor", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
 
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
@@ -71,7 +71,7 @@ test("the wheel/trackpad zooms Tracking under the cursor", async ({ page, reques
 test("a horizontal trackpad swipe pans the view without zooming", async ({ page, request }) => {
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
 
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();
@@ -103,7 +103,7 @@ test("a diagonal trackpad swipe zooms and pans the view at the same time", async
   // "lock up" as soon as you tried to zoom and pan at the same time.
   const pattern = await fetchDemoPattern(request);
   await page.goto("/");
-  await page.getByText(pattern.name).click();
+  await page.locator(".library-card").getByText(pattern.name).click();
 
   const canvas = page.locator("canvas.track-canvas");
   await expect(canvas).toBeVisible();

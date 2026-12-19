@@ -431,6 +431,8 @@ export const fr = {
   "sh.settings.markFill": "Remplis de la couleur du fil",
   "sh.settings.markClassic": "Estompés avec une croix",
   "sh.settings.symbolsOnMarked": "Afficher les symboles sur les points cochés",
+  "sh.track.help.headerTitle": "En haut",
+  "sh.track.help.lock": "Rend la grille en lecture seule : on se déplace et on zoome, mais rien n'est coché. Touchez encore pour déverrouiller.",
 } as const;
 
 export type TranslationKey = keyof typeof fr;
