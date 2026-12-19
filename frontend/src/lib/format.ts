@@ -9,7 +9,7 @@ import { useI18n, type Language } from "../i18n";
  * (weekdays and relative dates shown in the wrong language despite the
  * explicit choice — a bug found during the Lot 8 translation audit).
  */
-function localeTag(language: Language): string {
+export function localeTag(language: Language): string {
   return language === "fr" ? "fr-FR" : "en-GB";
 }
 

@@ -17,6 +17,7 @@ import { clearOfflineCache } from "../lib/db";
 import { useTheme, type ThemeChoice } from "../lib/theme";
 import { useChartPrefs } from "../lib/chartPrefs";
 import { useWakeLock } from "../lib/wakeLock";
+import { ShStitchingDay } from "../components/ShStitchingDay";
 
 /** An empty backup document: reuses exactly the restore mechanism
  * (`app/backup.py::restore_backup`, full replacement) to "clear all data",
@@ -226,6 +227,9 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
             </div>
           )}
         </section>
+
+        {/* StitchHaven (phase 0.4). */}
+        <ShStitchingDay />
 
         {/* StitchHaven (phase 0.2, addendum §1 rule 3). */}
         <section className="panel">

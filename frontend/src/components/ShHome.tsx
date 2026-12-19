@@ -13,6 +13,7 @@ import { PatternThumbnail } from "./PatternThumbnail";
 import { HelpButton } from "./ShHelp";
 import { CheckIcon } from "./ShIcons";
 import { SettingsIcon } from "./Icons";
+import { JUMP_TO_LAST_KEY } from "../lib/shComfort";
 
 interface ShHomeTopProps {
   entries: readonly LibraryEntry[];
@@ -87,7 +88,11 @@ export function ShHomeTop({
               </div>
             </div>
           </div>
-          <button type="button" className="sh-continue-btn" onClick={() => onContinue(current.entry.pattern.id)}>
+          <button type="button" className="sh-continue-btn" onClick={() => {
+              // StitchHaven (phase 0.4): open at the last stitch.
+              sessionStorage.setItem(JUMP_TO_LAST_KEY, current.entry.pattern.id);
+              onContinue(current.entry.pattern.id);
+            }}>
             {t("sh.home.continueCta")}
           </button>
         </div>

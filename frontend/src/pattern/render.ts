@@ -631,6 +631,10 @@ export interface OverlayOptions {
   accent: string;
   cursor: { x: number; y: number } | null;
   selection: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** StitchHaven (phase 0.4): parked needles, drawn as a pin in their corner. */
+  parking?: ReadonlyArray<{ row: number; col: number; corner: string; color: string }>;
+  /** StitchHaven (phase 0.4): squares flagged "to unpick", drawn as a red cross. */
+  unpick?: ReadonlyArray<{ row: number; col: number }>;
 }
 
 /** Position and selection markers, drawn on top of the grid. */
@@ -656,6 +660,38 @@ export function drawOverlay(canvas: HTMLCanvasElement, options: OverlayOptions):
     g.stroke();
     g.globalAlpha = 1;
     g.strokeRect(px - 1, py - 1, cell + 2, cell + 2);
+  }
+
+  // StitchHaven (phase 0.4).
+  const flagColor = "#d6453d";
+  for (const flag of options.unpick ?? []) {
+    const px = (flag.col - x0) * cell;
+    const py = (flag.row - y0) * cell;
+    if (px < -cell || py < -cell || px > width || py > height) continue;
+    const inset = Math.max(1, cell * 0.18);
+    g.strokeStyle = flagColor;
+    g.lineWidth = Math.max(1.5, cell * 0.12);
+    g.beginPath();
+    g.moveTo(px + inset, py + inset);
+    g.lineTo(px + cell - inset, py + cell - inset);
+    g.moveTo(px + cell - inset, py + inset);
+    g.lineTo(px + inset, py + cell - inset);
+    g.stroke();
+  }
+  for (const mark of options.parking ?? []) {
+    const right = mark.corner === "tr" || mark.corner === "br";
+    const bottom = mark.corner === "bl" || mark.corner === "br";
+    const cx = (mark.col - x0 + (right ? 1 : 0)) * cell;
+    const cy = (mark.row - y0 + (bottom ? 1 : 0)) * cell;
+    if (cx < -20 || cy < -20 || cx > width + 20 || cy > height + 20) continue;
+    const radius = Math.max(4, Math.min(10, cell * 0.32));
+    g.beginPath();
+    g.arc(cx, cy, radius, 0, Math.PI * 2);
+    g.fillStyle = mark.color;
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = contrastInk(mark.color) === "#ffffff" ? "#ffffff" : "#1b1b1b";
+    g.stroke();
   }
 
   const selection = options.selection;
