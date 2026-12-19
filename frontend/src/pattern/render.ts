@@ -8,6 +8,7 @@
  */
 
 import type { Pattern, Progress, SpecialProgress } from "./types";
+import { cssColour, supportsP3 } from "../lib/shColour";
 
 /** Below this cell size, symbols become unreadable. */
 export const SYMBOL_MIN_CELL = 15;
@@ -212,7 +213,8 @@ function prepareCanvas(canvas: HTMLCanvasElement): {
     canvas.height = pixelHeight;
   }
 
-  const context = canvas.getContext("2d");
+  // StitchHaven (phase 0.5): Display P3 canvas where the screen supports it.
+  const context = canvas.getContext("2d", supportsP3() ? { colorSpace: "display-p3" } : undefined);
   if (context === null) return null;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   return { context, width, height };
@@ -406,7 +408,9 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
             if (options.markStyle !== "classic") {
               // StitchHaven "fill" look.
               g.globalAlpha = dimmed ? 0.14 : 1;
-              g.fillStyle = isDone ? entry.hex : mix(entry.hex, theme.fabric, withSymbols ? 0.72 : 0.45);
+              g.fillStyle = isDone
+                ? cssColour(entry.hex, entry.p3) // StitchHaven (phase 0.5)
+                : mix(entry.hex, theme.fabric, withSymbols ? 0.72 : 0.45);
               g.fillRect(px, py, cell + 0.5, cell + 0.5);
               if (withSymbols && (!isDone || options.symbolsOnMarked !== false)) {
                 const image = entry.symbolSvg !== undefined ? getSymbolImage(entry.symbolSvg) : null;

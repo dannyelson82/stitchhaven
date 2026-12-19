@@ -49,6 +49,7 @@ import {
 } from "../pattern/render";
 import type { CellPosition, Tracker } from "../state/useTracker";
 import { useComfortMarks } from "../state/useComfortMarks";
+import { cssColour } from "../lib/shColour";
 import { ShMinimap } from "../components/ShMinimap";
 import { fetchProgress } from "../lib/api";
 import {
@@ -1164,7 +1165,7 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
                 >
                   <span
                     className="sh-key-swatch"
-                    style={{ background: entry.hex, color: contrastInk(entry.hex) }}
+                    style={{ background: cssColour(entry.hex, entry.p3), color: contrastInk(entry.hex) }}
                   >
                     {entry.symbol}
                   </span>

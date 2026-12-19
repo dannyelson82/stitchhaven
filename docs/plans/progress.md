@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase:** 0.5 next; 0.1–0.4 built (branches `phase-0.1` … `phase-0.4`, stacked)
+- **Current phase:** 0.6 next; 0.1–0.5 built (branches `phase-0.1` … `phase-0.5`, stacked)
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -119,6 +119,33 @@ select instead).
 Checks: backend ruff + mypy clean, new tests pass (day stats 8, comfort API 5);
 frontend typecheck + build; e2e for phase 0.2/0.4 and the tool help pass locally.
 
+Full backend suite on phase-0.4: 322 passed (2026-12-19).
+
+## Phase 0.5: threads and colour (branch `phase-0.5`, from `phase-0.4`)
+Built:
+- Colour maths (`app/colour.py`): sRGB / Display P3 ↔ Lab D65, CIEDE2000 (Sharma test
+  data), calibration nudges; the same in `frontend/src/lib/shColour.ts`.
+- DMC 525, Anchor 704 and 869 conversions from stitchx (ISC), as CSV + import script;
+  loaded into `thread_catalogue` at startup.
+- Calibration routes, readable `calibration/threads.csv` + `CHANGELOG.md` in the data
+  folder; calibrated colours replace chart colours in every palette.
+- Stash, shopping list (all charts' remaining needs minus stash, waste % setting),
+  converter (`app/api/threads.py`, `app/shopping.py`).
+- Threads screen: Shopping, My stash, Colours (colour card + "match to my card"),
+  Convert. Settings: thread allowance. Display P3 canvas and swatches.
+- COLOUR.md, ADR 0009, decisions-log, docs/guide/threads.md.
+
+Done when:
+- [x] `COLOUR.md` explains the whole pipeline; ADR 0009 written.
+- [x] A calibrated correction changes the colour everywhere it is shown
+  (`test_threads_api.py::test_a_calibration_changes_the_colour_everywhere`, e2e
+  `sh-phase05-threads.spec.ts`).
+- [x] Shopping list totals = sum of each project's needs minus the stash
+  (`test_shopping.py`, `test_threads_api.py::test_shopping_list_is_what_charts_need_minus_the_stash`).
+
+Not done: backstitch and blends' second thread in skein estimates; brands other than
+DMC/Anchor; checking the colours on a real iPhone (OWNER-TODO).
+
 ## Next step
-- Phase 0.5 (threads and colour) on branch `phase-0.5` from `phase-0.4`.
+- Phase 0.6 (Create mode: conversion) on branch `phase-0.6` from `phase-0.5`.
 - Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).

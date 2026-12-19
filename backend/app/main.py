@@ -27,12 +27,14 @@ from app.api.health import router as health_router
 from app.api.imports import router as imports_router
 from app.api.patterns import router as patterns_router
 from app.api.recipes import router as recipes_router
+from app.api.threads import router as threads_router
 from app.auth.deps import require_user
 from app.auto_backup import run_auto_backup_loop
 from app.config import get_settings
 from app.db import get_session_factory
 from app.migrations import upgrade_to_head
 from app.security_headers import install_security_headers
+from app.threads import seed_thread_catalogue
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings.ensure_directories()
     if settings.run_migrations_on_startup:
         upgrade_to_head()
+        # StitchHaven (phase 0.5): load the shipped thread lists (keeps calibration).
+        with get_session_factory()() as session:
+            seed_thread_catalogue(session)
     logger.info(
         "StitchHaven %s ready — data in %s", settings.app_version, settings.data_dir
     )
@@ -141,6 +146,8 @@ def create_app() -> FastAPI:
     app.include_router(formats_router, prefix="/api", dependencies=protected)
     # StitchHaven (phase 0.4): settings, parking, unpick, stats by day.
     app.include_router(comfort_router, prefix="/api", dependencies=protected)
+    # StitchHaven (phase 0.5): threads, calibration, stash, shopping list.
+    app.include_router(threads_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

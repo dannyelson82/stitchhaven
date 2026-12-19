@@ -17,6 +17,7 @@ export function paletteFromApi(detail: ApiPatternDetail): PaletteEntry[] {
     hex: entry.rgb_hex,
     symbol: entry.symbol_key,
     ...(entry.symbol_svg !== null && { symbolSvg: entry.symbol_svg }),
+    ...(entry.p3 && { p3: entry.p3 }), // StitchHaven (phase 0.5)
   }));
 }
 

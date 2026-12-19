@@ -28,6 +28,7 @@ def test_settings_defaults_and_changes(client: TestClient) -> None:
         "day_ends_at": "03:00",
         "time_zone": "UTC",
         "show_streak": True,
+        "waste_percent": 20,
     }
     changed = client.put(
         "/api/settings", json={"day_ends_at": "02:30", "time_zone": "America/Chicago"}

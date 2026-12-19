@@ -16,7 +16,7 @@ const HELP_TEXT: Record<HelpTopic, { title: TranslationKey; lines: TranslationKe
   home: { title: "sh.help.home.title", lines: ["sh.help.home.1", "sh.help.home.2", "sh.help.home.3"] },
   track: { title: "sh.help.track.title", lines: ["sh.help.track.1", "sh.help.track.2", "sh.help.track.3", "sh.help.track.4"] },
   create: { title: "sh.help.create.title", lines: ["sh.help.create.1"] },
-  threads: { title: "sh.help.threads.title", lines: ["sh.help.threads.1"] },
+  threads: { title: "sh.help.threads.title", lines: ["sh.help.threads.1", "sh.help.threads.2"] },
   stats: { title: "sh.help.stats.title", lines: ["sh.help.stats.1", "sh.help.stats.2"] },
   settings: { title: "sh.help.settings.title", lines: ["sh.help.settings.1", "sh.help.settings.2"] },
   import: { title: "sh.help.import.title", lines: ["sh.help.import.1", "sh.help.import.2"] },

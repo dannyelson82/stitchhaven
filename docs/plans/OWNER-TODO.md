@@ -113,3 +113,26 @@ into the repo), then tell Claude:
    into one project; a later part 4 adds to it without changing progress".
 
 Claude will import them, compare with the original, and fix what's wrong.
+
+## 10. iPhone and iPad check for phases 0.2 to 0.5 (pending)
+
+**Why:** everything below passed automatic tests in a desktop browser, but only a real
+iPhone and iPad show how it feels and how the colours look. About 20 minutes. Do it
+after item 3, with the newest version installed.
+
+1. **Look (0.2):** the screens look like the approved design; Evening theme in Settings:
+   highlight DMC 310 on a chart, its squares are easy to see.
+2. **Gestures (0.2/0.4):** pinch and pan a lot on the big chart: nothing gets marked.
+   Hold a finger still on a square: the 10×10 block fills. With an Apple Pencil, the
+   pencil marks and your finger only moves.
+3. **Parking (0.4):** on the iPhone, tap **Park** then a square. Within a few seconds a
+   dot shows on the same chart on the iPad.
+4. **Day stats (0.4):** stitch a little after midnight; the next morning **Stats → By
+   day** counts it for the evening before.
+5. **Colours (0.5):** True Tone and Night Shift off. **Threads → Colours**, tap a
+   thread you own and compare. Fix it if needed and save: the chart shows the new
+   colour. Tell Claude which colours were far off.
+6. **Shopping (0.5):** add a few threads you own in **My stash**; check the shopping
+   list looks sensible for one of your charts.
+
+Tell Claude what happened (screenshots of anything odd help).

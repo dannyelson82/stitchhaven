@@ -32,3 +32,8 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | Work area is per session, not synced (ADR 0008) | A view aid, not chart data | Save it with the chart |
 | 2026-12-19 | Rotate/mirror view and free-form lasso not built (ADR 0008) | Kept phase 0.4 moving; rectangle select covers "mark area done" | Build later |
 | 2026-12-19 | Added `tzdata` (Python) dependency | Slim images may lack time zone data | Remove from `pyproject.toml` |
+| 2026-12-19 | Thread colours from stitchx's DMC/Anchor lists (ISC), stored as Lab D65 ([ADR 0009](../adr/0009-threads-and-colour.md)) | Roadmap 0.5 names stitchx; best available open data | Replace `app/data/threads/*.csv` and rerun the script |
+| 2026-12-19 | Calibration is shared by the server, applied when palettes are sent (ADR 0009) | One household, one set of threads; old charts follow without rewriting | Store per person / rewrite palettes |
+| 2026-12-19 | Shopping list sums unrounded remaining needs, minus stash, rounded up once (ADR 0009) | Matches "project needs minus stash" without buying extra skeins per chart | Round per chart in `app/shopping.py` |
+| 2026-12-19 | Threads screen has a 4th tab, Colours (design had 3) (ADR 0009) | The calibration screen and colour card needed a home | Move it to Settings |
+| 2026-12-19 | `.gitignore` re-includes `backend/app/data/` | The `data/` rule (runtime data) also hid the shipped thread lists | Rename the folder |

@@ -45,3 +45,6 @@ LOCAL_NOTES.md
 
 # StitchHaven: e2e sign-in state
 frontend/e2e/.auth/
+
+# StitchHaven (phase 0.5): shipped thread lists are code, not runtime data.
+!backend/app/data/

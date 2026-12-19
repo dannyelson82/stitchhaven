@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AppShell } from "./components/AppShell";
 import { HowItWorksScreen, Walkthrough } from "./components/ShHelp";
 import { ShComingSoon, ShHomeTop } from "./components/ShHome";
+import { ShThreadsScreen } from "./components/ShThreadsScreen";
 import { createDemoPattern, createDemoProgress } from "./demo/lavender";
 import { createDemoVariants } from "./demo/variants";
 import { useT } from "./i18n";
@@ -136,8 +137,12 @@ export function App() {
           onHowItWorks={() => navigate("howto")}
         />
       )}
-      {(screen === "create" || screen === "threads") && (
+      {screen === "create" && (
         <ShComingSoon section={screen} wide={wide} onSettings={() => navigate("settings")} />
+      )}
+      {/* StitchHaven (phase 0.5): the Threads section. */}
+      {screen === "threads" && (
+        <ShThreadsScreen wide={wide} onSettings={() => navigate("settings")} />
       )}
       {screen === "howto" && <HowItWorksScreen onBack={() => navigate("library")} />}
 
