@@ -48,6 +48,7 @@ import {
 } from "../pattern/render";
 import type { CellPosition, Tracker } from "../state/useTracker";
 import { useComfortMarks } from "../state/useComfortMarks";
+import { ShMinimap } from "../components/ShMinimap";
 import { fetchProgress } from "../lib/api";
 import { JUMP_TO_LAST_KEY, type Corner } from "../lib/shComfort";
 
@@ -339,6 +340,9 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       // StitchHaven (phase 0.2).
       markStyle: chartPrefs.markStyle,
       symbolsOnMarked: chartPrefs.symbolsOnMarked,
+      guides: chartPrefs.guides,
+      ...(chartPrefs.majorLineColour !== "" && { majorLineColour: chartPrefs.majorLineColour }),
+      workArea: tracker.workArea,
       highlightRing:
         getComputedStyle(canvas).getPropertyValue("--color-highlight-ring").trim() || "#f5b63c",
     });
@@ -371,6 +375,7 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
     selection,
     comfort.parking,
     comfort.unpick,
+    tracker.workArea,
     resolved,
     size,
     symbolImageTick,
@@ -847,6 +852,18 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
                 <button
                   type="button"
                   className="badge"
+                  onClick={() => {
+                    tracker.setWorkArea(selection);
+                    tracker.setSelection(null);
+                    tracker.setTool("stitch");
+                    showNotice(t("sh.track.workAreaOn"));
+                  }}
+                >
+                  {t("sh.track.workAreaSet")}
+                </button>
+                <button
+                  type="button"
+                  className="badge"
                   onClick={() => tracker.setSelection(null)}
                   aria-label={t("track.dropSelection")}
                 >
@@ -990,8 +1007,17 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
           </>
           )}
 
-          {(comfort.parking.length > 0 || lastStitch !== null) && (
+          {(comfort.parking.length > 0 || lastStitch !== null || tracker.workArea !== null) && (
             <div className="sh-parked" role="group" aria-label={t("sh.track.parkedList")}>
+              {tracker.workArea !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip"
+                  onClick={() => tracker.setWorkArea(null)}
+                >
+                  {t("sh.track.workAreaClear")}
+                </button>
+              )}
               {lastStitch !== null && (
                 <button
                   type="button"
@@ -1030,6 +1056,17 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
                 );
               })}
             </div>
+          )}
+
+          {chartPrefs.minimap && size.width > 0 && (
+            <ShMinimap
+              pattern={pattern}
+              done={tracker.done}
+              version={version}
+              view={view}
+              viewport={size}
+              onJump={jumpTo}
+            />
           )}
 
           {notice !== null && (

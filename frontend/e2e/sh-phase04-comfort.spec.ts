@@ -108,7 +108,10 @@ test("stats show the day panel and a daily target", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("3/4 stitches are drawn in their corners and marked one slot at a time", async ({ page, request }) => {
+test("3/4 stitches are drawn in their corners and marked one slot at a time", async ({
+  page,
+  request,
+}) => {
   const title = `e2e slots ${Date.now()}`;
   // Square 0: a 3/4 stitch "/" with its quarter in the top-left (direction 3 +
   // quarter); square 1: a "\\" half stitch.
@@ -120,7 +123,13 @@ test("3/4 stitches are drawn in their corners and marked one slot at a time", as
 <partstitch x="1" y="0" palindex1="1" direction="4"/>
 </partstitches></chart>`;
   const response = await request.post("/api/charts/import", {
-    multipart: { file: { name: "slots.oxs", mimeType: "application/xml", buffer: Buffer.from(oxs) } },
+    multipart: {
+      file: {
+        name: "slots.oxs",
+        mimeType: "application/xml",
+        buffer: Buffer.from(oxs),
+      },
+    },
   });
   expect(response.ok()).toBe(true);
   const { pattern_id: id } = (await response.json()) as { pattern_id: string };
@@ -132,7 +141,9 @@ test("3/4 stitches are drawn in their corners and marked one slot at a time", as
   await page.screenshot({ path: "test-results/sh-slots.png" });
 
   await page.getByRole("button", { name: "Point 1/4" }).click();
-  const grid = (await (await request.get(`/api/patterns/${id}/grid`)).json()) as { layer_slots: string };
+  const grid = (await (
+    await request.get(`/api/patterns/${id}/grid`)
+  ).json()) as { layer_slots: string };
   const raw = Buffer.from(grid.layer_slots, "base64");
   const slot = [0, 1, 2, 3].find((q) => raw.readUInt16LE(q * 2) !== 0);
   if (slot === undefined) throw new Error("square 0 has no slot");
@@ -143,7 +154,9 @@ test("3/4 stitches are drawn in their corners and marked one slot at a time", as
   await page.mouse.click(x, y);
   await expect
     .poll(async () => {
-      const progress = (await (await request.get(`/api/patterns/${id}/progress`)).json()) as {
+      const progress = (await (
+        await request.get(`/api/patterns/${id}/progress`)
+      ).json()) as {
         bitmap_slots: string | null;
       };
       const bits = Buffer.from(progress.bitmap_slots ?? "", "base64");
@@ -151,4 +164,57 @@ test("3/4 stitches are drawn in their corners and marked one slot at a time", as
     })
     .toBe(1);
   await page.screenshot({ path: "test-results/sh-slots-marked.png" });
+});
+
+test("a work area limits marking to its box; guides and overview show", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "sh.chartPrefs",
+      JSON.stringify({
+        markStyle: "fill",
+        symbolsOnMarked: true,
+        guides: "centreDiagonal",
+        minimap: true,
+      }),
+    ),
+  );
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openChart(page);
+  await expect(
+    page.getByRole("button", { name: "Vue d'ensemble : touchez pour y aller" }),
+  ).toBeVisible();
+  const box = (await page.locator("canvas.track-canvas").boundingBox())!;
+  const head = page
+    .locator(".track-head")
+    .getByText(/restants$/)
+    .first();
+  const remaining = async (): Promise<string> =>
+    (await head.textContent()) ?? "";
+
+  // Select a small box in the middle and make it the work area.
+  await page.getByRole("button", { name: "Sélectionner une zone" }).click();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.mouse.move(cx - 30, cy - 30);
+  await page.mouse.down();
+  await page.mouse.move(cx + 30, cy + 30, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole("button", { name: "Travailler ici seulement" }).click();
+  await expect(
+    page.getByText("Seules les cases du cadre peuvent être cochées."),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/sh-work-area.png" });
+
+  // Outside the box: nothing changes.
+  const before = await remaining();
+  await page.mouse.click(cx - 150, cy - 60);
+  await page.waitForTimeout(300);
+  expect(await remaining()).toBe(before);
+  // Clear it: marking works again everywhere.
+  await page.getByRole("button", { name: "Zone de travail : retirer" }).click();
+  await page.mouse.click(cx - 150, cy - 60);
+  await expect.poll(remaining).not.toBe(before);
+  await page.mouse.click(cx - 150, cy - 60); // put it back
 });

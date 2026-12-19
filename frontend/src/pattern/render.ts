@@ -104,6 +104,12 @@ export interface DrawGridOptions {
   /** 1-based palette index to highlight; 0 to highlight none. */
   highlight: number;
   gridlines?: boolean;
+  /** StitchHaven (phase 0.4): colour of the every-10 lines (default: theme). */
+  majorLineColour?: string;
+  /** StitchHaven (phase 0.4): centre lines, optionally with the two diagonals. */
+  guides?: "none" | "centre" | "centreDiagonal";
+  /** StitchHaven (phase 0.4): only this box can be marked; outside is dimmed. */
+  workArea?: { x0: number; y0: number; x1: number; y1: number } | null;
   /** Hides already stitched cells (bare fabric) rather than washing them out. */
   hideDone?: boolean;
   /**
@@ -640,8 +646,8 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
 
     // Major lines every 10 cells: that is how stitches are counted on a
     // paper chart, and without them you get lost immediately.
-    g.strokeStyle = mix(theme.ground, theme.ink, 0.55);
-    g.lineWidth = 1.6;
+    g.strokeStyle = options.majorLineColour ?? mix(theme.ground, theme.ink, 0.55);
+    g.lineWidth = options.majorLineColour !== undefined ? 2 : 1.6;
     g.beginPath();
     for (let x = firstColumn; x <= x0 + columns; x++) {
       if (x % 10 !== 0) continue;
@@ -656,6 +662,51 @@ export function drawGrid(canvas: HTMLCanvasElement, options: DrawGridOptions): b
       g.lineTo(viewWidth, py);
     }
     g.stroke();
+  }
+
+  // StitchHaven (phase 0.4): work area (dim outside) and guides.
+  const area = options.workArea;
+  if (area != null) {
+    const ax = (Math.min(area.x0, area.x1) - x0) * cell;
+    const ay = (Math.min(area.y0, area.y1) - y0) * cell;
+    const aw = (Math.abs(area.x1 - area.x0) + 1) * cell;
+    const ah = (Math.abs(area.y1 - area.y0) + 1) * cell;
+    g.fillStyle = theme.ground;
+    g.globalAlpha = 0.6;
+    g.fillRect(0, 0, viewWidth, Math.max(0, ay));
+    g.fillRect(0, ay + ah, viewWidth, Math.max(0, viewHeight - ay - ah));
+    g.fillRect(0, ay, Math.max(0, ax), ah);
+    g.fillRect(ax + aw, ay, Math.max(0, viewWidth - ax - aw), ah);
+    g.globalAlpha = 1;
+    g.strokeStyle = theme.ink;
+    g.lineWidth = 2;
+    g.setLineDash([8, 5]);
+    g.strokeRect(ax, ay, aw, ah);
+    g.setLineDash([]);
+  }
+  if (options.guides !== undefined && options.guides !== "none") {
+    const left = -x0 * cell;
+    const top = -y0 * cell;
+    const right = (pattern.width - x0) * cell;
+    const bottom = (pattern.height - y0) * cell;
+    const midX = (pattern.width / 2 - x0) * cell;
+    const midY = (pattern.height / 2 - y0) * cell;
+    g.strokeStyle = "#d63384";
+    g.lineWidth = 2;
+    g.setLineDash([10, 6]);
+    g.beginPath();
+    g.moveTo(midX, top);
+    g.lineTo(midX, bottom);
+    g.moveTo(left, midY);
+    g.lineTo(right, midY);
+    if (options.guides === "centreDiagonal") {
+      g.moveTo(left, top);
+      g.lineTo(right, bottom);
+      g.moveTo(right, top);
+      g.lineTo(left, bottom);
+    }
+    g.stroke();
+    g.setLineDash([]);
   }
 
   // Uncertainty markers (import wizard only), drawn last — after every cell,

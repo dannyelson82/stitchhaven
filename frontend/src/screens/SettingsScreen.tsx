@@ -249,6 +249,64 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
               </button>
             ))}
           </div>
+          <div className="text-muted" style={{ fontSize: 13 }}>{t("sh.settings.guides")}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {(["none", "centre", "centreDiagonal"] as const).map((guides) => (
+              <button
+                key={guides}
+                type="button"
+                className={chartPrefs.guides === guides ? "btn btn-primary" : "btn btn-secondary"}
+                style={{ minHeight: 44, padding: "0 14px", fontSize: 14 }}
+                aria-pressed={chartPrefs.guides === guides}
+                onClick={() => setChartPrefs({ guides })}
+              >
+                {t(
+                  guides === "none"
+                    ? "sh.settings.guidesNone"
+                    : guides === "centre"
+                      ? "sh.settings.guidesCentre"
+                      : "sh.settings.guidesDiagonal",
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="text-muted" style={{ fontSize: 13 }}>{t("sh.settings.majorLines")}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {["", "#c0392b", "#1f5fbf", "#1c2024"].map((colour) => (
+              <button
+                key={colour || "default"}
+                type="button"
+                className={chartPrefs.majorLineColour === colour ? "btn btn-primary" : "btn btn-secondary"}
+                style={{ minHeight: 44, minWidth: 44, padding: "0 12px", fontSize: 14 }}
+                aria-pressed={chartPrefs.majorLineColour === colour}
+                aria-label={colour === "" ? t("sh.settings.majorLinesDefault") : colour}
+                onClick={() => setChartPrefs({ majorLineColour: colour })}
+              >
+                {colour === "" ? (
+                  t("sh.settings.majorLinesDefault")
+                ) : (
+                  <span style={{ display: "block", width: 20, height: 4, background: colour }} />
+                )}
+              </button>
+            ))}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              minHeight: 48,
+              fontSize: 14,
+            }}
+          >
+            <span>{t("sh.settings.minimap")}</span>
+            <Switch
+              checked={chartPrefs.minimap}
+              onChange={(value: boolean) => setChartPrefs({ minimap: value })}
+              label={t("sh.settings.minimap")}
+            />
+          </div>
           {chartPrefs.markStyle === "fill" && (
             <div
               style={{

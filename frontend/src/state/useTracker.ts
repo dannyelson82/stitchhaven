@@ -167,6 +167,9 @@ export interface Tracker {
   /** StitchHaven (phase 0.4): long-press fills the 10×10 block around a
    * square (marks it, or unmarks it when it is already all done). */
   fillBlock: (cell: CellPosition) => number;
+  /** StitchHaven (phase 0.4): when set, only squares inside can be marked. */
+  workArea: { x0: number; y0: number; x1: number; y1: number } | null;
+  setWorkArea: (area: { x0: number; y0: number; x1: number; y1: number } | null) => void;
   /**
    * StitchHaven (phase 0.2): one-finger drag marking. `beginStroke` saves one
    * undo step for the whole drag and returns the value the drag will write
@@ -254,6 +257,15 @@ export function useTracker(
   const [hideDone, setHideDone] = useState(false);
   // StitchHaven (phase 0.2): read-only lock.
   const [locked, setLocked] = useState(false);
+  const [workArea, setWorkArea] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(
+    null,
+  );
+  const inWorkArea = (x: number, y: number): boolean =>
+    workArea === null ||
+    (x >= Math.min(workArea.x0, workArea.x1) &&
+      x <= Math.max(workArea.x0, workArea.x1) &&
+      y >= Math.min(workArea.y0, workArea.y1) &&
+      y <= Math.max(workArea.y0, workArea.y1));
   const [cursor, setCursor] = useState<CellPosition | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
 
@@ -653,17 +665,22 @@ export function useTracker(
     selection,
     setSelection,
     toggleCell: (position: CellPosition) => {
-      if (!locked) toggleCell(position);
+      if (!locked && inWorkArea(position.x, position.y)) toggleCell(position);
     },
     toggleAtPoint: (point: GridPoint) => {
-      if (!locked) toggleAtPoint(point);
+      if (!locked && inWorkArea(Math.floor(point.gx), Math.floor(point.gy))) toggleAtPoint(point);
     },
-    fillBlock: (at: CellPosition) => (locked ? 0 : fillBlock(at)),
+    fillBlock: (at: CellPosition) =>
+      locked || !inWorkArea(at.x, at.y) ? 0 : fillBlock(at),
     fillSelection: (value: 0 | 1) => {
       if (!locked) fillSelection(value);
     },
     beginStroke,
-    paintCell,
+    paintCell: (position: CellPosition, value: 0 | 1) => {
+      if (inWorkArea(position.x, position.y)) paintCell(position, value);
+    },
+    workArea,
+    setWorkArea,
     locked,
     setLocked,
     undo,
