@@ -5,6 +5,7 @@
   tracker polls this every few seconds so phone and tablet stay in step.
 - ``/api/patterns/{id}/unpick``: stitches flagged "to unpick", with a note.
 - ``GET /api/patterns/{id}/stats``: stats by stitching day (`app/stats.py`).
+- ``/api/patterns/{id}/timer``: start/stop a stitching timer (``stitch_sessions``).
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from app.auth.deps import UserDep
 from app.db import get_session
 from app.http import api_error
 from app.models import Pattern, ProgressEvent
-from app.models_stitch import ParkingMark, UnpickFlag, UserSetting
+from app.models_stitch import ParkingMark, StitchSession, UnpickFlag, UserSetting
 from app.stats import Event, compute_day_stats, parse_day_ends_at, parse_time_zone
 
 router = APIRouter(tags=["comfort"])
@@ -349,3 +350,98 @@ def pattern_stats(
         day_ends_at=settings.day_ends_at,
         time_zone=settings.time_zone,
     )
+
+
+# --- stitching timer (sessions) -----------------------------------------------
+
+
+class TimerSessionOut(BaseModel):
+    id: str
+    started_at: datetime
+    ended_at: datetime | None
+    stitch_count: int
+    minutes: int
+
+
+def _session_out(row: StitchSession) -> TimerSessionOut:
+    end = _utc(row.ended_at) if row.ended_at is not None else None
+    start = _utc(row.started_at)
+    minutes = round(((end or datetime.now(UTC)) - start).total_seconds() / 60)
+    return TimerSessionOut(
+        id=row.id, started_at=start, ended_at=end, stitch_count=row.stitch_count, minutes=minutes
+    )
+
+
+def _done(pattern: Pattern) -> int:
+    return pattern.progress.stitched_count if pattern.progress else 0
+
+
+@router.get(
+    "/patterns/{pattern_id}/timer",
+    response_model=list[TimerSessionOut],
+    summary="Timed stitching sessions, newest first (the running one, if any, first)",
+)
+def list_timer(
+    pattern_id: str, session: Annotated[Session, Depends(get_session)]
+) -> list[TimerSessionOut]:
+    _pattern(session, pattern_id)
+    rows = session.execute(
+        select(StitchSession)
+        .where(StitchSession.pattern_id == pattern_id)
+        .order_by(StitchSession.started_at.desc())
+        .limit(50)
+    ).scalars()
+    return [_session_out(row) for row in rows]
+
+
+@router.post(
+    "/patterns/{pattern_id}/timer/start",
+    response_model=TimerSessionOut,
+    summary="Start the stitching timer (does nothing if it's already running)",
+)
+def start_timer(
+    pattern_id: str, session: Annotated[Session, Depends(get_session)]
+) -> TimerSessionOut:
+    pattern = _pattern(session, pattern_id)
+    running = session.execute(
+        select(StitchSession).where(
+            StitchSession.pattern_id == pattern_id, StitchSession.ended_at.is_(None)
+        )
+    ).scalar_one_or_none()
+    if running is not None:
+        return _session_out(running)
+    row = StitchSession(
+        id=uuid.uuid4().hex,
+        pattern_id=pattern_id,
+        started_at=datetime.now(UTC),
+        ended_at=None,
+        # While running, stitch_count holds the done count at the start.
+        stitch_count=_done(pattern),
+    )
+    session.add(row)
+    session.commit()
+    out = _session_out(row)
+    out.stitch_count = 0
+    return out
+
+
+@router.post(
+    "/patterns/{pattern_id}/timer/stop",
+    response_model=TimerSessionOut,
+    summary="Stop the stitching timer and save the session",
+)
+def stop_timer(
+    pattern_id: str, session: Annotated[Session, Depends(get_session)]
+) -> TimerSessionOut:
+    pattern = _pattern(session, pattern_id)
+    running = session.execute(
+        select(StitchSession).where(
+            StitchSession.pattern_id == pattern_id, StitchSession.ended_at.is_(None)
+        )
+    ).scalar_one_or_none()
+    if running is None:
+        raise api_error(404, "timer_not_running")
+    running.ended_at = datetime.now(UTC)
+    running.stitch_count = max(0, _done(pattern) - running.stitch_count)
+    session.commit()
+    return _session_out(running)

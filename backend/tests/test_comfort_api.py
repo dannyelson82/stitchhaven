@@ -86,3 +86,22 @@ def test_stats_use_the_day_end_and_time_zone(seeded: TestClient) -> None:
     assert stats["remaining"] == stats["total_stitches"] - stats["done_stitches"]
     assert stats["per_day_for_target"] is not None
     assert stats["finish_estimate"] is not None
+
+
+def test_timer_counts_stitches_made_while_running(seeded: TestClient) -> None:
+    started = seeded.post(f"{P}/timer/start").json()
+    assert started["ended_at"] is None and started["stitch_count"] == 0
+    assert seeded.post(f"{P}/timer/start").json()["id"] == started["id"]  # already running
+    version = seeded.get(f"{P}/progress").json()["version"]
+    seeded.post(
+        f"{P}/progress",
+        json={
+            "base_version": version,
+            "ops": [{"layer": "full", "index": 90 * 255 + 130 + i, "stitched": True} for i in range(3)],
+        },
+    )
+    stopped = seeded.post(f"{P}/timer/stop").json()
+    assert stopped["id"] == started["id"] and stopped["stitch_count"] == 3
+    assert stopped["ended_at"] is not None
+    assert seeded.post(f"{P}/timer/stop").status_code == 404
+    assert [s["id"] for s in seeded.get(f"{P}/timer").json()] == [started["id"]]

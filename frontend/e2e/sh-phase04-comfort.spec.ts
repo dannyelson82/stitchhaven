@@ -218,3 +218,31 @@ test("a work area limits marking to its box; guides and overview show", async ({
   await expect.poll(remaining).not.toBe(before);
   await page.mouse.click(cx - 150, cy - 60); // put it back
 });
+
+test("the stitching timer starts, shows on the phone header and saves a session", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openChart(page);
+  await page
+    .getByRole("button", { name: "Lancer le chrono de broderie" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Arrêter le chrono de broderie" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Chrono en cours : 0:00\./ })).toBeVisible();
+  await page.screenshot({ path: "test-results/sh-timer-phone.png" });
+  await page
+    .getByRole("button", { name: "Arrêter le chrono de broderie" })
+    .click();
+  await expect(
+    page.getByText(/^Séance enregistrée : \d+ points en \d+ min\.$/),
+  ).toBeVisible();
+  const sessions = (await (
+    await request.get(`/api/patterns/${DEMO_PATTERN_ID}/timer`)
+  ).json()) as {
+    ended_at: string | null;
+  }[];
+  expect(sessions[0]?.ended_at).not.toBeNull();
+});

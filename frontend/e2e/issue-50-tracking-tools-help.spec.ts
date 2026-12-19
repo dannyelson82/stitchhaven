@@ -46,8 +46,8 @@ test("the tool help names and explains every toolbar button", async ({ page, req
 
   // Each toolbar button has an entry with a non-empty explanation.
   const entries = help.getByRole("listitem");
-  // Plus the two header buttons (Undo and the lock).
-  const header = ["Annuler", "Verrouiller la grille (pas de cochage)"];
+  // Plus the header buttons (Undo, the lock and, phase 0.4, the timer).
+  const header = ["Annuler", "Verrouiller la grille (pas de cochage)", "Lancer le chrono de broderie"];
   await expect(entries).toHaveCount(tools.length + layers.length + header.length);
   for (const name of [...header, ...tools, ...layers]) {
     const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);

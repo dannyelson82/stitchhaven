@@ -31,6 +31,7 @@ import { useChartPrefs } from "../lib/chartPrefs";
 import {
   HighlightIcon,
   LockIcon,
+  TimerIcon,
   MarkIcon,
   MoreIcon,
   ParkIcon,
@@ -50,7 +51,13 @@ import type { CellPosition, Tracker } from "../state/useTracker";
 import { useComfortMarks } from "../state/useComfortMarks";
 import { ShMinimap } from "../components/ShMinimap";
 import { fetchProgress } from "../lib/api";
-import { JUMP_TO_LAST_KEY, type Corner } from "../lib/shComfort";
+import {
+  JUMP_TO_LAST_KEY,
+  fetchTimer,
+  startTimer,
+  stopTimer,
+  type Corner,
+} from "../lib/shComfort";
 
 /**
  * Distance, in pixels, beyond which a touch is considered a pan rather than a
@@ -123,6 +130,7 @@ const TOOL_HELP: ReadonlyArray<{
     items: [
       { Icon: UndoArrowIcon, label: "track.undo", description: "track.help.undo" },
       { Icon: LockIcon, label: "sh.track.lock", description: "sh.track.help.lock" },
+      { Icon: TimerIcon, label: "sh.track.timer", description: "sh.track.help.timer" },
     ],
   },
   {
@@ -299,6 +307,46 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
       void sentinel?.release().catch(() => undefined);
     };
   }, []);
+
+  // StitchHaven (phase 0.4): stitching timer, shared by every device.
+  const [timerStart, setTimerStart] = useState<number | null>(null);
+  const [, setTimerTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fetchTimer(pattern.id)
+      .then((rows) => {
+        const running = rows.find((row) => row.ended_at === null);
+        if (live) setTimerStart(running ? Date.parse(running.started_at) : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [pattern.id]);
+  useEffect(() => {
+    if (timerStart === null) return;
+    const id = window.setInterval(() => setTimerTick((v) => v + 1), 15000);
+    return () => window.clearInterval(id);
+  }, [timerStart]);
+  const toggleTimer = (): void => {
+    if (timerStart === null) {
+      setTimerStart(Date.now());
+      void startTimer(pattern.id)
+        .then((row) => setTimerStart(Date.parse(row.started_at)))
+        .catch(() => {
+          setTimerStart(null);
+          showNotice(t("sh.track.offlineAction"));
+        });
+    } else {
+      setTimerStart(null);
+      void stopTimer(pattern.id)
+        .then((row) =>
+          showNotice(t("sh.track.timerSaved", { count: row.stitch_count, minutes: row.minutes })),
+        )
+        .catch(() => showNotice(t("sh.track.offlineAction")));
+    }
+  };
+  const timerMinutes = timerStart === null ? 0 : Math.max(0, Math.floor((Date.now() - timerStart) / 60000));
 
   // StitchHaven (phase 0.4): the last stitch marked on any device.
   const [lastStitch, setLastStitch] = useState<{ row: number; col: number } | null>(null);
@@ -805,6 +853,15 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
           >
             {tracker.locked ? <LockIcon /> : <UnlockIcon />}
           </button>
+          <button
+            type="button"
+            className="sh-icon-btn"
+            aria-pressed={timerStart !== null}
+            onClick={toggleTimer}
+            aria-label={t(timerStart !== null ? "sh.track.timerStop" : "sh.track.timer")}
+          >
+            <TimerIcon />
+          </button>
         </header>
 
         <div className="track-canvas-wrap" ref={wrapRef}>
@@ -1007,8 +1064,24 @@ export function TrackScreen({ tracker, wide, onBack }: TrackScreenProps) {
           </>
           )}
 
-          {(comfort.parking.length > 0 || lastStitch !== null || tracker.workArea !== null) && (
+          {(comfort.parking.length > 0 ||
+            lastStitch !== null ||
+            tracker.workArea !== null ||
+            timerStart !== null) && (
             <div className="sh-parked" role="group" aria-label={t("sh.track.parkedList")}>
+              {timerStart !== null && (
+                <button
+                  type="button"
+                  className="sh-parked-chip num"
+                  onClick={toggleTimer}
+                  aria-label={t("sh.track.timerRunning", {
+                    time: `${Math.floor(timerMinutes / 60)}:${String(timerMinutes % 60).padStart(2, "0")}`,
+                  })}
+                >
+                  <TimerIcon size={14} />
+                  {Math.floor(timerMinutes / 60)}:{String(timerMinutes % 60).padStart(2, "0")}
+                </button>
+              )}
               {tracker.workArea !== null && (
                 <button
                   type="button"

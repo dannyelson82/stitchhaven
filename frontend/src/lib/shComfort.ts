@@ -104,3 +104,17 @@ export function browserTimeZone(): string {
     return "UTC";
   }
 }
+
+export interface TimerSession {
+  id: string;
+  started_at: string;
+  ended_at: string | null;
+  stitch_count: number;
+  minutes: number;
+}
+
+export const fetchTimer = (id: string): Promise<TimerSession[]> => json(`/patterns/${id}/timer`);
+export const startTimer = (id: string): Promise<TimerSession> =>
+  json(`/patterns/${id}/timer/start`, { method: "POST" });
+export const stopTimer = (id: string): Promise<TimerSession> =>
+  json(`/patterns/${id}/timer/stop`, { method: "POST" });
