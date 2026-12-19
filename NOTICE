@@ -1,0 +1,36 @@
+StitchHaven
+Copyright (C) 2026 dannyelson82 and StitchHaven contributors
+
+StitchHaven as a whole, and all new code in it, is licensed under the GNU General
+Public License, version 3 or (at your option) any later version. See LICENSE.
+
+StitchHaven is a fork of CrossStitchHelper
+(https://github.com/matthieuEv/CrossStitchHelper), which is licensed under the MIT
+License:
+
+    Copyright (c) 2026 matthieuEv
+
+The full MIT notice is kept in LICENSE-CrossStitchHelper-MIT and applies to the code
+inherited from CrossStitchHelper. Changes to inherited files are marked
+"StitchHaven:" in comments where they matter for upstream merges
+(see docs/upstream-sync.md).
+
+Third-party components
+----------------------
+
+- PyMuPDF (https://github.com/pymupdf/PyMuPDF) is licensed under the GNU Affero
+  General Public License v3. StitchHaven uses it for PDF reading and rendering. As a
+  result the distributed Docker image carries AGPL terms: anyone who uses StitchHaven
+  over a network must be able to get its complete source. The source is public at
+  https://github.com/dannyelson82/stitchhaven, which satisfies this. See
+  docs/adr/0001-license-gpl-3.md.
+- Thread colour data: DMC colour values derive from
+  https://github.com/sharlagelfand/dmc (MIT) and, for catalogue and brand conversion
+  data, from Kate-nc/cross-stitch ("stitchx", ISC), where noted in the data files.
+- Fonts: "StitchHaven Symbols" is drawn for this project and licensed under the SIL
+  Open Font License 1.1 (see fonts/ when present). Glyph shapes may start from
+  DejaVu (Bitstream Vera licence) and Noto Sans Symbols 2 (OFL).
+
+"Pattern Keeper", "WinStitch", "MacStitch", "Markup R-XP", "Cross Stitch Saga",
+"StitchHub", "Evenweave" and "DMC" are trademarks of their owners. StitchHaven is not
+affiliated with them; it reads and writes open or user-exported file formats only.
