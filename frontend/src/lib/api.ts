@@ -478,6 +478,44 @@ export function importChartFile(file: File): Promise<ApiChartImport> {
   return request<ApiChartImport>("/charts/import", { method: "POST", body });
 }
 
+/** StitchHaven (phase 0.3): one file a chart was built from. */
+export interface ApiChartSource {
+  filename: string;
+  part_number: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  added_at: string;
+}
+
+export interface ApiAddPartResult {
+  part_number: number;
+  width: number;
+  height: number;
+  added_cells: number;
+  conflicts: number;
+  new_threads: number;
+}
+
+export function fetchChartSources(id: string): Promise<ApiChartSource[]> {
+  return request<ApiChartSource[]>(`/patterns/${id}/sources`);
+}
+
+/** Merges chart `partId` into chart `id` at column `x`, row `y` (0-based). */
+export function addChartPart(
+  id: string,
+  partId: string,
+  x: number,
+  y: number,
+): Promise<ApiAddPartResult> {
+  return request<ApiAddPartResult>(`/patterns/${id}/parts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ part_id: partId, x, y }),
+  });
+}
+
 /** StitchHaven (phase 0.3): chart, progress and history, to move or keep. */
 export function patternStitchHavenExportUrl(id: string): string {
   return `/api/patterns/${id}/export/stitchhaven`;

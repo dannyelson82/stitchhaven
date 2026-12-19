@@ -1,3 +1,4 @@
+import { ShChartParts } from "../components/ShChartParts";
 import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
 import {
@@ -27,9 +28,18 @@ interface StatsScreenProps {
   totals: PatternTotals;
   activity: readonly ActivityDay[];
   sessions: readonly ActivitySession[];
+  /** StitchHaven: reload the library after a part is added. */
+  onChartChanged?: () => void;
 }
 
-export function StatsScreen({ pattern, counts, totals, activity, sessions }: StatsScreenProps) {
+export function StatsScreen({
+  pattern,
+  counts,
+  totals,
+  activity,
+  sessions,
+  onChartChanged,
+}: StatsScreenProps) {
   const t = useT();
   const formatNumber = useNumberFormat();
   const weekdayLabel = useWeekdayLabel();
@@ -230,6 +240,10 @@ export function StatsScreen({ pattern, counts, totals, activity, sessions }: Sta
             </span>
           </div>
         ))}
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <ShChartParts pattern={pattern} onChanged={() => onChartChanged?.()} />
       </div>
     </div>
   );
