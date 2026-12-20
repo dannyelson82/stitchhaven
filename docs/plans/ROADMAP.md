@@ -193,3 +193,37 @@ preview" suggestions (suggestions only, never changes the chart).
 
 November's 0.7: watch folder auto-import, MCP endpoint, multi-user progress if wanted,
 upstream-sync pass.
+
+## 0.12 Pattern sources (EXPERIMENTAL, added 2026-12-20, owner's request)
+
+Optional add-on, built last: needs 0.9 (Engine D), 0.10 (local AI) and 0.11 (watch
+folder). Behind an "Experimental" setting, off by default. A new Browse tab with three
+sections; every chart lands in the normal library, ready to track or export.
+
+1. **Vintage: Antique Pattern Library** (antiquepatternlibrary.org). Public domain scans
+   of old pattern books (borders, alphabets, monograms, florals, many c. 1900). The server
+   keeps a small local index (title, era, theme, thumbnail) and downloads a PDF only when
+   picked. Scans go through Engine D and local AI. APL's terms are free distribution,
+   not for sale: keep their credit and notice on each imported chart.
+2. **Archive: Internet Archive search.** The public search API finds cross stitch,
+   sampler and alphabet books. Filter by old publication date and label results
+   "likely public domain" (a date is not a guarantee). The user picks pages to import
+   through the same scan pipeline.
+3. **Free sites: links plus easy import.** DMC, LoveCrafts, Fat Quarter Shop,
+   Gathered.how, Sprite Stitch and designer freebies are personal-use only, often behind
+   a login. Do not scrape or copy their catalogues. Show a curated links page that opens
+   each site's free section, and import what the user downloads via an iPhone Share Sheet
+   action and the 0.11 watch folder.
+
+Keep the APL index and the links list as data files that are easy to update, not
+hard-coded (sites change).
+
+**First step:** before building the browsing side, test how well 0.9/0.10 read 5 APL PDFs
+(faded, printed symbols) and write down the success rate. If they read badly, ship only
+section 3.
+
+**Done when**
+- Browse tab shows the three sections behind the Experimental setting.
+- 5 APL scanned charts import into stitchable charts, with the success rate recorded.
+- Share Sheet and the watch folder both drop downloaded PDFs straight into the library.
+- Nothing from personal-use sites is scraped, cached or redistributed.
