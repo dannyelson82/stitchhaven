@@ -37,6 +37,21 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Phase 0.9 (part 1): engine D, photos and scans (branch `phase-0.9`, from `main`)
+ADR 0015. Built:
+- `app/engine_d/`: page finding and straightening, grid lines with per-line lean,
+  lighting correction, square cutting, grouping by symbol and/or colour, unsure squares.
+- Pictures always, and scanned PDFs, go to engine D after upload; the import wizard is
+  pre-filled (type D): grid size, one palette row per symbol with its picture, empty DMC
+  codes, unsure squares. Warning when squares are too small in the picture.
+- `tests/synth_chart.py` draws test charts and "photographs" them (known answers).
+  Tests: symbol, colour and colour-only charts, flat and photographed, 10-30 symbols
+  with lookalikes, same-colour threads, no grid, scanned-PDF check, API, small photo.
+  e2e `sh-phase09-photo-import.spec.ts` with a made-up photo.
+- Guide: docs/guide/photo-charts.md.
+- Still to do in 0.9: legend reading (Tesseract), symbol gallery (merge/split groups),
+  multi-page charts, checks on real photos (needs the owner's charts, OWNER-TODO 7).
+
 ## Phase 0.8 (part 1): progress importers (branch `phase-0.8`, from `main`)
 ADR 0014. Built (the owner has no sample files yet, so app file adapters wait):
 - Statistics → **Import progress**: screenshot of another app, or photo of a highlighted
@@ -235,5 +250,5 @@ Done when:
 - [ ] Owner adds a second person on iPhone or iPad and shares a chart (OWNER-TODO 11).
 
 ## Next step
-- Phase 0.9 (photo/scan chart import, no AI). Phase 0.8 file adapters when sample files
+- Phase 0.9 part 2: legend OCR (Tesseract), symbol gallery, multi-page. Phase 0.8 file adapters when sample files
   arrive (OWNER-TODO 7).

@@ -1,0 +1,34 @@
+# Importing a chart from a photo or a scan
+
+StitchHaven can read a chart from a photo of a printed page, a scan, or a PDF that is
+only a scan. It finds the grid, sorts the squares by symbol (or by colour on colour
+charts), and fills in the usual import screens for you to check. It doesn't use AI
+and nothing leaves your server.
+
+## Take a good picture
+
+- One chart page at a time, filling most of the photo.
+- From straight above, in even light, without shadows across the grid.
+- Sharp enough to read every symbol. If StitchHaven says the squares are small, take a
+  closer photo.
+- The whole grid of that page must be in the picture, with a little paper around it.
+
+## Steps
+
+1. Tap **Import** and choose the photo or scan (JPEG, PNG or PDF).
+2. Wait a few seconds. The box at the top says **Automatic detection: type D** and what
+   was found, for example "Found a grid of 60 × 80 squares and 14 different symbols".
+3. Check the grid size against the chart. Tap **Continue**.
+4. In **Palette**, every symbol found is listed with a picture of it from your photo,
+   named Symbol 1, Symbol 2, …. Look each one up in the chart's key and type its DMC
+   code in **Code**. The name fills in by itself.
+5. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
+   are wrong, using the original picture next to the grid.
+6. Tap **Continue**, check the summary, and save.
+
+Good to know:
+- On colour charts, colours in a photo are only approximate. Always type the DMC code
+  from the key.
+- A very pale thread printed with no symbol looks the same as empty fabric. Paint those
+  squares in by hand.
+- Charts that run over several pages: import one page at a time for now.

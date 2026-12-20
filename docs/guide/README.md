@@ -12,6 +12,8 @@ app's help.
   three versions, start stitching.
 - [Editing a chart and downloading it](editing-and-downloads.md): the editor's tools,
   symbols, saving without losing progress, PDFs for Pattern Keeper and printing.
+- [Charts from photos and scans](photo-charts.md): import a chart from a photo of a
+  printed page or a scan.
 - [Importing progress](importing-progress.md): copy finished stitches from a screenshot
   of another app or a photo of a highlighted paper chart.
 - [Threads](threads.md): shopping list, stash, checking colours against your threads,
