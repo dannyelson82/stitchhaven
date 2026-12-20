@@ -131,6 +131,19 @@ Addendum §4. Wizard steps 1–3: Image → Size & fabric → Pick a version.
 - Processing a 160 × 128 chart takes under 10 seconds on the owner's server CPU (6-core desktop CPU).
 - Quality report numbers are covered by unit tests.
 
+## 0.6b User accounts (added 2026-12-19, owner's request)
+
+ADR 0011. Moved forward from 0.11 ("multi-user progress if wanted").
+- Private libraries: each person sees only their own charts, designs and imports.
+- The admin adds, disables, resets and removes accounts; one-time invite links.
+- "Share with…" gives another person their own copy with their own progress.
+
+**Done when**
+- Automatic tests show one person can't see, change, export or delete another
+  person's chart, by any route.
+- An invite link creates one account and then stops working.
+- The owner adds a second person on iPhone or iPad and shares a chart with them.
+
 ## 0.7 Create mode: editor and outputs
 
 - Grid editor: pencil, fill, replace colour, select/move, undo/redo, backstitch (incl.

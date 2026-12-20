@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase:** 0.7 next; 0.1–0.6 built and merged into `main` (PRs #1–#6, 19 Dec 2026)
+- **Current phase:** 0.6b User accounts (branch `phase-users`), then 0.7; 0.1–0.6 built and merged into `main` (PRs #1–#6, 19 Dec 2026)
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -171,6 +171,27 @@ Not done (see ADR 0010): colour families, ΔE 8 neighbour rule, skin/fur rules, 
 detection, fractionals, auto backstitch, blends, mottled preview, "Touch up" (phase 0.7).
 
 Full backend suite on phase-0.6: 364 passed (2026-12-19).
+
+## Phase 0.6b: User accounts (branch `phase-users`, from `main`; owner's request)
+Danny installed StitchHaven on Tower (19 Dec) and found there was no way to add
+people. He chose private libraries with sharing, and both admin-added accounts and
+invite links. ADR 0011.
+
+Built:
+- `app/ownership.py`: one owner filter on every chart, design and import-job query;
+  new rows owned by whoever is signed in; old rows claimed by the first admin.
+- `app/api/people.py`: admin accounts (add, disable, new password, admin on/off,
+  remove keeping or deleting charts), invite links, "Share with…" (own copy).
+- Disabled accounts can't sign in; full backup/restore admin-only.
+- Web: Settings → People (admins), invite "Create your account" page, "Share with…" in
+  the chart menu, "Shared by …" on shared charts. Guide: docs/guide/people.md.
+- Unraid template now points at `:edge`.
+
+Done when:
+- [x] One person can't see, change, export or delete another person's chart by any
+  route (`tests/test_people_api.py`, e2e `sh-people.spec.ts`).
+- [x] An invite link creates one account and then stops working.
+- [ ] Owner adds a second person on iPhone or iPad and shares a chart (OWNER-TODO 11).
 
 ## Next step
 - Phase 0.7 (Create mode: editor and outputs) on branch `phase-0.7` from `main`.

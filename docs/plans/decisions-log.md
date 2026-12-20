@@ -42,3 +42,9 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | Eye highlights protected by a "small bright spot in a dark area" rule; no face detection yet (ADR 0010) | Done-when needs highlights kept; AI detection is phase 0.10 | Replace `highlight_mask` |
 | 2026-12-19 | Colour families, ΔE 8 neighbour rule, skin/fur rules, auto backstitch not built (ADR 0010) | Kept phase 0.6 moving; hand tools come in 0.7 | Build in `app/create/pipeline.py` |
 | 2026-12-19 | Detailed preset merges colours under ΔE 3 instead of 5 (ADR 0010) | At 5 it looked the same as Classic on skies | Change `presets.py` |
+| 2026-12-19 | User accounts come next, before phase 0.7 (owner's request); private libraries, sharing, admin-added accounts and invite links ([ADR 0011](../adr/0011-user-accounts-and-sharing.md)) | Owner wants other people on the server | Revert the users PR |
+| 2026-12-19 | Privacy enforced with one ORM owner filter (`app/ownership.py`) instead of editing every route (ADR 0011) | Inherited routes stay private without rewrites; keeps upstream merges small | Add explicit owner checks per route |
+| 2026-12-19 | Sharing a chart gives the other person their own copy (ADR 0011) | Each keeps their own progress with no change to the progress tables | Add a share table and per-person progress |
+| 2026-12-19 | Full backup and restore are admin-only (ADR 0011) | They hold everyone's charts | Add a per-person export |
+| 2026-12-19 | Thread calibration, recipes and fabrics stay shared by everyone (ADR 0011) | They describe threads and charts, not a person | Add `owner_id` to calibration |
+| 2026-12-19 | Unraid template points at `:edge` until the first release (`:latest` doesn't exist yet) | First install failed with "manifest unknown" | Change back to `:latest` at v0.1.0 |

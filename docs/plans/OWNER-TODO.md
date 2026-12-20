@@ -136,3 +136,19 @@ after item 3, with the newest version installed.
    list looks sensible for one of your charts.
 
 Tell Claude what happened (screenshots of anything odd help).
+
+## 11. Try user accounts on iPhone or iPad (pending)
+
+After the new version is installed (Docker tab → StitchHaven → **Force update**).
+About 10 minutes.
+
+1. Settings → **People** → **Add a person**: add a test person, or make an
+   **Invite link** and open it on another device.
+2. On that device, sign in as the new person: the library is empty.
+3. On your device, tap **⋯** on a chart → **Share with…** → their name.
+4. On their device, the chart appears with "Shared by" and your name. Mark a few
+   stitches: your copy doesn't change.
+5. Settings → People → tap their name → **Remove…** → **Remove and delete their
+   charts** to tidy up.
+
+Tell Claude what happened.

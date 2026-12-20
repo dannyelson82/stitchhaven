@@ -39,3 +39,7 @@ first, longer each time). Wait for the time shown, then try again.
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
 3. Open it from the new icon. For offline use you need HTTPS: see
    [Use it away from home and offline](remote-access.md).
+
+## More people
+
+To give someone else their own account, see [People](people.md).

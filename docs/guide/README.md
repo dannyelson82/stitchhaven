@@ -4,6 +4,7 @@ Plain-language help for people using StitchHaven. These pages will also appear i
 app's help.
 
 - [Getting started](getting-started.md): first start, the admin account, signing in.
+- [People](people.md): add people, invite links, share a chart, manage accounts.
 - [Stitching a chart](stitching.md): marking, moving, highlight, lock, themes.
 - [Chart files and parts](chart-files.md): OXS, PCStitch, Pattern Maker, `.stitchhaven`
   files, and charts that come in several files.
