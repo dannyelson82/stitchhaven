@@ -1023,3 +1023,4 @@ button.sh-editor-swatch { flex: none; padding: 0; cursor: pointer; }
 .sh-editor-layers legend { padding: 0 4px; font-size: 12px; }
 .sh-editor-layers div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
 .sh-editor-layers label { display: inline-flex; align-items: center; gap: 4px; }
+.switch:disabled { opacity: 0.45; cursor: wait; }
