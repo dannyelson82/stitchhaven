@@ -5,6 +5,7 @@ import { HowItWorksScreen, Walkthrough } from "./components/ShHelp";
 import { ShHomeTop } from "./components/ShHome";
 import { ShThreadsScreen } from "./components/ShThreadsScreen";
 import { ShChartEditor } from "./components/ShChartEditor";
+import { ShProgressImport } from "./components/ShProgressImport";
 import { ShCreateScreen } from "./components/ShCreateScreen";
 import { createDemoPattern, createDemoProgress } from "./demo/lavender";
 import { createDemoVariants } from "./demo/variants";
@@ -219,6 +220,9 @@ export function App() {
                 sessions={patternActivity.sessions}
                 onChartChanged={() => void library.refresh()}
                 {...(onServer && { onEdit: () => editPattern(activeEntry.pattern.id) })}
+                {...(onServer && {
+                  onImportProgress: () => navigate("progressImport", activeEntry.pattern.id),
+                })}
               />
             )
           }
@@ -240,6 +244,18 @@ export function App() {
               setChartRevision((value) => value + 1);
               navigate("track", effectiveId);
             });
+          }}
+        />
+      )}
+
+      {/* StitchHaven (phase 0.8): progress from other apps. */}
+      {screen === "progressImport" && effectiveId !== "" && (
+        <ShProgressImport
+          key={effectiveId}
+          patternId={effectiveId}
+          onClose={(changed) => {
+            if (changed) setChartRevision((value) => value + 1);
+            navigate("stats", effectiveId);
           }}
         />
       )}

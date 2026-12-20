@@ -35,8 +35,9 @@ class Crop:
     h: float = 1.0
 
 
-def load_rgb(data: bytes) -> Image.Image:
-    """Decoded, upright, colour-managed sRGB picture (long side at most 2048)."""
+def load_rgb(data: bytes, long_side: int = 0) -> Image.Image:
+    """Decoded, upright, colour-managed sRGB picture (long side at most 2048, or
+    ``long_side`` if given)."""
     Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
     try:
         image: Image.Image = Image.open(io.BytesIO(data))
@@ -62,8 +63,9 @@ def load_rgb(data: bytes) -> Image.Image:
                 image = converted
         except (ImageCms.PyCMSError, OSError):
             pass  # broken profile: treat as sRGB
-    if max(image.size) > WORK_LONG_SIDE:
-        image.thumbnail((WORK_LONG_SIDE, WORK_LONG_SIDE), Image.Resampling.LANCZOS)
+    limit = long_side or WORK_LONG_SIDE
+    if max(image.size) > limit:
+        image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
     return image
 
 

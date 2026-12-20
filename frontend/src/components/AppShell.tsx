@@ -27,6 +27,7 @@ function sectionOf(screen: Screen): NavItem | null {
     case "track":
     case "edit":
     case "howto":
+    case "progressImport":
       return "library";
     case "create":
     case "threads":

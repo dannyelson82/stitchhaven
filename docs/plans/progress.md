@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase:** 0.6b User accounts (branch `phase-users`), then 0.7; 0.1–0.6 built and merged into `main` (PRs #1–#6, 19 Dec 2026)
+- **Current phase (20 Dec):** 0.8 part 1 (branch `phase-0.8`); 0.1–0.7 and 0.6b merged into `main` (PRs #1–#10). The notes below this list are from the 19 Dec start.
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -36,6 +36,23 @@ Checks:
 - New backend tests (auth, migrations up/down, 3/4 + 1/4 slots, backup round trip) pass;
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
+
+## Phase 0.8 (part 1): progress importers (branch `phase-0.8`, from `main`)
+ADR 0014. Built (the owner has no sample files yet, so app file adapters wait):
+- Statistics → **Import progress**: screenshot of another app, or photo of a highlighted
+  paper chart. Four draggable corners (with magnifier and nudge arrows), which rows and
+  columns are in the picture, then a check screen: preview, move-by-a-square buttons
+  (with a suggested shift for screenshots), per-colour counts against the other app's,
+  leave out unsure squares, then **Add** as one change and **Undo import**.
+- Server: `app/progress_import/` (corner mapping, finished-square detection, sources
+  list), `POST /patterns/{id}/progress-import/picture`, `source` on progress sync
+  (`import:<app>`, not counted as today, doesn't move the last-stitch marker). The
+  activity history now leaves out imports and chart edits.
+- Five app file adapters listed as "coming later" until samples are in
+  `progress-samples/` (OWNER-TODO 7).
+- Tests: synthetic screenshots (light, dark, one-grey fill, off-by-one row) and a
+  tilted, unevenly lit highlighter photo; API; e2e `sh-phase08-progress-import.spec.ts`.
+- Guide: docs/guide/importing-progress.md.
 
 ## Phase 0.7: Create mode editor and outputs (branch `phase-0.7`, from `main`)
 ADR 0012. Built:
@@ -218,4 +235,5 @@ Done when:
 - [ ] Owner adds a second person on iPhone or iPad and shares a chart (OWNER-TODO 11).
 
 ## Next step
-- Phase 0.8 (progress importers) once phase 0.7 is merged.
+- Phase 0.9 (photo/scan chart import, no AI). Phase 0.8 file adapters when sample files
+  arrive (OWNER-TODO 7).

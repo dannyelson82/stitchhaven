@@ -325,8 +325,9 @@ def sync_progress(
         progress.version = new_version
         progress.stitched_count = count_set_bits(progress.bitmap)
 
-        # StitchHaven: last-stitch marker = the last cell marked in this batch.
-        last = _last_marked_cell(pattern, payload.ops)
+        # StitchHaven: last-stitch marker = the last cell marked in this batch
+        # (not for imported progress).
+        last = None if payload.source else _last_marked_cell(pattern, payload.ops)
         if last is not None:
             progress.last_row, progress.last_col = last
             progress.last_at = datetime.now(UTC)
@@ -337,6 +338,9 @@ def sync_progress(
                 ops_json=json.dumps([op.model_dump() for op in payload.ops]),
                 version_after=new_version,
                 device=payload.device,
+                # StitchHaven (addendum §7): imports aren't today's stitching.
+                source=payload.source or "user",
+                counts_for_today=payload.source is None,
             )
         )
         session.commit()
@@ -364,6 +368,8 @@ def get_activity(
         session.execute(
             select(ProgressEvent)
             .where(ProgressEvent.pattern_id == pattern_id)
+            # StitchHaven: imports and chart edits aren't stitching (addendum §7).
+            .where(ProgressEvent.counts_for_today.is_(True))
             .order_by(ProgressEvent.ts)
         )
         .scalars()

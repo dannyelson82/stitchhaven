@@ -90,7 +90,7 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | 5–10 designer PDF charts you own | `designer-charts/` | Phases 0.6–0.7, 0.9 |
 | An Android phone or tablet with Pattern Keeper | — | Phases 0.7–0.8 |
 | A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | No longer needed: one of the inherited test PDFs is that export, and its header names are used |
-| Progress export files from Pattern Keeper, Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 |
+| Progress export files from Pattern Keeper, Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 file importers (**pending**; screenshot and paper-photo import work without them). For each app: the chart file, its progress export, and a screenshot of that app's per-colour "done" counts |
 
 ## 8. Ollama for local AI (phase 0.10, not urgent)
 
