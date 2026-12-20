@@ -18,6 +18,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 
 from app.api.auth import router as auth_router
 from app.api.backup import router as backup_router
@@ -27,13 +28,17 @@ from app.api.formats import router as formats_router
 from app.api.health import router as health_router
 from app.api.imports import router as imports_router
 from app.api.patterns import router as patterns_router
+from app.api.people import admin_router as people_admin_router
+from app.api.people import invite_router, share_router
 from app.api.recipes import router as recipes_router
 from app.api.threads import router as threads_router
-from app.auth.deps import require_user
+from app.auth.deps import require_admin, require_user
 from app.auto_backup import run_auto_backup_loop
 from app.config import get_settings
 from app.db import get_session_factory
 from app.migrations import upgrade_to_head
+from app.models_auth import User
+from app.ownership import claim_unowned
 from app.security_headers import install_security_headers
 from app.threads import seed_thread_catalogue
 
@@ -59,6 +64,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # StitchHaven (phase 0.5): load the shipped thread lists (keeps calibration).
         with get_session_factory()() as session:
             seed_thread_catalogue(session)
+            # StitchHaven (ADR 0011): charts from before accounts belong to the first admin.
+            first_admin = session.scalars(
+                select(User).where(User.is_admin.is_(True)).order_by(User.created_at)
+            ).first()
+            if first_admin is not None:
+                claim_unowned(session, first_admin.id)
+                session.commit()
     logger.info(
         "StitchHaven %s ready — data in %s", settings.app_version, settings.data_dir
     )
@@ -138,11 +150,16 @@ def create_app() -> FastAPI:
     # StitchHaven: health and auth are public; everything else needs a login (ADR 0002).
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api")
+    # StitchHaven (ADR 0011): accounts (admins only), invite links (public, throttled)
+    # and sharing (signed in).
+    app.include_router(people_admin_router, prefix="/api", dependencies=[Depends(require_admin)])
+    app.include_router(invite_router, prefix="/api")
     protected = [Depends(require_user)]
     app.include_router(patterns_router, prefix="/api", dependencies=protected)
     app.include_router(imports_router, prefix="/api", dependencies=protected)
     app.include_router(recipes_router, prefix="/api", dependencies=protected)
-    app.include_router(backup_router, prefix="/api", dependencies=protected)
+    # StitchHaven (ADR 0011): a full backup holds everyone's charts, so admins only.
+    app.include_router(backup_router, prefix="/api", dependencies=[Depends(require_admin)])
     # StitchHaven (phase 0.3): chart files (OXS, XSD, PAT, .stitchhaven).
     app.include_router(formats_router, prefix="/api", dependencies=protected)
     # StitchHaven (phase 0.4): settings, parking, unpick, stats by day.
@@ -151,6 +168,7 @@ def create_app() -> FastAPI:
     app.include_router(threads_router, prefix="/api", dependencies=protected)
     # StitchHaven (phase 0.6): Create mode (picture → chart).
     app.include_router(create_router, prefix="/api", dependencies=protected)
+    app.include_router(share_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

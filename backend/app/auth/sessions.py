@@ -59,6 +59,8 @@ def find(session: Session, token: str) -> tuple[AuthSession, User] | None:
     ).one_or_none()
     if row is None or aware(row[0].expires_at) <= utcnow():
         return None
+    if row[1].disabled_at is not None:  # StitchHaven: disabled accounts (ADR 0011)
+        return None
     return row[0], row[1]
 
 

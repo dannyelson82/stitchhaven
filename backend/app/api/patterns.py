@@ -99,6 +99,7 @@ def list_patterns(session: Annotated[Session, Depends(get_session)]) -> list[Pat
                 percent=percent,
                 created_at=pattern.created_at,
                 updated_at=pattern.updated_at,
+                shared_by=pattern.shared_by,  # StitchHaven
             )
         )
     return summaries
@@ -122,6 +123,7 @@ def get_pattern(
         updated_at=pattern.updated_at,
         # StitchHaven (phase 0.5): calibrated thread colours win everywhere.
         palette=calibrated_palette(session, pattern.palette_entries),
+        shared_by=pattern.shared_by,  # StitchHaven (ADR 0011)
     )
 
 
