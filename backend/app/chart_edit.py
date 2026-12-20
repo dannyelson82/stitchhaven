@@ -30,10 +30,11 @@ from app.codec import (
     get_bit,
     set_bit,
 )
+from app.colour import hex_to_lab
 from app.formats.chart import ChartData, Thread
 from app.models import PaletteEntry, Pattern, ProgressEvent
 from app.models_stitch import ParkingMark, UnpickFlag
-from app.symbols import BY_CHAR
+from app.symbols import BY_CHAR, SymbolColour, clashes
 
 ThreadKey = tuple[str, str, str, str]
 
@@ -49,6 +50,8 @@ class EditThread:
     blend_brand: str | None = None
     blend_code: str | None = None
     blend_strands: int | None = None
+    # A symbol chosen in the editor; None keeps the current one (or picks one).
+    symbol: str | None = None
 
     @property
     def key(self) -> ThreadKey:
@@ -59,6 +62,9 @@ class EditThread:
 class EditResult:
     changed_squares: int
     progress_lost: int
+    # Thread codes of look-alike colours whose symbols share a shape (addendum §5).
+    symbol_clashes: list[tuple[str, str]]
+    symbols: list[str]
 
 
 def _key(entry: PaletteEntry) -> ThreadKey:
@@ -165,23 +171,35 @@ def apply_edit(
                 for index in range(len(new_items))
             )
 
-    result = EditResult(changed_squares=len(changed_cells), progress_lost=lost)
+    # Symbols: the one chosen in the editor, else the thread's current one, else a free one.
+    by_key = {_key(e): e for e in old_entries}
+    symbols: list[str] = []
+    for thread in palette:
+        old = by_key.get(thread.key)
+        wanted = [thread.symbol, old.symbol_key if old is not None else None]
+        symbol = next((s for s in wanted if s and s not in symbols), None)
+        if symbol is None:
+            symbol = next(s for s in BY_CHAR if s not in symbols)
+        symbols.append(symbol[:8])
+    colours = [SymbolColour(lab=hex_to_lab(t.rgb_hex), count=0, key=t.code) for t in palette]
+    pairs = [(palette[a].code, palette[b].code) for a, b in clashes(colours, symbols)]
+    result = EditResult(
+        changed_squares=len(changed_cells),
+        progress_lost=lost,
+        symbol_clashes=pairs,
+        symbols=symbols,
+    )
     if dry_run:
         return result
 
     # --- save -------------------------------------------------------------------------
-    by_key = {_key(e): e for e in old_entries}
     session.execute(delete(PaletteEntry).where(PaletteEntry.pattern_id == pattern.id))
     session.flush()
-    used = set()
     half = chart.half if chart.half and any(chart.half) else None
     slots = chart.slots if chart.slots and any(chart.slots) else None
     for position, thread in enumerate(palette, start=1):
         old = by_key.get(thread.key)
-        symbol = old.symbol_key if old is not None else ""
-        if not symbol or symbol in used:
-            symbol = next(s for s in BY_CHAR if s not in used)
-        used.add(symbol)
+        symbol = symbols[position - 1]
         session.add(
             PaletteEntry(
                 id=uuid.uuid4().hex,

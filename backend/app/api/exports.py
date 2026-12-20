@@ -21,7 +21,8 @@ from app.exports.images import chart_png, thread_csv
 from app.formats.chart import ChartData, load_chart
 from app.http import api_error, content_disposition
 from app.models import Pattern
-from app.models_stitch import SymbolMemory, UserSetting
+from app.models_stitch import UserSetting
+from app.symbol_memory import remembered
 
 router = APIRouter(tags=["exports"])
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -33,11 +34,6 @@ def _chart(session: Session, pattern_id: str) -> tuple[ChartData, Pattern]:
     if chart is None or pattern is None:
         raise api_error(404, "pattern_not_found")
     return chart, pattern
-
-
-def _remembered(session: Session, owner_id: str) -> dict[str, str]:
-    rows = session.scalars(select(SymbolMemory).where(SymbolMemory.owner_id == owner_id))
-    return {f"{row.brand} {row.code}": row.symbol for row in rows}
 
 
 def _waste(session: Session, owner_id: str) -> float:
@@ -81,7 +77,7 @@ def export_pdf(
         per_page=per_page,
         fabric=_fabric(pattern),
         over_two=pattern.fabric_over_two,
-        remembered=_remembered(session, principal.user_id),
+        remembered=remembered(session, principal.user_id),
         waste_percent=_waste(session, principal.user_id),
     )
     try:
@@ -118,7 +114,7 @@ def export_csv(pattern_id: str, session: SessionDep, principal: UserDep) -> Resp
     try:
         rows = thread_rows(
             chart,
-            _remembered(session, principal.user_id),
+            remembered(session, principal.user_id),
             over_two=pattern.fabric_over_two,
             waste_percent=_waste(session, principal.user_id),
         )

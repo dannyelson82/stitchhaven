@@ -75,11 +75,16 @@ def test_unchanged_squares_keep_progress_and_the_count_is_shown_first(seeded: Te
         body["full"][index] = _other_colour(body, index)
 
     preview = seeded.put(f"{P}/chart", json={**body, "dry_run": True}).json()
-    assert preview == {"changed_squares": 3, "progress_lost": 2, "saved": False}
+    assert preview | {"symbol_clashes": []} == {
+        "changed_squares": 3,
+        "progress_lost": 2,
+        "saved": False,
+        "symbol_clashes": [],
+    }
     assert _marked(seeded, a)  # a dry run changes nothing
 
     saved = seeded.put(f"{P}/chart", json=body).json()
-    assert saved == {"changed_squares": 3, "progress_lost": 2, "saved": True}
+    assert (saved["changed_squares"], saved["progress_lost"], saved["saved"]) == (3, 2, True)
     assert not _marked(seeded, a) and not _marked(seeded, b)
     assert _marked(seeded, keep)
     grid = seeded.get(f"{P}/grid").json()

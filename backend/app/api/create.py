@@ -41,11 +41,13 @@ from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, conv
 from app.create.presets import PRESETS, stronger
 from app.create.quality import report
 from app.db import get_session
+from app.exports.common import choose_symbols
 from app.formats.chart import ChartData, ChartError, Thread, persist_chart
 from app.http import api_error
 from app.models import Pattern
 from app.models_stitch import Design, DesignVersion, ThreadCatalogue, UserSetting
 from app.shopping import DEFAULT_WASTE_PERCENT
+from app.symbol_memory import remembered
 from app.threads import effective_lab
 
 router = APIRouter(prefix="/create", tags=["create"])
@@ -487,6 +489,7 @@ def start_version(
     version_id: str,
     body: StartIn,
     session: Annotated[Session, Depends(get_session)],
+    principal: UserDep,
 ) -> StartOut:
     design = _design(session, design_id)
     conversion, settings = _load_version(_version(session, design, version_id))
@@ -500,6 +503,11 @@ def start_version(
         full=conversion.grid.ravel().tolist(),
         fabric_count=int(settings.get("count", 14)),  # type: ignore[call-overload]
     )
+    # StitchHaven (phase 0.7): StitchHaven symbols, honouring "remember my symbols".
+    for thread, symbol in zip(
+        chart.palette, choose_symbols(chart, remembered(session, principal.user_id)), strict=True
+    ):
+        thread.symbol = symbol
     try:
         pattern_id = persist_chart(session, chart, source_filename=f"{design.name} (Create)")
     except ChartError as exc:

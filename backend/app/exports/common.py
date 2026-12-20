@@ -54,6 +54,31 @@ def _count(layer: list[int] | None, n: int) -> list[int]:
     return counts
 
 
+def choose_symbols(
+    chart: ChartData, remembered: dict[str, str] | None, counts: list[int] | None = None
+) -> list[str]:
+    """One StitchHaven symbol per thread (ADR 0012).
+
+    The chart's own symbols win when they're in the StitchHaven set (so a PDF shows what
+    the app shows); then "remember my symbols"; the rest follow the assignment rules.
+    """
+    if counts is None:
+        n = len(chart.palette)
+        full = _count(chart.full, n)
+        half = _count(chart.half, n)
+        counts = [full[i + 1] + half[i + 1] for i in range(n)]
+    keys = [f"{t.brand} {t.code}" for t in chart.palette]
+    memory = dict(remembered or {})
+    for key, thread in zip(keys, chart.palette, strict=True):
+        if thread.symbol in BY_CHAR:
+            memory[key] = thread.symbol
+    colours = [
+        SymbolColour(lab=hex_to_lab(t.rgb_hex), count=counts[i], key=keys[i])
+        for i, t in enumerate(chart.palette)
+    ]
+    return assign(colours, memory)
+
+
 def thread_rows(
     chart: ChartData,
     remembered: dict[str, str] | None = None,
@@ -80,16 +105,7 @@ def thread_rows(
     for knot in chart.knots:
         knots[int(knot["palette_index"])] += 1
 
-    keys = [f"{t.brand} {t.code}" for t in chart.palette]
-    memory = dict(remembered or {})
-    for key, thread in zip(keys, chart.palette, strict=True):
-        if thread.symbol in BY_CHAR:
-            memory.setdefault(key, thread.symbol)
-    colours = [
-        SymbolColour(lab=hex_to_lab(t.rgb_hex), count=full[i + 1] + half[i + 1], key=keys[i])
-        for i, t in enumerate(chart.palette)
-    ]
-    symbols = assign(colours, memory)
+    symbols = choose_symbols(chart, remembered, [full[i + 1] + half[i + 1] for i in range(n)])
     rows: list[ThreadRow] = []
     for i, thread in enumerate(chart.palette, start=1):
         stitches = full[i] + 0.5 * half[i] + 0.25 * quarter[i]

@@ -49,21 +49,26 @@ def test_csv_lists_every_thread(seeded: TestClient) -> None:
     assert len({row[0] for row in rows[1:]}) == len(rows) - 1  # one symbol per thread
 
 
-def test_remembered_symbols_are_used(seeded: TestClient) -> None:
+def test_remembered_symbols_fill_in_but_the_charts_own_symbols_win(seeded: TestClient) -> None:
     from app.models_auth import User
     from app.models_stitch import SymbolMemory
+    from app.symbols import BY_CHAR
 
-    detail = seeded.get(f"/api/patterns/{DEMO_PATTERN_ID}").json()
-    first = detail["palette"][0]
+    palette = seeded.get(f"/api/patterns/{DEMO_PATTERN_ID}").json()["palette"]
+    own = next(e for e in palette if e["symbol_key"] in BY_CHAR)
+    other = next(e for e in palette if e["symbol_key"] not in BY_CHAR)
     with get_session_factory()() as session:
         user = session.query(User).first()
         assert user is not None
-        session.add(
-            SymbolMemory(owner_id=user.id, brand=first["brand"], code=first["code"], symbol="♣")
-        )
+        for entry in (own, other):
+            session.add(
+                SymbolMemory(owner_id=user.id, brand=entry["brand"], code=entry["code"], symbol="♣")
+            )
         session.commit()
     rows = list(csv.reader(io.StringIO(seeded.get(f"{P}/csv").content.decode("utf-8-sig"))))
-    assert next(r for r in rows[1:] if r[2] == first["code"])[0] == "♣"
+    by_code = {r[2]: r[0] for r in rows[1:]}
+    assert by_code[own["code"]] == own["symbol_key"]  # what the app shows, the PDF shows
+    assert by_code[other["code"]] == "♣"
 
 
 def test_someone_elses_chart_cant_be_downloaded(seeded: TestClient) -> None:
