@@ -870,3 +870,130 @@
 .sh-shared-by {
   font-size: 12px;
 }
+
+/* Phase 0.7: chart editor (components/ShChartEditor.tsx) and downloads. */
+.sh-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sh-chip[aria-pressed="true"] { background: var(--color-accent); color: var(--color-bg); border-color: transparent; }
+.sh-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: calc(100dvh - 90px);
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+.sh-editor-bar { display: flex; align-items: center; gap: 8px; }
+.sh-editor-title { flex: 1; min-width: 0; margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-editor-bar .btn { min-height: 40px; padding: 0 14px; }
+@media (max-width: 520px) {
+  /* Phones: the buttons need the room; the title stays for screen readers. */
+  .sh-editor-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sh-editor-bar { justify-content: flex-end; }
+  .sh-editor-bar > .sh-editor-icon { margin-right: auto; }
+}
+.sh-editor-icon { min-height: 40px; width: 40px; padding: 0; }
+.sh-editor-tools { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex: none; }
+.sh-editor-sub { display: inline-flex; gap: 6px; padding-left: 6px; border-left: 1px solid var(--color-divider); }
+.sh-editor-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sh-editor-wide .sh-editor-body { flex-direction: row; }
+.sh-editor-canvas-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sh-editor-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 14px;
+  touch-action: none;
+  background: var(--color-surface);
+  cursor: crosshair;
+}
+.sh-editor-canvas[data-tool="pan"] { cursor: grab; }
+.sh-editor-view { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px; }
+.sh-editor-hint { margin: 4px 0 0; font-size: 12px; }
+.sh-editor-key {
+  flex: none;
+  max-height: 34dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-editor-wide .sh-editor-key { width: 280px; max-height: none; }
+.sh-editor-key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sh-editor-key li { display: flex; align-items: center; gap: 6px; }
+.sh-editor-thread {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sh-editor-thread[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-surface); }
+.sh-editor-swatch {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--color-divider);
+  font-family: "StitchHaven Symbols", system-ui, sans-serif;
+  font-size: 15px;
+  color: #201e1d;
+  text-shadow: 0 0 2px #fff;
+}
+.sh-editor-add { display: flex; align-items: flex-end; gap: 6px; }
+.sh-editor-add label { flex: 1; display: grid; gap: 4px; font-size: 12px; }
+.sh-editor-add input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.sh-editor-error { margin: 0; }
+.sh-editor-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+.sh-editor-dialog-card {
+  display: grid;
+  gap: 10px;
+  max-width: 380px;
+  width: 100%;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--color-bg);
+}
+.sh-editor-dialog-card p { margin: 0; }
+.sh-downloads { display: grid; gap: 10px; padding: 18px; border-radius: 22px; background: var(--color-surface); margin-bottom: 16px; }
+.sh-downloads h3 { margin: 0; font-size: 15px; }
+.sh-downloads-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sh-downloads a.btn { min-height: 40px; padding: 0 14px; }

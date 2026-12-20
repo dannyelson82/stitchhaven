@@ -190,7 +190,9 @@ def apply_edit(
                 brand=thread.brand[:32],
                 code=thread.code[:32],
                 name=thread.name[:200],
-                rgb_hex=thread.rgb_hex,
+                # Keep the stored colour: the app shows calibrated colours, which must
+                # not be written back into the chart.
+                rgb_hex=old.rgb_hex if old is not None else thread.rgb_hex,
                 symbol_key=symbol[:8],
                 symbol_svg=old.symbol_svg if old is not None else None,
                 strands_full=thread.strands_full

@@ -1,6 +1,6 @@
 // StitchHaven (phase 0.6): Create mode wizard, steps 1–3 (addendum §4):
 // Image → Size & fabric → Pick a version, then Start stitching.
-// Touching up a version (the editor) arrives with phase 0.7.
+// Phase 0.7: "Touch up first" opens the new chart in the editor.
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "../i18n";
@@ -190,10 +190,13 @@ export function ShCreateScreen({
   wide,
   onSettings,
   onOpenPattern,
+  onEditPattern,
 }: {
   wide: boolean;
   onSettings: () => void;
   onOpenPattern: (patternId: string) => void;
+  /** Phase 0.7: open the new chart in the editor instead of the tracker. */
+  onEditPattern?: (patternId: string) => void;
 }) {
   const t = useT();
   const fmt = useNumberFormat();
@@ -729,6 +732,25 @@ export function ShCreateScreen({
             >
               {t("sh.create.start")}
             </button>
+            {onEditPattern !== undefined && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy !== null}
+                onClick={() =>
+                  void run("sh.create.starting", async () => {
+                    const started = await startStitching(
+                      design.id,
+                      version.id,
+                      name.trim() || design.name,
+                    );
+                    onEditPattern(started.pattern_id);
+                  })
+                }
+              >
+                {t("sh.create.touchUp")}
+              </button>
+            )}
           </div>
           <p className="text-muted" style={{ margin: 0, fontSize: 12 }}>
             {t("sh.create.touchLater")}

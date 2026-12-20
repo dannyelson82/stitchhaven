@@ -4,6 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { HowItWorksScreen, Walkthrough } from "./components/ShHelp";
 import { ShHomeTop } from "./components/ShHome";
 import { ShThreadsScreen } from "./components/ShThreadsScreen";
+import { ShChartEditor } from "./components/ShChartEditor";
 import { ShCreateScreen } from "./components/ShCreateScreen";
 import { createDemoPattern, createDemoProgress } from "./demo/lavender";
 import { createDemoVariants } from "./demo/variants";
@@ -106,6 +107,15 @@ export function App() {
 
   const version = health?.version ?? FALLBACK_VERSION;
 
+  // StitchHaven (phase 0.7): bumped after a chart edit is saved, so the open chart
+  // remounts with the new grid and progress.
+  const [chartRevision, setChartRevision] = useState(0);
+  const onServer = library.source === "server";
+  const editPattern = (patternId: string): void => {
+    setActiveId(patternId);
+    navigate("edit", patternId);
+  };
+
   const openPattern = (patternId: string): void => {
     setActiveId(patternId);
     navigate("track", patternId);
@@ -146,6 +156,9 @@ export function App() {
           onOpenPattern={(patternId) => {
             void library.refresh().then(() => openPattern(patternId));
           }}
+          onEditPattern={(patternId) => {
+            void library.refresh().then(() => editPattern(patternId));
+          }}
         />
       )}
       {/* StitchHaven (phase 0.5): the Threads section. */}
@@ -166,6 +179,7 @@ export function App() {
           // built-in demo nor a library read from the offline cache.
           {...(library.source === "server" && {
             canShare: true, // StitchHaven (ADR 0011)
+            onEdit: editPattern, // StitchHaven (phase 0.7)
             onDuplicate: async (patternId: string, name: string) => {
               await duplicatePattern(patternId, name);
               await library.refresh();
@@ -192,7 +206,7 @@ export function App() {
       )}
 
       {(screen === "track" || screen === "stats") && activeEntry !== undefined && (
-        <PatternSession key={activeEntry.pattern.id} entry={activeEntry}>
+        <PatternSession key={`${activeEntry.pattern.id}:${chartRevision}`} entry={activeEntry}>
           {(tracker) =>
             screen === "track" ? (
               <TrackScreen tracker={tracker} wide={wide} onBack={() => navigate("library")} />
@@ -204,10 +218,30 @@ export function App() {
                 activity={patternActivity.activity}
                 sessions={patternActivity.sessions}
                 onChartChanged={() => void library.refresh()}
+                {...(onServer && { onEdit: () => editPattern(activeEntry.pattern.id) })}
               />
             )
           }
         </PatternSession>
+      )}
+
+      {/* StitchHaven (phase 0.7): the chart editor. */}
+      {screen === "edit" && effectiveId !== "" && (
+        <ShChartEditor
+          key={effectiveId}
+          patternId={effectiveId}
+          wide={wide}
+          onClose={(saved) => {
+            if (!saved) {
+              navigate("track", effectiveId);
+              return;
+            }
+            void library.refresh().then(() => {
+              setChartRevision((value) => value + 1);
+              navigate("track", effectiveId);
+            });
+          }}
+        />
       )}
 
       {screen === "settings" && <SettingsScreen version={version} />}
