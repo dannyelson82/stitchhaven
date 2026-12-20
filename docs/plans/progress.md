@@ -37,6 +37,30 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Phase 0.7: Create mode editor and outputs (branch `phase-0.7`, from `main`)
+ADR 0012. Built:
+- **Symbols:** "StitchHaven Symbols" font (100 symbols from DejaVu Sans Bold,
+  `tools/build_symbol_font.py`), assignment rules (`app/symbols.py`), choosing a
+  symbol per thread in the editor with a look-alike warning, "remember my symbols",
+  and a printable test sheet at 11/14/18 count (Settings → Chart symbols).
+- **Downloads** (`app/exports/`, `app/api/exports.py`): Pattern Keeper PDF, print PDF,
+  PNG, CSV thread list; OXS was already complete. Statistics → Download.
+- **Editor** (`ShChartEditor.tsx`, `pattern/shEditor.ts`, `app/chart_edit.py`):
+  pencil, fill, replace colour, select & move, half and quarter stitches, backstitch
+  (join the dots), French knots, eraser, protect, layers (show/lock per stitch kind),
+  trace over a picture, undo/redo, Symbols/Colour/Stitched views. Save keeps progress
+  on unchanged squares and says first how many marks would be cleared.
+- Create: **Touch up first** opens the new chart in the editor.
+- Guide: docs/guide/editing-and-downloads.md.
+- 255 symbols (owner's request, ADR 0013): charts can have up to 255 threads; long PDF
+  keys repeat their heading on each page; the PDF reader tells a long key from a chart.
+
+Done when:
+- [x] Generated PDFs: symbols are real text; StitchHaven's PDF reader reads both PDFs
+  back with every stitch correct (`tests/test_chart_pdf.py`, Letter and A4).
+- [ ] Owner prints the symbol test sheet at 14 and 18 count (OWNER-TODO 12).
+- [ ] Pattern Keeper PDF imports on Android with no fixing (OWNER-TODO 12).
+
 ## Next step (phase 0.1, done)
 - Read results of the full suite / e2e / image build; fix anything; tick the Done-when
   list in this file; then start Phase 0.2 on branch `phase-0.2` (from `phase-0.1`).
@@ -194,5 +218,4 @@ Done when:
 - [ ] Owner adds a second person on iPhone or iPad and shares a chart (OWNER-TODO 11).
 
 ## Next step
-- Phase 0.7 (Create mode: editor and outputs) on branch `phase-0.7` from `main`.
-- Nothing can be pushed until OWNER-TODO 1 (GitHub `workflow` permission).
+- Phase 0.8 (progress importers) once phase 0.7 is merged.

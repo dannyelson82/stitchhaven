@@ -489,12 +489,23 @@ def _pick_symbol_font(page_font_groups: list[dict[str, list[Char]]]) -> str | No
     the largest number of pages (a type A export repeats the same symbol
     font on all its grid pages)."""
     candidates: Counter[str] = Counter()
+    ratios: dict[str, list[float]] = {}
     for font_groups in page_font_groups:
         best = _best_grid_font_on_page(font_groups)
         if best is not None:
             candidates[best] += 1
+            metrics = _is_grid_like(font_groups[best])
+            if metrics is not None:
+                ratios.setdefault(best, []).append(metrics[0] / metrics[1])
     if not candidates:
         return None
+    # StitchHaven (ADR 0013): a long key in even columns can tile more pages than the
+    # chart does. Chart squares are square; lines of text are much taller than a
+    # letter is wide (pitch ratio ~0.4), so fonts with a squarish grid (0.55-1.8; the
+    # measured pitch is rough) win when there are any.
+    square = [f for f in candidates if 0.55 <= statistics.median(ratios.get(f, [0.0])) <= 1.8]
+    if square:
+        return max(square, key=lambda f: candidates[f])
     return candidates.most_common(1)[0][0]
 
 

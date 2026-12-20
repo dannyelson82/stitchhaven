@@ -89,7 +89,7 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | 4 test photos: a pet, a face, a cartoon or logo, a landscape with sky | `photos/` | Phase 0.6 "Done when" (**pending**: Create mode passes on made-up pictures; real photos are the real test) |
 | 5–10 designer PDF charts you own | `designer-charts/` | Phases 0.6–0.7, 0.9 |
 | An Android phone or tablet with Pattern Keeper | — | Phases 0.7–0.8 |
-| A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | Phase 0.7 (exact key header names) |
+| A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | No longer needed: one of the inherited test PDFs is that export, and its header names are used |
 | Progress export files from Pattern Keeper, Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 |
 
 ## 8. Ollama for local AI (phase 0.10, not urgent)
@@ -152,3 +152,23 @@ About 10 minutes.
    charts** to tidy up.
 
 Tell Claude what happened.
+
+## 12. Check the new editor and downloads (phase 0.7, pending)
+
+After the new version is installed (Docker tab → StitchHaven → **Force update**).
+About 20 minutes, plus printing.
+
+1. **Symbol test sheet:** Settings → **Chart symbols** → **Symbol test sheet** (Letter
+   or A4). Print at 100 % ("actual size", not "fit to page"). Look at the 14 count and
+   18 count blocks at arm's length and circle any two symbols you can't tell apart.
+2. **Pattern Keeper (needs an Android phone or tablet with Pattern Keeper):** open a
+   chart → **Statistics** → **PDF for Pattern Keeper**. Send the file to the Android
+   device and import it in Pattern Keeper. It should open with every colour in the key
+   and no fixing by hand.
+3. **Print PDF:** same place → **PDF to print**. Check the cover, the page map and
+   that pages overlap by two rows.
+4. **Editor on iPad:** open a chart you've started → **Statistics** → **Edit chart**.
+   Draw a few squares with the **Pencil**, try **Undo**, then **Save**. It should say
+   how many of your marked stitches change; everything else stays marked.
+
+Tell Claude what happened, and which symbols (if any) you circled.

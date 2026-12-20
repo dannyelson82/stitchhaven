@@ -133,6 +133,8 @@ test.describe("Lot 8 — data backup/restore", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Réglages", exact: true }).click();
     const toggle = page.getByRole("switch", { name: "Sauvegarde automatique quotidienne" });
+    // StitchHaven: the switch is disabled until the server's value has loaded.
+    await expect(toggle).toBeEnabled();
 
     // Enabled by default (`app/auto_backup.py::is_auto_backup_enabled`) as
     // long as no other spec has already toggled this global server setting —

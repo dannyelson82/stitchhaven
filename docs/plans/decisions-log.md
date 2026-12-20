@@ -48,3 +48,12 @@ Full reasoning in the linked ADR.
 | 2026-12-19 | Full backup and restore are admin-only (ADR 0011) | They hold everyone's charts | Add a per-person export |
 | 2026-12-19 | Thread calibration, recipes and fabrics stay shared by everyone (ADR 0011) | They describe threads and charts, not a person | Add `owner_id` to calibration |
 | 2026-12-19 | Unraid template points at `:edge` until the first release (`:latest` doesn't exist yet) | First install failed with "manifest unknown" | Change back to `:latest` at v0.1.0 |
+| 2026-12-20 | StitchHaven Symbols font built from DejaVu Sans Bold (Vera licence) instead of drawing 100 OFL glyphs ([ADR 0012](../adr/0012-editor-symbols-and-exports.md)) | Same freedom to embed and share; months less drawing | Redraw glyphs and rebuild with `tools/build_symbol_font.py` |
+| 2026-12-20 | Small key on print pages uses a second font name, "StitchHaven Key" (ADR 0012) | PDF readers read glyphs of the chart font as chart squares | Drop the mini key |
+| 2026-12-20 | A chart's own symbols win over remembered ones; memory applies to new charts (ADR 0012) | The PDF must show what the app shows | Swap the order in `exports/common.py::choose_symbols` |
+| 2026-12-20 | Editor saves the whole chart; "unchanged" = same thread in the same place (ADR 0012) | Reordering or adding threads costs no progress | Compare palette indices instead |
+| 2026-12-20 | Protect mask, layers, selection and trace picture are editor-session only (ADR 0012) | No new tables; the picture never leaves the device | Store them per chart |
+| 2026-12-20 | "Layers (basic)" = the four stitch kinds, each hideable and lockable (ADR 0012) | Real drawing layers need a new grid model | Add layer columns to the grid |
+| 2026-12-20 | 255 symbols instead of 100, so charts can have up to 255 threads (owner's request; [ADR 0013](../adr/0013-255-symbols.md)) | Owner asked; 255 is the chart format's limit | Trim `app/symbols.py` back to tiers 1-3 and rebuild the font |
+| 2026-12-20 | PDF key heading repeated on every key page; key rows in Helvetica (ADR 0013) | A long key otherwise isn't read, or is mistaken for the chart | Revert in `exports/chart_pdf.py::key_pages` |
+| 2026-12-20 | PDF reader prefers fonts with square grid spacing as the symbol font (ADR 0013) | A long key tiled more pages than the chart | Revert `_pick_symbol_font` in `app/type_a.py` |

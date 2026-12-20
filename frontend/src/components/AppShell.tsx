@@ -25,6 +25,7 @@ function sectionOf(screen: Screen): NavItem | null {
     case "library":
     case "import":
     case "track":
+    case "edit":
     case "howto":
       return "library";
     case "create":
@@ -49,7 +50,7 @@ export function AppShell({ screen, navigate, wide, version, children }: AppShell
   const current = sectionOf(screen);
   // StitchHaven (phase 0.2): the tracker is full screen, like the design;
   // its Back button returns to the Stitch section.
-  const showNav = screen !== "track";
+  const showNav = screen !== "track" && screen !== "edit"; // StitchHaven: editor is full screen too
 
   const label = (item: NavItem, short: boolean): string => {
     switch (item) {

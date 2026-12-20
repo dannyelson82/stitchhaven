@@ -18,6 +18,7 @@ import { useTheme, type ThemeChoice } from "../lib/theme";
 import { useChartPrefs } from "../lib/chartPrefs";
 import { useWakeLock } from "../lib/wakeLock";
 import { ShStitchingDay } from "../components/ShStitchingDay";
+import { ShSymbolsPanel } from "../components/ShSymbolsPanel";
 
 /** An empty backup document: reuses exactly the restore mechanism
  * (`app/backup.py::restore_backup`, full replacement) to "clear all data",
@@ -41,10 +42,12 @@ function Switch({
   checked,
   onChange,
   label,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (value: boolean) => void;
   label: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -53,6 +56,7 @@ function Switch({
       aria-checked={checked}
       aria-label={label}
       className="switch"
+      disabled={disabled}
       onClick={() => onChange(!checked)}
     >
       <span />
@@ -72,6 +76,9 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
   // `app/auto_backup.py`), not a browser-local preference — it must apply
   // even if nobody opens the application that day.
   const [autoBackup, setAutoBackupState] = useState(true);
+  // StitchHaven: greyed out until the server's real value arrives, so the switch never
+  // shows (or flips from) a guessed state.
+  const [autoBackupLoaded, setAutoBackupLoaded] = useState(false);
   const [autoBackupError, setAutoBackupError] = useState(false);
   const [dataBusy, setDataBusy] = useState(false);
   const [dataMessage, setDataMessage] = useState<string | null>(null);
@@ -80,7 +87,10 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
   useEffect(() => {
     const controller = new AbortController();
     void fetchAutoBackupSetting(controller.signal)
-      .then((setting) => setAutoBackupState(setting.enabled))
+      .then((setting) => {
+        setAutoBackupState(setting.enabled);
+        setAutoBackupLoaded(true);
+      })
       .catch((error: unknown) => {
         // An `AbortError` comes from our own cleanup (unmount, or StrictMode's
         // double mount in development) — never a real network failure, so
@@ -328,6 +338,9 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
           )}
         </section>
 
+        {/* StitchHaven (phase 0.7) */}
+        <ShSymbolsPanel />
+
         <section className="panel">
           <div>
             <div className="panel-title">{t("settings.language")}</div>
@@ -393,6 +406,7 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
               checked={autoBackup}
               onChange={toggleAutoBackup}
               label={t("settings.data.autoBackup")}
+              disabled={!autoBackupLoaded}
             />
           </div>
           {autoBackupError && (

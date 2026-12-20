@@ -21,11 +21,12 @@ export const SCREENS = [
   "create",
   "threads",
   "howto",
+  "edit", // StitchHaven (phase 0.7): chart editor
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** Screens that carry a pattern id in their URL. */
-const SCREENS_WITH_PATTERN: readonly Screen[] = ["track", "stats"];
+const SCREENS_WITH_PATTERN: readonly Screen[] = ["track", "stats", "edit"];
 
 const BASE_PATHS: Record<Screen, string> = {
   library: "/",
@@ -36,6 +37,7 @@ const BASE_PATHS: Record<Screen, string> = {
   create: "/create",
   threads: "/threads",
   howto: "/how-it-works",
+  edit: "/edit",
 };
 
 interface Route {

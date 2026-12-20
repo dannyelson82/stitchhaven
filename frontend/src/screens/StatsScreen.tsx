@@ -1,5 +1,6 @@
 import { ShChartParts } from "../components/ShChartParts";
 import { ShDayStats } from "../components/ShDayStats";
+import { ShDownloads } from "../components/ShDownloads";
 import { HelpButton } from "../components/ShHelp";
 import { useT } from "../i18n";
 import {
@@ -31,6 +32,8 @@ interface StatsScreenProps {
   sessions: readonly ActivitySession[];
   /** StitchHaven: reload the library after a part is added. */
   onChartChanged?: () => void;
+  /** StitchHaven (phase 0.7): open the chart editor. */
+  onEdit?: () => void;
 }
 
 export function StatsScreen({
@@ -40,6 +43,7 @@ export function StatsScreen({
   activity,
   sessions,
   onChartChanged,
+  onEdit,
 }: StatsScreenProps) {
   const t = useT();
   const formatNumber = useNumberFormat();
@@ -56,6 +60,8 @@ export function StatsScreen({
           alignItems: "flex-start",
           justifyContent: "space-between",
           gap: 12,
+          flexWrap: "wrap", // StitchHaven (phase 0.7): more buttons than fit on a phone
+          marginBottom: 14,
         }}
       >
         <div>
@@ -64,8 +70,18 @@ export function StatsScreen({
             {pattern.name} · {pattern.width} × {pattern.height}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flex: "none" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <HelpButton topic="stats" />
+        {onEdit !== undefined && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
+            onClick={onEdit}
+          >
+            {t("sh.editor.open")}
+          </button>
+        )}
         <a
           className="btn btn-secondary"
           style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
@@ -89,6 +105,9 @@ export function StatsScreen({
         </a>
         </div>
       </div>
+
+      {/* StitchHaven (phase 0.7) */}
+      <ShDownloads patternId={pattern.id} />
 
       <div
         style={{

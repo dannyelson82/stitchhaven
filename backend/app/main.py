@@ -24,6 +24,8 @@ from app.api.auth import router as auth_router
 from app.api.backup import router as backup_router
 from app.api.comfort import router as comfort_router
 from app.api.create import router as create_router
+from app.api.edit import router as edit_router
+from app.api.exports import router as exports_router
 from app.api.formats import router as formats_router
 from app.api.health import router as health_router
 from app.api.imports import router as imports_router
@@ -31,6 +33,7 @@ from app.api.patterns import router as patterns_router
 from app.api.people import admin_router as people_admin_router
 from app.api.people import invite_router, share_router
 from app.api.recipes import router as recipes_router
+from app.api.symbols import router as symbols_router
 from app.api.threads import router as threads_router
 from app.auth.deps import require_admin, require_user
 from app.auto_backup import run_auto_backup_loop
@@ -169,6 +172,10 @@ def create_app() -> FastAPI:
     # StitchHaven (phase 0.6): Create mode (picture → chart).
     app.include_router(create_router, prefix="/api", dependencies=protected)
     app.include_router(share_router, prefix="/api", dependencies=protected)
+    # StitchHaven (phase 0.7): PDF, PNG and CSV downloads.
+    app.include_router(exports_router, prefix="/api", dependencies=protected)
+    app.include_router(edit_router, prefix="/api", dependencies=protected)
+    app.include_router(symbols_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

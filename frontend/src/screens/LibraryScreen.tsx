@@ -44,6 +44,8 @@ interface LibraryScreenProps {
   onDuplicate?: (patternId: string, name: string) => Promise<void>;
   /** StitchHaven (ADR 0011): show "Share with…" in the chart menu. */
   canShare?: boolean;
+  /** StitchHaven (phase 0.7): open the chart editor. */
+  onEdit?: (patternId: string) => void;
   onDelete?: (patternId: string) => Promise<void>;
 }
 
@@ -61,6 +63,7 @@ export function LibraryScreen({
   showImportCta = true,
   onDuplicate,
   canShare = false,
+  onEdit,
   onDelete,
 }: LibraryScreenProps) {
   const t = useT();
@@ -425,6 +428,17 @@ export function LibraryScreen({
                   >
                     {t("library.duplicate")}
                   </button>
+                  {onEdit !== undefined && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-block"
+                      style={{ minHeight: 48 }}
+                      disabled={busy}
+                      onClick={() => onEdit(actionsFor.pattern.id)}
+                    >
+                      {t("sh.editor.open")}
+                    </button>
+                  )}
                   {canShare && (
                     <button
                       type="button"
