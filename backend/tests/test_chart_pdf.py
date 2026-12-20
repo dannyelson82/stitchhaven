@@ -120,3 +120,21 @@ def test_fractional_stitches_draw_on_print_pages() -> None:
     assert data.startswith(b"%PDF")
     pk = chart_pdf(chart, PdfOptions(kind="pattern_keeper"))
     assert b"fractional stitches" in pk or len(pk) > 1000
+
+
+@pytest.mark.parametrize("kind", ["pattern_keeper", "print"])
+def test_a_255_colour_chart_round_trips(tmp_path: Path, kind: str) -> None:
+    """Every one of the 255 symbols (ADR 0013) reads back as its own thread."""
+    rng = random.Random(3)
+    threads = [
+        Thread(f"{9000 + i}", f"Test {i}", f"#{rng.randrange(1 << 24):06X}") for i in range(255)
+    ]
+    width, height = 120, 90
+    full = [(i * 7 + (i // width) * 3) % 256 for i in range(width * height)]
+    chart = ChartData(
+        width=width, height=height, name="All symbols", palette=threads, full=full, fabric_count=14
+    )
+    data = chart_pdf(chart, PdfOptions(kind=kind))  # type: ignore[arg-type]
+    cells, codes = _read(tmp_path, data)
+    assert len(codes) == 255
+    _same_stitches(chart, cells, codes)

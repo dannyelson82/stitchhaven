@@ -78,6 +78,8 @@ const MAX_UNDO = 60;
 const MIN_CELL = 2;
 const MAX_CELL = 64;
 const REMEMBER_KEY = "stitchhaven.rememberSymbols";
+// One StitchHaven symbol each; palette indices 1-255 (ADR 0013).
+const MAX_THREADS = 255;
 const LAYER_LABELS: Record<LayerKind, TranslationKey> = {
   full: "sh.editor.layer.full",
   part: "sh.editor.layer.part",
@@ -570,7 +572,7 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
       setError(t("sh.editor.threadUnknown", { code: newCode.trim() }));
       return;
     }
-    if (chart.palette.length >= 100) {
+    if (chart.palette.length >= MAX_THREADS) {
       setError(t("sh.editor.tooManyThreads"));
       return;
     }

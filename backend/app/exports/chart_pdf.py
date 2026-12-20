@@ -42,6 +42,7 @@ MAX_PER_PAGE = 99
 BLACK: Rgb = (0.0, 0.0, 0.0)
 GRID_GREY: Rgb = (0.55, 0.55, 0.55)
 TEXT_FONT = "cour"  # Courier, like the WinStitch export
+KEY_TEXT_FONT = "helv"
 TEXT_BOLD = "cobo"
 RULER_FONT = "hebo"  # Helvetica Bold
 BACK_STYLES: tuple[tuple[float, ...] | None, ...] = (None, (3, 2), (1, 1.5), (4, 1.5, 1, 1.5))
@@ -133,10 +134,10 @@ class _Writer:
         size: float = 8,
         bold: bool = False,
         colour: Rgb = BLACK,
+        fontname: str | None = None,
     ) -> None:
-        page.insert_text(
-            (x, y), value, fontname=TEXT_BOLD if bold else TEXT_FONT, fontsize=size, color=colour
-        )
+        font = fontname or (TEXT_BOLD if bold else TEXT_FONT)
+        page.insert_text((x, y), value, fontname=font, fontsize=size, color=colour)
 
     # --- chart pages ----------------------------------------------------------------
 
@@ -432,18 +433,25 @@ class _Writer:
                 flush()
                 page = self.page(self.title)
                 y = MARGIN + 34
-            self.text(page, MARGIN, y, f"Floss Used for {title}:", size=9, bold=True)
-            y += line
             columns = "Symbol Strands Type Number Color"
             if print_key:
                 columns += "  (stitches, skeins)"
-            self.text(page, MARGIN, y, columns, size=8, bold=True)
-            y += line
+
+            def section_header(
+                page: pymupdf.Page, y: float, title: str = title, columns: str = columns
+            ) -> float:
+                # Repeated on every page the section reaches: PDF readers (Pattern
+                # Keeper, ours) only take key rows under a heading on the same page.
+                self.text(page, MARGIN, y, f"Floss Used for {title}:", size=9, bold=True)
+                self.text(page, MARGIN, y + line, columns, size=8, bold=True)
+                return y + 2 * line
+
+            y = section_header(page, y)
             for row in rows:
                 if y > self.size[1] - MARGIN:
                     flush()
                     page = self.page(self.title)
-                    y = MARGIN + 34
+                    y = section_header(page, MARGIN + 34)
                 swatch = pymupdf.Rect(MARGIN, y - 8, MARGIN + 9, y + 1)
                 strands = (
                     row.thread.strands_back if kind in ("back", "knot") else row.thread.strands_full
@@ -471,7 +479,9 @@ class _Writer:
                         "knot": row.knots,
                     }[kind]
                     value += f"  ({stitches}, {row.skeins:.1f})"
-                self.text(page, text_x, y, value, size=8)
+                # Proportional text: a long key in a fixed-width font tiles like a
+                # grid, and PDF readers can mistake it for the chart (ADR 0013).
+                self.text(page, text_x, y, value, size=8, fontname=KEY_TEXT_FONT)
                 y += line
             y += line / 2
         flush()

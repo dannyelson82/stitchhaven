@@ -52,6 +52,8 @@ ADR 0012. Built:
   on unchanged squares and says first how many marks would be cleared.
 - Create: **Touch up first** opens the new chart in the editor.
 - Guide: docs/guide/editing-and-downloads.md.
+- 255 symbols (owner's request, ADR 0013): charts can have up to 255 threads; long PDF
+  keys repeat their heading on each page; the PDF reader tells a long key from a chart.
 
 Done when:
 - [x] Generated PDFs: symbols are real text; StitchHaven's PDF reader reads both PDFs

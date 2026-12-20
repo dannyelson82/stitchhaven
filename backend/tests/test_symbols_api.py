@@ -40,7 +40,7 @@ def _body(client: TestClient) -> dict[str, Any]:
 
 
 def test_symbol_set_and_test_sheet(client: TestClient) -> None:
-    assert len(client.get("/api/symbols").json()) == len(SYMBOLS) == 100
+    assert len(client.get("/api/symbols").json()) == len(SYMBOLS) == 255
     response = client.get("/api/symbols/test-sheet.pdf?paper=a4")
     assert response.status_code == 200
     assert response.content.startswith(b"%PDF")

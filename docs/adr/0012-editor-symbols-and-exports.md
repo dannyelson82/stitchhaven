@@ -1,6 +1,6 @@
 # 0012: Chart editor, StitchHaven symbols and chart exports
 
-- Status: accepted
+- Status: accepted (symbol count raised to 255 by ADR 0013)
 - Date: 2026-12-20
 
 ## Context

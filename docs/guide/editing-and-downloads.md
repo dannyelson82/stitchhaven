@@ -38,6 +38,7 @@ Under the chart:
 - Type a DMC number in **Add a DMC thread** and tap **Add**.
 - A thread nothing uses has a **Remove** button.
 - Tap a thread's coloured square to choose its symbol. Greyed-out symbols are taken.
+- A chart can have up to 255 threads, each with its own symbol.
 - Tick **Remember my symbols for new charts** to reuse your choices in charts you make
   later.
 
@@ -58,5 +59,6 @@ On a chart's **Statistics** page, under **Download**:
 
 ## Symbol test sheet
 Settings → **Chart symbols** → **Symbol test sheet**. Print it at 100 % ("actual
-size"). It shows every symbol at the real size for 11, 14 and 18 count. Circle any two
+size"). It shows all 255 symbols at the real size for 11, 14 and 18 count. The
+first four rows are used on every chart; the rest only on charts with over 100 threads. Circle any two
 you can't tell apart. **Forget my symbols** clears the remembered choices.

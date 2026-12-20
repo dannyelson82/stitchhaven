@@ -49,7 +49,8 @@ def test_sheet_pdf(paper: Paper = "letter") -> bytes:
     y += 18
     page.insert_text(
         (MARGIN, y + 9),
-        "Circle any two symbols you can't tell apart at arm's length.",
+        "Circle any two symbols you can't tell apart at arm's length. The first four rows "
+        "are used on every chart; the rest only on charts with over 100 threads.",
         fontname="helv",
         fontsize=9,
     )

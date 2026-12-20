@@ -14,11 +14,13 @@ def _colour(hex_code: str, count: int, key: str | None = None) -> SymbolColour:
     return SymbolColour(lab=hex_to_lab(hex_code), count=count, key=key)
 
 
-def test_the_set_has_100_distinct_safe_symbols() -> None:
+def test_the_set_has_255_distinct_safe_symbols() -> None:
     chars = [s.char for s in SYMBOLS]
-    assert len(chars) == 100 == len(set(chars))
+    assert len(chars) == 255 == len(set(chars))
     assert not NEVER & set(chars)
-    assert {s.tier for s in SYMBOLS} == {1, 2, 3}
+    assert {s.tier for s in SYMBOLS} == {1, 2, 3, 4}
+    # The first 100 are unchanged, so existing charts keep their symbols.
+    assert all(s.tier < 4 for s in SYMBOLS[:100])
 
 
 def test_the_font_draws_every_symbol() -> None:
@@ -60,10 +62,27 @@ def test_remembered_symbols_win_unless_they_clash() -> None:
     assert symbols[1] != "□" and BY_CHAR[symbols[1]].family != "square"
 
 
-def test_a_100_colour_chart_gets_100_symbols() -> None:
-    colours = [
-        _colour(f"#{(i * 37) % 256:02X}{(i * 91) % 256:02X}{(i * 53) % 256:02X}", 100 - i)
-        for i in range(100)
+def _many(n: int) -> list[SymbolColour]:
+    return [
+        _colour(f"#{(i * 37) % 256:02X}{(i * 91) % 256:02X}{(i * 53) % 256:02X}", n - i)
+        for i in range(n)
     ]
-    symbols = assign(colours)
+
+
+def test_a_100_colour_chart_gets_100_symbols() -> None:
+    symbols = assign(_many(100))
     assert len(set(symbols)) == 100
+
+
+def test_a_255_colour_chart_gets_255_symbols_and_256_is_too_many() -> None:
+    symbols = assign(_many(255))
+    assert len(set(symbols)) == 255
+    import pytest
+
+    with pytest.raises(ValueError):
+        assign(_many(256))
+
+
+def test_small_charts_only_use_the_first_100() -> None:
+    symbols = assign(_many(40))
+    assert all(BY_CHAR[s].tier < 4 for s in symbols)

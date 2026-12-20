@@ -16,10 +16,11 @@ from app.db import get_session
 from app.formats.chart import ChartData, ChartError
 from app.http import api_error
 from app.symbol_memory import remember
+from app.symbols import MAX_SYMBOLS
 
 router = APIRouter(tags=["edit"])
 SessionDep = Annotated[Session, Depends(get_session)]
-MAX_COLOURS = 100  # one StitchHaven symbol each
+MAX_COLOURS = MAX_SYMBOLS  # one StitchHaven symbol each
 
 
 class EditThreadIn(BaseModel):

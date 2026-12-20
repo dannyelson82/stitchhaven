@@ -2,7 +2,11 @@
 
 ``SYMBOLS`` is the set in the StitchHaven Symbols font (``app/data/fonts``), each with a
 shape family and a tier: 1 bold plain shapes and outlines, 2 partial/patterned shapes and
-signs, 3 letters and digits that can't be confused (no O/0, l/1/I, 6/9, b/d/p/q, ×).
+signs, 3 letters and digits that can't be confused (no O/0, l/1/I, 6/9, b/d/p/q, ×),
+4 the extra 155 that take a chart up to 255 threads: Greek and Cyrillic letters, money
+and maths signs, pictures (chess, zodiac, tools...). Tier 4 was picked by drawing every
+candidate at 18-count size and dropping any that looked like another symbol, turned or
+mirrored (see docs/adr/0013-255-symbols.md), then checked by eye.
 
 ``assign`` gives every colour of a chart a symbol:
 - colours closer than ΔE 15 never share a shape family;
@@ -71,6 +75,47 @@ def _symbols() -> tuple[Symbol, ...]:
     _add(s, "234578", "digit", 3)
     _add(s, "aehkmnrst", "lower", 3)
     _add(s, "ΩΣΦΨ", "greek", 3)
+    # Tier 4: only used once a chart has more colours than tiers 1-3 cover.
+    _add(s, "ДЖЛЦЧШЪЫЮѪ", "cyrillic", 4)
+    _add(s, "Θ", "greekcap", 4)
+    _add(s, "αβδζλπσε", "greeklower", 4)
+    _add(s, "жфюыч", "cyrlower", 4)
+    _add(s, "fgy", "latinlower", 4)
+    _add(s, "$€£¥¢₴₹₽₺₪", "currency", 4)
+    _add(s, "§¶®¤±÷?", "mark", 4)
+    _add(s, "√∫∂∈⊂≠≤∴∠∝⊢⋈⊻∓≜", "math", 4)
+    _add(s, "☈", "weather", 4)
+    _add(s, "☎", "phone", 4, bold=True)
+    _add(s, "☏", "phone", 4)
+    _add(s, "☑☒", "checkbox", 4)
+    _add(s, "☘❦❀", "plant", 4)
+    _add(s, "☚✌", "hand", 4)
+    _add(s, "☠☢☣⚠⚡", "hazard", 4)
+    _add(s, "☥✝✠", "cross", 4)
+    _add(s, "☪☭☮☯✡", "faith", 4)
+    _add(s, "☻", "face2", 4, bold=True)
+    _add(s, "☽", "moon", 4)
+    _add(s, "♀♂♅⚭", "planet", 4)
+    _add(s, "♈♉♋♌♍♎♏♐♑♓", "zodiac", 4)
+    _add(s, "♔♚♖♜♘♞", "chess", 4)
+    _add(s, "♬♭♮", "music", 4)
+    _add(s, "♻♿♨", "recycle", 4)
+    _add(s, "⚐⚱⛀⛃", "flag2", 4)
+    _add(s, "⚒⚓⚔⚖⚗⚛⚜", "tool", 4)
+    _add(s, "✂✆✇✈✉✎", "office", 4)
+    _add(s, "⌘", "office", 4, bold=True)
+    _add(s, "✔", "check", 4)
+    _add(s, "✴✺✻", "asterisk", 4)
+    _add(s, "✪✣", "star2", 4)
+    _add(s, "❖❡❣❥", "ornament", 4)
+    _add(s, "▰▱◔◫", "geo", 4)
+    _add(s, "➜", "arrow", 4)
+    _add(s, "ℵ℞№", "letterlike", 4)
+    _add(s, "▚▒", "block", 4, bold=True)
+    _add(s, "ÆŒ", "ligature", 4)
+    _add(s, "⌬⏏", "technical", 4)
+    _add(s, "⌨", "technical", 4, bold=True)
+    _add(s, "◘◙", "inverse", 4, bold=True)
     return tuple(s)
 
 
@@ -83,7 +128,8 @@ LIGHT_ORDER: tuple[Symbol, ...] = tuple(
 )
 BOLD_ORDER: tuple[Symbol, ...] = tuple(s for s in SYMBOLS if s.bold)
 
-assert len(SYMBOLS) == 100 and len(BY_CHAR) == 100
+MAX_SYMBOLS = 255  # palette indices 1-255 (0 is empty fabric)
+assert len(SYMBOLS) == MAX_SYMBOLS and len(BY_CHAR) == MAX_SYMBOLS
 
 
 @dataclass(frozen=True)
@@ -98,7 +144,7 @@ class SymbolColour:
 def assign(
     colours: Sequence[SymbolColour], remembered: Mapping[str, str] | None = None
 ) -> list[str]:
-    """A symbol for each colour, in the same order. Raises if there are over 100."""
+    """A symbol for each colour, in the same order. Raises if there are over 255."""
     n = len(colours)
     if n > len(SYMBOLS):
         raise ValueError(f"{n} colours, but only {len(SYMBOLS)} symbols")
