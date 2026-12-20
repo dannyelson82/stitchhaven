@@ -43,6 +43,7 @@ from app.db import get_session, get_session_factory
 from app.engine_d import detect_engine_d, is_scanned_pdf
 from app.engine_d.detect import EngineDPaletteEntry
 from app.fingerprint import compute_fingerprint
+from app.flosscross_pdf import detect_flosscross  # StitchHaven (ADR 0016)
 from app.http import api_error
 from app.imports_engine import (
     MAX_PREVIEW_DIMENSION,
@@ -380,7 +381,8 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
     detection_error: Exception | None = None
     detected: _Detected | None = None
     try:
-        type_a = detect_type_a(source_path) if is_pdf else None
+        # StitchHaven: FlossCross exports first, they share type A's result (ADR 0016).
+        type_a = (detect_flosscross(source_path) or detect_type_a(source_path)) if is_pdf else None
         if type_a is not None:
             detected = _Detected(
                 grid_type="A",

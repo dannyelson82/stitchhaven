@@ -885,6 +885,8 @@ export const fr = {
   "import.warning.detection.d_colours_need_threads": "Les couleurs d'une photo ou d'un scan sont approximatives : à l'étape Palette, donnez à chaque couleur son code DMC (la légende de la grille l'indique).",
   "import.warning.detection.d_unsure": "{count} cases sont incertaines : vérifiez-les dans la grille.",
   "import.warning.detection.d_small_squares": "Les cases ne font qu'environ {pixels} pixels de large sur cette image : certains symboles peuvent être mal lus. Une photo plus proche ou plus nette (une page de grille à la fois) se lit mieux.",
+  "import.warning.detection.flosscross_read": "Lu comme une grille FlossCross : {threads} fils d'après la légende, sur {pages} page(s) de grille. Les symboles sont reconnus d'après leur forme dans la police de la grille.",
+  "import.warning.detection.flosscross_unmatched": "{count} case(s) ont un symbole absent de la légende : elles ont été laissées vides. Peignez-les à la main.",
 } as const;
 
 export type TranslationKey = keyof typeof fr;

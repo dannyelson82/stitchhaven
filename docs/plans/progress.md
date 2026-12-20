@@ -37,6 +37,14 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## FlossCross PDF reader (branch `flosscross-pdf`, from `main`)
+ADR 0016. The owner sent a FlossCross "Pattern Keeper" PDF export (in the test folder,
+`pk-exports/`). New `app/flosscross_pdf.py`, tried before type A: symbols matched by
+glyph id, grid from the line lattice, pages placed by ruler numbers, colours from the
+shipped thread table. The owner's chart: 150 × 150, 25 threads, every square right.
+Tests on made-up FlossCross-style PDFs (one page, two pages, no rulers, other PDFs,
+upload); a real-file test runs when `STITCHHAVEN_TESTCHARTS` is set.
+
 ## Phase 0.9 (part 1): engine D, photos and scans (branch `phase-0.9`, from `main`)
 ADR 0015. Built:
 - `app/engine_d/`: page finding and straightening, grid lines with per-line lean,
