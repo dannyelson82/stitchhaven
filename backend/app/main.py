@@ -24,6 +24,7 @@ from app.api.auth import router as auth_router
 from app.api.backup import router as backup_router
 from app.api.comfort import router as comfort_router
 from app.api.create import router as create_router
+from app.api.exports import router as exports_router
 from app.api.formats import router as formats_router
 from app.api.health import router as health_router
 from app.api.imports import router as imports_router
@@ -169,6 +170,8 @@ def create_app() -> FastAPI:
     # StitchHaven (phase 0.6): Create mode (picture → chart).
     app.include_router(create_router, prefix="/api", dependencies=protected)
     app.include_router(share_router, prefix="/api", dependencies=protected)
+    # StitchHaven (phase 0.7): PDF, PNG and CSV downloads.
+    app.include_router(exports_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

@@ -20,6 +20,8 @@ from pathlib import Path
 from app.colour import delta_e_2000
 
 FONT_PATH = Path(__file__).resolve().parent / "data" / "fonts" / "StitchHavenSymbols.ttf"
+# Same glyphs under another name, for small keys beside a chart (see tools/build_symbol_font.py).
+KEY_FONT_PATH = FONT_PATH.with_name("StitchHavenKey.ttf")
 LOOK_ALIKE_DELTA_E = 15.0
 
 
