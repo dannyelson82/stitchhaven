@@ -214,6 +214,13 @@ class ProgressSyncRequest(BaseModel):
     device: str | None = Field(
         default=None, max_length=64, description="StitchHaven: which device sent this."
     )
+    source: str | None = Field(
+        default=None,
+        pattern=r"^import:[a-z0-9-]{1,40}$",
+        description="StitchHaven: set for imported progress (``import:<app>``); such a "
+        "change isn't counted as stitching done today, and doesn't move the last-stitch "
+        "marker. Undoing an import sends the same source.",
+    )
 
 
 class ProgressSyncResponse(BaseModel):

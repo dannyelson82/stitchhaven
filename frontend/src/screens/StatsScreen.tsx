@@ -34,6 +34,8 @@ interface StatsScreenProps {
   onChartChanged?: () => void;
   /** StitchHaven (phase 0.7): open the chart editor. */
   onEdit?: () => void;
+  /** StitchHaven (phase 0.8): open Import progress. */
+  onImportProgress?: () => void;
 }
 
 export function StatsScreen({
@@ -44,6 +46,7 @@ export function StatsScreen({
   sessions,
   onChartChanged,
   onEdit,
+  onImportProgress,
 }: StatsScreenProps) {
   const t = useT();
   const formatNumber = useNumberFormat();
@@ -80,6 +83,16 @@ export function StatsScreen({
             onClick={onEdit}
           >
             {t("sh.editor.open")}
+          </button>
+        )}
+        {onImportProgress !== undefined && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
+            onClick={onImportProgress}
+          >
+            {t("sh.progressImport.open")}
           </button>
         )}
         <a

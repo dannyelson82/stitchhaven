@@ -12,6 +12,8 @@ app's help.
   three versions, start stitching.
 - [Editing a chart and downloading it](editing-and-downloads.md): the editor's tools,
   symbols, saving without losing progress, PDFs for Pattern Keeper and printing.
+- [Importing progress](importing-progress.md): copy finished stitches from a screenshot
+  of another app or a photo of a highlighted paper chart.
 - [Threads](threads.md): shopping list, stash, checking colours against your threads,
   converting DMC ↔ Anchor.
 - [Use it away from home and offline](remote-access.md): HTTPS with Tailscale Serve or a

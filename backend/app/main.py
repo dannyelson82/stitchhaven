@@ -32,6 +32,7 @@ from app.api.imports import router as imports_router
 from app.api.patterns import router as patterns_router
 from app.api.people import admin_router as people_admin_router
 from app.api.people import invite_router, share_router
+from app.api.progress_import import router as progress_import_router
 from app.api.recipes import router as recipes_router
 from app.api.symbols import router as symbols_router
 from app.api.threads import router as threads_router
@@ -176,6 +177,8 @@ def create_app() -> FastAPI:
     app.include_router(exports_router, prefix="/api", dependencies=protected)
     app.include_router(edit_router, prefix="/api", dependencies=protected)
     app.include_router(symbols_router, prefix="/api", dependencies=protected)
+    # StitchHaven (phase 0.8): progress from other apps (screenshots, paper charts).
+    app.include_router(progress_import_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

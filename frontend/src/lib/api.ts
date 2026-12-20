@@ -52,7 +52,7 @@ export function translateApiError(t: Translate, error: unknown): string {
   return t("error.unknown");
 }
 
-async function errorFrom(response: Response): Promise<ApiError> {
+export async function errorFrom(response: Response): Promise<ApiError> {
   try {
     const body = (await response.json()) as { detail?: unknown };
     const detail = body.detail;
