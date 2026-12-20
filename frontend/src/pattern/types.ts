@@ -86,6 +86,8 @@ export interface Pattern {
   readonly backstitch: readonly BackstitchSegment[];
   readonly frenchKnots: readonly FrenchKnot[];
   readonly palette: readonly PaletteEntry[];
+  /** StitchHaven: who shared this chart with you, if someone did (ADR 0011). */
+  readonly sharedBy?: string;
 }
 
 /**

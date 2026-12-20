@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import audit
+from app import audit, ownership
 from app.auth import passwords, sessions
 from app.auth.deps import (
     API_KEY_HASH,
@@ -90,6 +90,7 @@ class AuthState(BaseModel):
     username: str | None = None
     method: str | None = None
     csrf_token: str
+    is_admin: bool = False  # StitchHaven: shows the People screen (ADR 0011)
 
 
 class ApiKeyInfo(BaseModel):
@@ -142,6 +143,7 @@ def _state(
         username=user.username if user else None,
         method=method,
         csrf_token=_csrf_token(request, response),
+        is_admin=bool(user and user.is_admin),
     )
 
 
@@ -161,6 +163,7 @@ def auth_state(request: Request, response: Response, session: SessionDep) -> Aut
         username=principal.username if principal else None,
         method=principal.kind if principal else None,
         csrf_token=_csrf_token(request, response),
+        is_admin=bool(principal and principal.is_admin),
     )
 
 
@@ -187,6 +190,7 @@ def setup(
     except IntegrityError:
         session.rollback()
         raise api_error(409, "setup_already_done") from None
+    ownership.claim_unowned(session, user.id)  # StitchHaven: ADR 0011
     ip = client_ip(request)
     token = sessions.create(
         session,
@@ -233,6 +237,11 @@ def login(
         raise api_error(401, "invalid_credentials")
 
     throttle.success(keys)
+    # StitchHaven: a disabled account can't sign in (ADR 0011).
+    if user.disabled_at is not None:
+        audit.record(session, user.username, "login.disabled", ip)
+        session.commit()
+        raise api_error(403, "account_disabled")
     if passwords.needs_rehash(user.password_hash):
         user.password_hash = passwords.hash_password(body.password)
     token = sessions.create(

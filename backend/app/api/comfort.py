@@ -186,6 +186,7 @@ def add_parking(
 def delete_parking(
     pattern_id: str, mark_id: str, session: Annotated[Session, Depends(get_session)]
 ) -> None:
+    _pattern(session, pattern_id)  # StitchHaven: only your own charts (ADR 0011)
     mark = session.get(ParkingMark, mark_id)
     if mark is None or mark.pattern_id != pattern_id:
         raise api_error(404, "parking_not_found")
@@ -274,6 +275,7 @@ def delete_unpick(
     session: Annotated[Session, Depends(get_session)],
     principal: UserDep,
 ) -> None:
+    _pattern(session, pattern_id)  # StitchHaven: only your own charts (ADR 0011)
     flag = session.get(UnpickFlag, flag_id)
     if flag is None or flag.pattern_id != pattern_id:
         raise api_error(404, "unpick_not_found")

@@ -165,6 +165,7 @@ export function App() {
           // Only on patterns that really live on the server: neither the
           // built-in demo nor a library read from the offline cache.
           {...(library.source === "server" && {
+            canShare: true, // StitchHaven (ADR 0011)
             onDuplicate: async (patternId: string, name: string) => {
               await duplicatePattern(patternId, name);
               await library.refresh();

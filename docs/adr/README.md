@@ -12,6 +12,7 @@
 | [0008](0008-stitching-comfort.md) | Stitching comfort (parking, unpick, stats by day, gestures) |
 | [0009](0009-threads-and-colour.md) | Threads and colour (catalogue, calibration, P3, stash, shopping) |
 | [0010](0010-create-mode-conversion.md) | Create mode conversion (picture → chart), CPU only with numpy and Pillow |
+| [0011](0011-user-accounts-and-sharing.md) | User accounts, invite links and sharing charts |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.

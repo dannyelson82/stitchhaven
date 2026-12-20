@@ -66,7 +66,10 @@ class Pattern(Base):
     __tablename__ = "patterns"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    owner_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    owner_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    # StitchHaven: a chart shared by someone else is their copy; who sent it (ADR 0011).
+    shared_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    shared_from: Mapped[str | None] = mapped_column(String(32), nullable=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     source_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
     source_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -306,6 +309,8 @@ class ImportJob(Base):
     __tablename__ = "import_jobs"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # StitchHaven: who uploaded it (ADR 0011).
+    owner_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="ready")
     kind: Mapped[str] = mapped_column(String(8), nullable=False)
     pattern_id: Mapped[str | None] = mapped_column(

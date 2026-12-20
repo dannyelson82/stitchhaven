@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app import audit
+from app import audit, ownership
 from app.auth.deps import UserDep
 from app.auto_backup import is_auto_backup_enabled, set_auto_backup_enabled
 from app.backup import BackupFormatError, build_backup, restore_backup
@@ -30,7 +30,8 @@ router = APIRouter(prefix="/backup", tags=["backup"])
     response_class=Response,
 )
 def export_backup(session: Annotated[Session, Depends(get_session)]) -> Response:
-    document = build_backup(session)
+    with ownership.unscoped(session):  # StitchHaven: everyone's charts (admins only)
+        document = build_backup(session)
     filename = f"stitchhaven-{datetime.now(UTC):%Y-%m-%d}.json"
     return Response(
         content=document.model_dump_json(),
@@ -50,7 +51,8 @@ def restore(
     principal: UserDep,
 ) -> BackupRestoreSummary:
     try:
-        summary = restore_backup(session, document)
+        with ownership.unscoped(session):  # StitchHaven: replaces everyone's data
+            summary = restore_backup(session, document)
     except BackupFormatError as error:
         raise api_error(400, error.code, **error.params) from error
     # StitchHaven: a restore replaces everything, so it goes in the audit log (ADR 0003).

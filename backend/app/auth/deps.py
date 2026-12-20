@@ -15,6 +15,7 @@ from fastapi import Depends, Request
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
+from app import ownership
 from app.auth import sessions
 from app.auth.tokens import hash_token, tokens_equal
 from app.config import get_settings
@@ -124,11 +125,20 @@ def require_user(request: Request, session: Annotated[Session, Depends(get_sessi
     principal = find_principal(request, session)
     if principal is None:
         raise api_error(401, "not_authenticated")
+    # StitchHaven: from here on, chart queries only see this person's charts (ADR 0011).
+    ownership.scope(session, principal.user_id, principal.is_admin)
     if principal.kind == "session" and request.method not in SAFE_METHODS:
         cookie = request.cookies.get(CSRF_COOKIE) or ""
         header = request.headers.get(CSRF_HEADER) or ""
         if not cookie or not header or not tokens_equal(cookie, header):
             raise api_error(403, "csrf_failed")
+    return principal
+
+
+def require_admin(principal: Annotated[Principal, Depends(require_user)]) -> Principal:
+    """StitchHaven: admins only (accounts, full backup and restore; ADR 0011)."""
+    if not principal.is_admin:
+        raise api_error(403, "admin_required")
     return principal
 
 

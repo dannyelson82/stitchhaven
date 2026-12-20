@@ -11,9 +11,11 @@ export interface AuthState {
   username: string | null;
   method: "session" | "api_key" | null;
   csrf_token: string;
+  /** Admins see Settings → People (ADR 0011). */
+  is_admin?: boolean;
 }
 
-async function authRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await apiFetch(`/api${path}`, {
     ...init,
     headers: { Accept: "application/json", "Content-Type": "application/json" },
@@ -72,3 +74,27 @@ export function changePassword(currentPassword: string, newPassword: string): Pr
 }
 
 export const PASSWORD_MIN_LENGTH = 10;
+
+// --- invite links (ADR 0011) -------------------------------------------------------
+
+export interface InviteCheck {
+  valid: boolean;
+  expires_at?: string | null;
+}
+
+export function checkInvite(token: string): Promise<InviteCheck> {
+  return authRequest<InviteCheck>(`/invites/${encodeURIComponent(token)}`);
+}
+
+export function acceptInvite(token: string, username: string, password: string): Promise<AuthState> {
+  return authRequest<AuthState>(`/invites/${encodeURIComponent(token)}/accept`, {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+/** The invite token when the page was opened from an invite link (`/invite/<token>`). */
+export function inviteTokenFromLocation(): string | null {
+  const match = /^\/invite\/([A-Za-z0-9_-]{16,128})\/?$/.exec(window.location.pathname);
+  return match ? match[1]! : null;
+}

@@ -82,6 +82,7 @@ class PatternSummary(BaseModel):
     percent: int
     created_at: datetime
     updated_at: datetime
+    shared_by: str | None = None  # StitchHaven: who shared it with you (ADR 0011)
 
 
 class PatternDetail(BaseModel):
@@ -96,6 +97,7 @@ class PatternDetail(BaseModel):
     created_at: datetime
     updated_at: datetime
     palette: list[PaletteEntryOut]
+    shared_by: str | None = None  # StitchHaven: who shared it with you (ADR 0011)
 
     model_config = {"from_attributes": True}
 
