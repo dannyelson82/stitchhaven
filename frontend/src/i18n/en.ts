@@ -867,4 +867,6 @@ export const en: Record<TranslationKey, string> = {
   "import.warning.detection.d_colours_need_threads": "Colours in a photo or scan are only approximate: in the Palette step, give each colour its DMC code (the chart's key tells you).",
   "import.warning.detection.d_unsure": "{count} squares are uncertain: check them in the grid.",
   "import.warning.detection.d_small_squares": "The squares are only about {pixels} pixels wide in this picture, so some symbols may be misread. A closer or sharper photo (one chart page at a time) reads better.",
+  "import.warning.detection.flosscross_read": "Read as a FlossCross chart: {threads} threads from the key, on {pages} grid page(s). Symbols are matched by their shape in the chart's font.",
+  "import.warning.detection.flosscross_unmatched": "{count} square(s) have a symbol that isn't in the key: they were left empty. Paint them in by hand.",
 };

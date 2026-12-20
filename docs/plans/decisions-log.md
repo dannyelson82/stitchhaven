@@ -62,3 +62,4 @@ Full reasoning in the linked ADR.
 | 2026-12-20 | Activity history leaves out changes that aren't stitching (imports, chart edits) | They were counted as today's stitches in the history chart | Revert the filter in `get_activity` (`app/api/patterns.py`) |
 | 2026-12-20 | Engine D reads photos, scans and image-only PDFs into the import wizard without AI ([ADR 0015](../adr/0015-engine-d-photos-and-scans.md)) | SPEC §5.3; every step works by hand, AI later only speeds it up | Stop calling `detect_engine_d` in `app/api/imports.py` |
 | 2026-12-20 | OpenCV (headless) added as a backend dependency (ADR 0015) | Page finding, line masks, perspective and resampling | Remove with engine D |
+| 2026-12-20 | FlossCross PDF exports get their own reader, matching symbols by glyph id ([ADR 0016](../adr/0016-flosscross-pdf-reader.md)) | The owner's first real chart; the inherited readers don't take it | Remove `detect_flosscross` from `app/api/imports.py` |

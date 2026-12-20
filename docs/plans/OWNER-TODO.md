@@ -90,6 +90,11 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | 5–10 designer PDF charts you own | `designer-charts/` | Phases 0.6–0.7, 0.9 |
 | An Android phone or tablet with Pattern Keeper | — | Phases 0.7–0.8 |
 | A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | No longer needed: one of the inherited test PDFs is that export, and its header names are used |
+| A FlossCross "Pattern Keeper" PDF export | `pk-exports/` | **Done 20 Dec 2026**: received, reads with every square right. More FlossCross charts, especially one with half stitches or backstitch, or over several pages, would still help |
+| 3–5 phone photos of single printed chart pages (symbol and colour charts; one at an angle, one in poor light) | `chart-photos/` | Phase 0.9 photo import: checks on real pictures |
+| 1–2 scans of a chart page (image or PDF) | `chart-photos/` | Phase 0.9 scan import |
+| One chart photographed in overlapping parts from different angles, including one steep shot | `photo-sets/<chart name>/` | Joining several photos into one chart |
+| A chart over several pages, one photo per page | `photo-sets/<chart name>/` | Multi-page photo import |
 | Progress export files from Pattern Keeper, Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 file importers (**pending**; screenshot and paper-photo import work without them). For each app: the chart file, its progress export, and a screenshot of that app's per-colour "done" counts |
 
 ## 8. Ollama for local AI (phase 0.10, not urgent)

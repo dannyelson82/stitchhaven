@@ -13,6 +13,11 @@
 | [0009](0009-threads-and-colour.md) | Threads and colour (catalogue, calibration, P3, stash, shopping) |
 | [0010](0010-create-mode-conversion.md) | Create mode conversion (picture → chart), CPU only with numpy and Pillow |
 | [0011](0011-user-accounts-and-sharing.md) | User accounts, invite links and sharing charts |
+| [0012](0012-editor-symbols-and-exports.md) | Chart editor, StitchHaven symbols and chart exports |
+| [0013](0013-255-symbols.md) | 255 chart symbols (up to 255 threads per chart) |
+| [0014](0014-progress-import-from-pictures.md) | Importing progress from screenshots and paper chart photos |
+| [0015](0015-engine-d-photos-and-scans.md) | Engine D, charts from photos and scans (without AI) |
+| [0016](0016-flosscross-pdf-reader.md) | Reader for FlossCross PDF charts |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.
