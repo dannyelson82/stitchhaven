@@ -8,7 +8,7 @@ import { useT } from "../i18n";
 import type { TranslationKey } from "../i18n/fr";
 import { fetchGrid, fetchPatternDetail, translateApiError } from "../lib/api";
 import { base64ToBytes, decodeUint16Layer } from "../lib/codec";
-import { saveChartEdit, type ChartEditResult } from "../lib/shExports";
+import { fetchSymbols, saveChartEdit, type ChartEditResult, type ChartSymbol } from "../lib/shExports";
 import { fetchThreads, type Thread } from "../lib/shThreads";
 import { useTheme } from "../lib/theme";
 import { drawGrid, onSymbolImageLoaded, readGridTheme, type GridView } from "../pattern/render";
@@ -16,6 +16,14 @@ import {
   addKnot,
   addLine,
   addThread,
+  clearRegion,
+  LAYER_KINDS,
+  moveRegion,
+  normaliseRegion,
+  respectProtection,
+  visibleChart,
+  type LayerKind,
+  type Region,
   eraseNear,
   floodFill,
   HALF_BACKWARD,
@@ -25,6 +33,7 @@ import {
   setFull,
   setHalf,
   setQuarter,
+  setSymbol,
   snapHalf,
   toEditBody,
   type EditChart,
@@ -33,18 +42,31 @@ import { drawStitchedPreview } from "../pattern/shStitchedPreview";
 import type { Pattern } from "../pattern/types";
 import { BackIcon, MinusIcon, PlusIcon } from "./Icons";
 
-type Tool = "pencil" | "fill" | "replace" | "half" | "quarter" | "backstitch" | "knot" | "erase" | "pan";
+type Tool =
+  | "pencil"
+  | "fill"
+  | "replace"
+  | "select"
+  | "half"
+  | "quarter"
+  | "backstitch"
+  | "knot"
+  | "erase"
+  | "protect"
+  | "pan";
 type Mode = "symbols" | "colour" | "stitched";
 
 const TOOLS: { tool: Tool; label: TranslationKey }[] = [
   { tool: "pencil", label: "sh.editor.tool.pencil" },
   { tool: "fill", label: "sh.editor.tool.fill" },
   { tool: "replace", label: "sh.editor.tool.replace" },
+  { tool: "select", label: "sh.editor.tool.select" },
   { tool: "half", label: "sh.editor.tool.half" },
   { tool: "quarter", label: "sh.editor.tool.quarter" },
   { tool: "backstitch", label: "sh.editor.tool.backstitch" },
   { tool: "knot", label: "sh.editor.tool.knot" },
   { tool: "erase", label: "sh.editor.tool.erase" },
+  { tool: "protect", label: "sh.editor.tool.protect" },
   { tool: "pan", label: "sh.editor.tool.pan" },
 ];
 const MODES: { mode: Mode; label: TranslationKey }[] = [
@@ -55,8 +77,13 @@ const MODES: { mode: Mode; label: TranslationKey }[] = [
 const MAX_UNDO = 60;
 const MIN_CELL = 2;
 const MAX_CELL = 64;
-// Placeholders for threads added in the editor; the server picks the real symbol on save.
-const NEW_SYMBOLS = "★✚♥♦♣♠▲●■◆✿☀☂☘";
+const REMEMBER_KEY = "stitchhaven.rememberSymbols";
+const LAYER_LABELS: Record<LayerKind, TranslationKey> = {
+  full: "sh.editor.layer.full",
+  part: "sh.editor.layer.part",
+  backstitch: "sh.editor.layer.backstitch",
+  knots: "sh.editor.layer.knots",
+};
 
 async function loadChart(patternId: string): Promise<EditChart> {
   const [detail, grid] = await Promise.all([fetchPatternDetail(patternId), fetchGrid(patternId)]);
@@ -114,6 +141,13 @@ function counts(chart: EditChart): number[] {
   return out;
 }
 
+function toggle<T>(set: ReadonlySet<T>, item: T): ReadonlySet<T> {
+  const next = new Set(set);
+  if (next.has(item)) next.delete(item);
+  else next.add(item);
+  return next;
+}
+
 interface Props {
   patternId: string;
   wide: boolean;
@@ -143,6 +177,30 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [catalogue, setCatalogue] = useState<Thread[] | null>(null);
   const [newCode, setNewCode] = useState("");
+  const [pickerFor, setPickerFor] = useState<number | null>(null);
+  // Session-only helpers (not saved with the chart; see ADR 0012).
+  const [mask, setMask] = useState<Uint8Array | null>(null);
+  const [protecting, setProtecting] = useState(true);
+  const [hidden, setHidden] = useState<ReadonlySet<LayerKind>>(new Set());
+  const [locked, setLocked] = useState<ReadonlySet<LayerKind>>(new Set());
+  const [selection, setSelection] = useState<Region | null>(null);
+  const [moveBy, setMoveBy] = useState<{ dx: number; dy: number } | null>(null);
+  const [trace, setTrace] = useState<{ image: HTMLImageElement; url: string; opacity: number } | null>(null);
+  const maskRef = useRef(mask);
+  maskRef.current = mask;
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
+  const selectFrom = useRef<{ x: number; y: number } | null>(null);
+  const moveFrom = useRef<{ x: number; y: number } | null>(null);
+  const guard = useCallback(
+    (before: EditChart, after: EditChart) => respectProtection(before, after, maskRef.current, lockedRef.current),
+    [],
+  );
+  useEffect(() => () => {
+    if (trace !== null) URL.revokeObjectURL(trace.url);
+  }, [trace]);
+  const [symbolSet, setSymbolSet] = useState<ChartSymbol[] | null>(null);
+  const [rememberSymbols, setRememberSymbols] = useState(() => localStorage.getItem(REMEMBER_KEY) === "1");
 
   const chartRef = useRef<EditChart | null>(null);
   chartRef.current = chart;
@@ -181,7 +239,13 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const pattern = useMemo(() => (chart ? toPattern(chart, patternId) : null), [chart, patternId]);
+  // What's drawn: hidden layers left out, and a selection being dragged shown in place.
+  const shown = useMemo(() => {
+    if (chart === null) return null;
+    const moved = selection !== null && moveBy !== null ? guard(chart, moveRegion(chart, selection, moveBy.dx, moveBy.dy)) : chart;
+    return visibleChart(moved, hidden);
+  }, [chart, selection, moveBy, hidden, guard]);
+  const pattern = useMemo(() => (shown ? toPattern(shown, patternId) : null), [shown, patternId]);
   const used = useMemo(() => (chart ? counts(chart) : []), [chart]);
 
   // Draw.
@@ -189,24 +253,59 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
   useEffect(() => onSymbolImageLoaded(() => setSymbolTick((v) => v + 1)), []);
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (canvas === null || chart === null || pattern === null) return;
+    if (canvas === null || shown === null || pattern === null) return;
     const draw = (): void => {
       if (mode === "stitched") {
-        drawStitchedPreview(canvas, chart, view, "#F4F1EA");
+        drawStitchedPreview(canvas, shown, view, "#F4F1EA");
       } else {
         drawGrid(canvas, {
           pattern,
-          done: mode === "colour" ? new Uint8Array(chart.full.length).fill(1) : null,
+          done: mode === "colour" ? new Uint8Array(shown.full.length).fill(1) : null,
           view,
           theme: readGridTheme(canvas),
           highlight: 0,
           symbolsOnMarked: false,
         });
       }
+      const g = canvas.getContext("2d");
+      if (g === null) return;
+      const accent = getComputedStyle(canvas).getPropertyValue("--color-accent").trim() || "#d97706";
+      const sx = (x: number): number => (x - view.x0) * view.cell;
+      const sy = (y: number): number => (y - view.y0) * view.cell;
+      if (trace !== null) {
+        g.globalAlpha = trace.opacity;
+        g.drawImage(trace.image, sx(0), sy(0), shown.width * view.cell, shown.height * view.cell);
+        g.globalAlpha = 1;
+      }
+      if (mask !== null) {
+        // Protected squares: a diagonal hatch.
+        g.strokeStyle = accent;
+        g.lineWidth = 1;
+        g.beginPath();
+        const x0 = Math.max(0, Math.floor(view.x0));
+        const y0 = Math.max(0, Math.floor(view.y0));
+        const x1 = Math.min(shown.width, Math.ceil(view.x0 + canvas.clientWidth / view.cell));
+        const y1 = Math.min(shown.height, Math.ceil(view.y0 + canvas.clientHeight / view.cell));
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            if (mask[y * shown.width + x] !== 1) continue;
+            g.moveTo(sx(x), sy(y + 1));
+            g.lineTo(sx(x + 1), sy(y));
+          }
+        }
+        g.stroke();
+      }
+      if (selection !== null) {
+        const dx = moveBy?.dx ?? 0;
+        const dy = moveBy?.dy ?? 0;
+        g.strokeStyle = accent;
+        g.lineWidth = 2;
+        g.setLineDash([6, 4]);
+        g.strokeRect(sx(selection.x0 + dx), sy(selection.y0 + dy), (selection.x1 - selection.x0) * view.cell, (selection.y1 - selection.y0) * view.cell);
+        g.setLineDash([]);
+      }
       if (lineStart !== null) {
-        const g = canvas.getContext("2d");
-        if (g === null) return;
-        g.strokeStyle = getComputedStyle(canvas).getPropertyValue("--color-accent").trim() || "#d97706";
+        g.strokeStyle = accent;
         g.lineWidth = 2;
         g.beginPath();
         g.arc((lineStart.x - view.x0) * view.cell, (lineStart.y - view.y0) * view.cell, Math.max(5, view.cell * 0.3), 0, Math.PI * 2);
@@ -217,7 +316,7 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [chart, pattern, view, mode, lineStart, resolved, symbolTick]);
+  }, [shown, pattern, view, mode, lineStart, resolved, symbolTick, trace, mask, selection, moveBy]);
 
   // History.
   const commit = useCallback((before: EditChart, after: EditChart) => {
@@ -229,12 +328,12 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
     (change: (current: EditChart) => EditChart) => {
       const current = chartRef.current;
       if (current === null) return;
-      const next = change(current);
+      const next = guard(current, change(current));
       if (next === current) return;
       commit(current, next);
       setChart(next);
     },
-    [commit],
+    [commit, guard],
   );
   const undo = useCallback(() => {
     setPast((list) => {
@@ -327,6 +426,18 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
     }
   };
 
+  const protectAt = (x: number, y: number): void => {
+    if (chart === null || x < 0 || y < 0 || x >= chart.width || y >= chart.height) return;
+    const i = y * chart.width + x;
+    const value = protecting ? 1 : 0;
+    setMask((current) => {
+      if ((current?.[i] ?? 0) === value) return current;
+      const next = current !== null ? current.slice() : new Uint8Array(chart.width * chart.height);
+      next[i] = value;
+      return next;
+    });
+  };
+
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (chart === null) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -345,6 +456,23 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
       return;
     }
     const { gx, gy } = pointAt(event);
+    const sqX = Math.floor(gx);
+    const sqY = Math.floor(gy);
+    if (tool === "select") {
+      if (selection !== null && sqX >= selection.x0 && sqX < selection.x1 && sqY >= selection.y0 && sqY < selection.y1) {
+        moveFrom.current = { x: sqX, y: sqY };
+        setMoveBy({ dx: 0, dy: 0 });
+      } else {
+        selectFrom.current = { x: sqX, y: sqY };
+        setSelection(normaliseRegion(sqX, sqY, sqX, sqY, chart));
+      }
+      return;
+    }
+    if (tool === "protect") {
+      protectAt(sqX, sqY);
+      selectFrom.current = { x: sqX, y: sqY };
+      return;
+    }
     if (active === 0 && tool !== "erase") return;
     switch (tool) {
       case "fill":
@@ -375,7 +503,7 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
       }
       default:
         strokeBase.current = chart;
-        setChart(paintAt(gx, gy, chart));
+        setChart(guard(chart, paintAt(gx, gy, chart)));
     }
   };
 
@@ -394,9 +522,20 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
       return;
     }
     const current = chartRef.current;
+    const { gx, gy } = pointAt(event);
+    const sqX = Math.floor(gx);
+    const sqY = Math.floor(gy);
+    if (tool === "select" && current !== null) {
+      if (moveFrom.current !== null) setMoveBy({ dx: sqX - moveFrom.current.x, dy: sqY - moveFrom.current.y });
+      else if (selectFrom.current !== null) setSelection(normaliseRegion(selectFrom.current.x, selectFrom.current.y, sqX, sqY, current));
+      return;
+    }
+    if (tool === "protect") {
+      if (selectFrom.current !== null) protectAt(sqX, sqY);
+      return;
+    }
     if (strokeBase.current !== null && current !== null) {
-      const { gx, gy } = pointAt(event);
-      const next = paintAt(gx, gy, current);
+      const next = guard(current, paintAt(gx, gy, current));
       if (next !== current) setChart(next);
     }
   };
@@ -405,6 +544,14 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
     panFrom.current = null;
+    selectFrom.current = null;
+    if (moveFrom.current !== null && selection !== null && moveBy !== null) {
+      const { dx, dy } = moveBy;
+      apply((c) => moveRegion(c, selection, dx, dy));
+      setSelection({ x0: selection.x0 + dx, y0: selection.y0 + dy, x1: selection.x1 + dx, y1: selection.y1 + dy });
+    }
+    moveFrom.current = null;
+    setMoveBy(null);
     const base = strokeBase.current;
     const current = chartRef.current;
     if (base !== null && current !== null) commit(base, current);
@@ -427,8 +574,8 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
       setError(t("sh.editor.tooManyThreads"));
       return;
     }
-    const usedSymbols = new Set(chart.palette.map((p) => p.symbol));
-    const symbol = [...NEW_SYMBOLS].find((s) => !usedSymbols.has(s)) ?? "?";
+    // "?" until saved: the server picks a free StitchHaven symbol unless one is chosen here.
+    const symbol = "?";
     apply((c) =>
       addThread(c, { brand: thread.brand, code: thread.code, name: thread.name, rgb_hex: thread.original_hex, hex: thread.hex, symbol }),
     );
@@ -445,12 +592,12 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
     try {
       if (!confirmed) {
         const preview = await saveChartEdit(patternId, toEditBody(chart, true));
-        if (preview.progress_lost > 0) {
+        if (preview.progress_lost > 0 || preview.symbol_clashes.length > 0) {
           setConfirm(preview);
           return;
         }
       }
-      await saveChartEdit(patternId, toEditBody(chart, false));
+      await saveChartEdit(patternId, toEditBody(chart, false, rememberSymbols));
       setSavedChart(chart);
       setConfirm(null);
       onClose(true);
@@ -522,6 +669,29 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
             </button>
           </span>
         )}
+        {tool === "select" && selection !== null && (
+          <span className="sh-editor-sub">
+            <button type="button" className="sh-chip" onClick={() => apply((c) => clearRegion(c, selection))}>
+              {t("sh.editor.clearSelection")}
+            </button>
+            <button type="button" className="sh-chip" onClick={() => setSelection(null)}>
+              {t("sh.editor.deselect")}
+            </button>
+          </span>
+        )}
+        {tool === "protect" && (
+          <span className="sh-editor-sub">
+            <button type="button" className="sh-chip" aria-pressed={protecting} onClick={() => setProtecting(true)}>
+              {t("sh.editor.protectOn")}
+            </button>
+            <button type="button" className="sh-chip" aria-pressed={!protecting} onClick={() => setProtecting(false)}>
+              {t("sh.editor.protectOff")}
+            </button>
+            <button type="button" className="sh-chip" disabled={mask === null} onClick={() => setMask(null)}>
+              {t("sh.editor.protectClear")}
+            </button>
+          </span>
+        )}
         {lineStart !== null && (
           <button type="button" className="sh-chip" onClick={() => setLineStart(null)}>
             {t("sh.editor.endLine")}
@@ -547,6 +717,43 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
                 {t(label)}
               </button>
             ))}
+            {trace === null ? (
+              <label className="sh-chip">
+                {t("sh.editor.trace")}
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file === undefined) return;
+                    // Stays on this device: the picture is never uploaded.
+                    const url = URL.createObjectURL(file);
+                    const image = new Image();
+                    image.onload = () => setTrace({ image, url, opacity: 0.4 });
+                    image.src = url;
+                  }}
+                />
+              </label>
+            ) : (
+              <span className="sh-editor-sub">
+                <label className="sh-editor-trace">
+                  {t("sh.editor.traceOpacity")}
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={0.9}
+                    step={0.05}
+                    value={trace.opacity}
+                    onChange={(event) => setTrace({ ...trace, opacity: Number(event.target.value) })}
+                  />
+                </label>
+                <button type="button" className="sh-chip" onClick={() => setTrace(null)}>
+                  {t("sh.editor.traceRemove")}
+                </button>
+              </span>
+            )}
             <button type="button" className="sh-chip" aria-label={t("track.zoomOut")} onClick={() => zoomButton(1 / 1.4)}>
               <MinusIcon size={16} />
             </button>
@@ -563,13 +770,22 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
               <li key={`${thread.brand}-${thread.code}-${thread.blend_code ?? ""}`}>
                 <button
                   type="button"
+                  className="sh-editor-swatch"
+                  style={{ background: thread.hex }}
+                  aria-label={t("sh.editor.changeSymbol", { thread: `${thread.brand} ${thread.code}` })}
+                  onClick={() => {
+                    setPickerFor(i + 1);
+                    if (symbolSet === null) void fetchSymbols().then(setSymbolSet).catch(() => setSymbolSet([]));
+                  }}
+                >
+                  {thread.symbol}
+                </button>
+                <button
+                  type="button"
                   className="sh-editor-thread"
                   aria-pressed={active === i + 1}
                   onClick={() => setActive(i + 1)}
                 >
-                  <span className="sh-editor-swatch" style={{ background: thread.hex }} aria-hidden="true">
-                    {thread.symbol}
-                  </span>
                   <span>
                     {thread.brand} {thread.code}
                     <small className="text-muted"> {thread.name}</small>
@@ -620,6 +836,41 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
               {t("sh.editor.add")}
             </button>
           </form>
+          <fieldset className="sh-editor-layers">
+            <legend>{t("sh.editor.layers")}</legend>
+            {LAYER_KINDS.map((kind) => (
+              <div key={kind}>
+                <span>{t(LAYER_LABELS[kind])}</span>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!hidden.has(kind)}
+                    onChange={() => setHidden(toggle(hidden, kind))}
+                  />
+                  {t("sh.editor.layerShow")}
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={locked.has(kind)}
+                    onChange={() => setLocked(toggle(locked, kind))}
+                  />
+                  {t("sh.editor.layerLock")}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+          <label className="sh-editor-remember">
+            <input
+              type="checkbox"
+              checked={rememberSymbols}
+              onChange={(event) => {
+                setRememberSymbols(event.target.checked);
+                localStorage.setItem(REMEMBER_KEY, event.target.checked ? "1" : "0");
+              }}
+            />
+            {t("sh.editor.rememberSymbols")}
+          </label>
           {activeThread !== undefined && (
             <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
               {t("sh.editor.active", { thread: `${activeThread.brand} ${activeThread.code}` })}
@@ -634,15 +885,62 @@ export function ShChartEditor({ patternId, wide, onClose }: Props) {
         </p>
       )}
 
+      {pickerFor !== null && chart !== null && (
+        <div className="sh-editor-dialog" role="dialog" aria-modal="true" aria-label={t("sh.editor.pickSymbol")}>
+          <div className="sh-editor-dialog-card">
+            <p>
+              {t("sh.editor.pickSymbolFor", {
+                thread: `${chart.palette[pickerFor - 1]?.brand ?? ""} ${chart.palette[pickerFor - 1]?.code ?? ""}`,
+              })}
+            </p>
+            <div className="sh-symbol-grid">
+              {symbolSet === null ? (
+                <span className="text-muted">…</span>
+              ) : (
+                symbolSet.map((symbol) => {
+                  const taken = chart.palette.some((th, i) => i !== pickerFor - 1 && th.symbol === symbol.char);
+                  return (
+                    <button
+                      key={symbol.char}
+                      type="button"
+                      disabled={taken}
+                      aria-pressed={chart.palette[pickerFor - 1]?.symbol === symbol.char}
+                      onClick={() => {
+                        apply((c) => setSymbol(c, pickerFor, symbol.char));
+                        setPickerFor(null);
+                      }}
+                    >
+                      {symbol.char}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+            <button type="button" className="btn btn-secondary btn-block" onClick={() => setPickerFor(null)}>
+              {t("sh.editor.close")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {(confirm !== null || leaving) && (
         <div className="sh-editor-dialog" role="dialog" aria-modal="true">
           <div className="sh-editor-dialog-card">
             {confirm !== null ? (
               <>
                 <p>{t("sh.editor.confirmChanged", { count: confirm.changed_squares })}</p>
-                <p>
-                  <strong>{t("sh.editor.confirmLost", { count: confirm.progress_lost })}</strong>
-                </p>
+                {confirm.progress_lost > 0 && (
+                  <p>
+                    <strong>{t("sh.editor.confirmLost", { count: confirm.progress_lost })}</strong>
+                  </p>
+                )}
+                {confirm.symbol_clashes.length > 0 && (
+                  <p>
+                    {t("sh.editor.symbolClash", {
+                      pairs: confirm.symbol_clashes.map(([a, b]) => `${a} & ${b}`).join(", "),
+                    })}
+                  </p>
+                )}
                 <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={() => void save(true)}>
                   {t("sh.editor.confirmSave")}
                 </button>

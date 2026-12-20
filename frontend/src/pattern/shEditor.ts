@@ -24,7 +24,7 @@ export interface EditChart {
   width: number;
   height: number;
   /** The key; 1-based indices below point into it. `hex` is what the screen shows. */
-  palette: ReadonlyArray<EditThread & { hex: string; symbol: string }>;
+  palette: ReadonlyArray<EditThread & { hex: string; symbol: string; symbolChosen?: string }>;
   full: Uint8Array;
   half: Uint8Array;
   /** 0 none, 1 "/", 2 "\\" (same as the server's `layer_half_dir`). */
@@ -211,12 +211,26 @@ export function addThread(chart: EditChart, thread: EditChart["palette"][number]
   return { ...chart, palette: [...chart.palette, thread] };
 }
 
+/** Gives thread `index` (1-based) a symbol picked by hand. */
+export function setSymbol(chart: EditChart, index: number, symbol: string): EditChart {
+  const thread = chart.palette[index - 1];
+  if (thread === undefined || thread.symbol === symbol) return chart;
+  if (chart.palette.some((t, i) => i !== index - 1 && t.symbol === symbol)) return chart;
+  return {
+    ...chart,
+    palette: chart.palette.map((t, i) => (i === index - 1 ? { ...t, symbol, symbolChosen: symbol } : t)),
+  };
+}
+
 /** The body for `PUT /patterns/{id}/chart`. */
-export function toEditBody(chart: EditChart, dryRun: boolean) {
+export function toEditBody(chart: EditChart, dryRun: boolean, rememberSymbols = false) {
   const anyHalf = chart.half.some((v) => v !== 0);
   const anySlots = chart.slots.some((v) => v !== 0);
   return {
-    palette: chart.palette.map(({ hex: _hex, symbol: _symbol, ...thread }) => thread),
+    palette: chart.palette.map(({ hex: _hex, symbol: _symbol, symbolChosen, ...thread }) => ({
+      ...thread,
+      symbol: symbolChosen ?? null,
+    })),
     full: Array.from(chart.full),
     half: anyHalf ? Array.from(chart.half) : null,
     half_dir: anyHalf ? Array.from(chart.halfDir) : null,
@@ -224,6 +238,7 @@ export function toEditBody(chart: EditChart, dryRun: boolean) {
     backstitch: chart.backstitch.map((l) => ({ x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2, palette_index: l.paletteIndex })),
     knots: chart.knots.map((k) => ({ x: k.x, y: k.y, palette_index: k.paletteIndex })),
     dry_run: dryRun,
+    remember_symbols: rememberSymbols,
   };
 }
 
@@ -244,4 +259,146 @@ export function changedSquares(a: EditChart, b: EditChart): number {
     }
   }
   return n;
+}
+
+/** A box of squares, inclusive of x0/y0 and exclusive of x1/y1. */
+export interface Region {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export function normaliseRegion(ax: number, ay: number, bx: number, by: number, chart: EditChart): Region {
+  const clamp = (v: number, max: number): number => Math.max(0, Math.min(max, v));
+  return {
+    x0: clamp(Math.min(ax, bx), chart.width),
+    y0: clamp(Math.min(ay, by), chart.height),
+    x1: clamp(Math.max(ax, bx) + 1, chart.width),
+    y1: clamp(Math.max(ay, by) + 1, chart.height),
+  };
+}
+
+const lineInside = (l: EditLine, r: Region): boolean =>
+  Math.min(l.x1, l.x2) >= r.x0 && Math.max(l.x1, l.x2) <= r.x1 && Math.min(l.y1, l.y2) >= r.y0 && Math.max(l.y1, l.y2) <= r.y1;
+const knotInside = (k: EditKnot, r: Region): boolean => k.x >= r.x0 && k.x <= r.x1 && k.y >= r.y0 && k.y <= r.y1;
+
+/** Empties every square in the box, with the lines and knots that sit wholly inside it. */
+export function clearRegion(chart: EditChart, r: Region): EditChart {
+  const full = chart.full.slice();
+  const half = chart.half.slice();
+  const halfDir = chart.halfDir.slice();
+  const slots = chart.slots.slice();
+  for (let y = r.y0; y < r.y1; y++) {
+    for (let x = r.x0; x < r.x1; x++) {
+      const i = y * chart.width + x;
+      full[i] = 0;
+      half[i] = 0;
+      halfDir[i] = 0;
+      slots.fill(0, i * 4, i * 4 + 4);
+    }
+  }
+  return {
+    ...chart,
+    full,
+    half,
+    halfDir,
+    slots,
+    backstitch: chart.backstitch.filter((l) => !lineInside(l, r)),
+    knots: chart.knots.filter((k) => !knotInside(k, r)),
+  };
+}
+
+/** Moves the box's stitches by (dx, dy) squares; what lands outside the chart is dropped. */
+export function moveRegion(chart: EditChart, r: Region, dx: number, dy: number): EditChart {
+  if (dx === 0 && dy === 0) return chart;
+  const { width, height } = chart;
+  const cleared = clearRegion(chart, r);
+  const full = cleared.full;
+  const half = cleared.half;
+  const halfDir = cleared.halfDir;
+  const slots = cleared.slots;
+  for (let y = r.y0; y < r.y1; y++) {
+    for (let x = r.x0; x < r.x1; x++) {
+      const tx = x + dx;
+      const ty = y + dy;
+      if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
+      const from = y * width + x;
+      const to = ty * width + tx;
+      full[to] = chart.full[from]!;
+      half[to] = chart.half[from]!;
+      halfDir[to] = chart.halfDir[from]!;
+      for (let s = 0; s < 4; s++) slots[to * 4 + s] = chart.slots[from * 4 + s]!;
+    }
+  }
+  const fits = (x: number, y: number): boolean => x >= 0 && y >= 0 && x <= width && y <= height;
+  const lines = chart.backstitch
+    .filter((l) => lineInside(l, r))
+    .map((l) => ({ ...l, x1: l.x1 + dx, y1: l.y1 + dy, x2: l.x2 + dx, y2: l.y2 + dy }))
+    .filter((l) => fits(l.x1, l.y1) && fits(l.x2, l.y2));
+  const knots = chart.knots
+    .filter((k) => knotInside(k, r))
+    .map((k) => ({ ...k, x: k.x + dx, y: k.y + dy }))
+    .filter((k) => fits(k.x, k.y));
+  return { ...cleared, backstitch: [...cleared.backstitch, ...lines], knots: [...cleared.knots, ...knots] };
+}
+
+/** Stitch kinds the editor treats as layers (shown/hidden, locked). */
+export type LayerKind = "full" | "part" | "backstitch" | "knots";
+export const LAYER_KINDS: readonly LayerKind[] = ["full", "part", "backstitch", "knots"];
+
+/**
+ * Undoes whatever a tool did to protected squares and locked layers: `after` with
+ * `before`'s values put back there. Returns `after` itself when nothing needed fixing.
+ */
+export function respectProtection(
+  before: EditChart,
+  after: EditChart,
+  mask: Uint8Array | null,
+  locked: ReadonlySet<LayerKind>,
+): EditChart {
+  if (before === after) return after;
+  let result = after;
+  if (locked.has("full") && after.full !== before.full) result = { ...result, full: before.full };
+  if (locked.has("part") && (after.half !== before.half || after.slots !== before.slots)) {
+    result = { ...result, half: before.half, halfDir: before.halfDir, slots: before.slots };
+  }
+  if (locked.has("backstitch") && after.backstitch !== before.backstitch) result = { ...result, backstitch: before.backstitch };
+  if (locked.has("knots") && after.knots !== before.knots) result = { ...result, knots: before.knots };
+  if (mask === null || !mask.includes(1)) return result;
+  const layers = ["full", "half", "halfDir"] as const;
+  let changed = false;
+  const copies: Partial<Record<(typeof layers)[number] | "slots", Uint8Array>> = {};
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] !== 1) continue;
+    for (const name of layers) {
+      if (result[name][i] !== before[name][i]) {
+        copies[name] ??= result[name].slice();
+        copies[name]![i] = before[name][i]!;
+        changed = true;
+      }
+    }
+    for (let s = 0; s < 4; s++) {
+      if (result.slots[i * 4 + s] !== before.slots[i * 4 + s]) {
+        copies.slots ??= result.slots.slice();
+        copies.slots[i * 4 + s] = before.slots[i * 4 + s]!;
+        changed = true;
+      }
+    }
+  }
+  return changed ? { ...result, ...copies } : result;
+}
+
+/** The chart as drawn, with hidden layers left out. */
+export function visibleChart(chart: EditChart, hidden: ReadonlySet<LayerKind>): EditChart {
+  if (hidden.size === 0) return chart;
+  const empty = (a: Uint8Array): Uint8Array => new Uint8Array(a.length);
+  return {
+    ...chart,
+    full: hidden.has("full") ? empty(chart.full) : chart.full,
+    half: hidden.has("part") ? empty(chart.half) : chart.half,
+    slots: hidden.has("part") ? empty(chart.slots) : chart.slots,
+    backstitch: hidden.has("backstitch") ? [] : chart.backstitch,
+    knots: hidden.has("knots") ? [] : chart.knots,
+  };
 }

@@ -30,15 +30,24 @@ async function mark(request: APIRequestContext, id: string, ...indices: number[]
   expect(response.ok()).toBe(true);
 }
 
+/** Where square (x, y) of the 10×10 test chart is on screen (the chart is centred). */
+async function squareAt(page: Page, x: number, y: number): Promise<[number, number]> {
+  const box = (await page.locator("canvas.sh-editor-canvas").boundingBox())!;
+  const { cell, left, top } = await page.evaluate(() => {
+    const c = document.querySelector("canvas.sh-editor-canvas") as HTMLCanvasElement;
+    const size = Math.max(2, Math.min(24, Math.floor(Math.min(c.clientWidth / 10, c.clientHeight / 10))));
+    return {
+      cell: size,
+      left: Math.max(0, (c.clientWidth - 10 * size) / 2),
+      top: Math.max(0, (c.clientHeight - 10 * size) / 2),
+    };
+  });
+  return [box.x + left + (x + 0.5) * cell, box.y + top + (y + 0.5) * cell];
+}
+
 /** Clicks the middle of square (x, y) on the editor canvas. */
 async function tapSquare(page: Page, x: number, y: number): Promise<void> {
-  const canvas = page.locator("canvas.sh-editor-canvas");
-  const box = (await canvas.boundingBox())!;
-  const cell = await page.evaluate(() => {
-    const c = document.querySelector("canvas.sh-editor-canvas") as HTMLCanvasElement;
-    return Math.max(2, Math.min(24, Math.floor(Math.min(c.clientWidth / 10, c.clientHeight / 10))));
-  });
-  await page.mouse.click(box.x + (x + 0.5) * cell, box.y + (y + 0.5) * cell);
+  await page.mouse.click(...(await squareAt(page, x, y)));
 }
 
 test("editing keeps progress on unchanged squares and warns first", async ({ page, request }) => {
@@ -48,10 +57,10 @@ test("editing keeps progress on unchanged squares and warns first", async ({ pag
 
   await page.goto(`/edit/${id}`);
   await expect(page.getByRole("heading", { name: "Modifier la grille" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /DMC 321/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^DMC 321/ })).toBeVisible();
 
   // Pencil in red over the marked square (0,0) and an unmarked one (0,1).
-  await page.getByRole("button", { name: /DMC 321/ }).click();
+  await page.getByRole("button", { name: /^DMC 321/ }).click();
   await tapSquare(page, 0, 0);
   await tapSquare(page, 0, 1);
   // Undo and redo the last square.
@@ -79,12 +88,12 @@ test("replace colour, a new thread, and leaving without saving", async ({ page, 
 
   await page.getByLabel("Ajouter un fil DMC (numéro)").fill("3865");
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  await expect(page.getByRole("button", { name: /DMC 3865/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^DMC 3865/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Remplacer la couleur" }).click();
   await tapSquare(page, 0, 0); // every black stitch becomes 3865
   // Black is unused now, so it can come out of the key.
   await page.getByRole("button", { name: "Retirer" }).click();
-  await expect(page.getByRole("button", { name: /DMC 310/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^DMC 310/ })).toHaveCount(0);
 
   for (const mode of ["Couleur", "Brodé", "Symboles"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
@@ -117,4 +126,61 @@ test("downloads are offered from Statistics", async ({ page, request }) => {
   }
   await page.getByRole("button", { name: "Modifier la grille" }).click();
   await expect(page).toHaveURL(new RegExp(`/edit/${id}$`));
+});
+
+async function drag(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+  await page.mouse.move(...(await squareAt(page, ...from)));
+  await page.mouse.down();
+  await page.mouse.move(...(await squareAt(page, ...to)), { steps: 6 });
+  await page.mouse.up();
+}
+
+async function fullLayer(request: APIRequestContext, id: string): Promise<number[]> {
+  const grid = (await (await request.get(`/api/patterns/${id}/grid`)).json()) as { layer_full: string };
+  const bytes = Buffer.from(grid.layer_full, "base64");
+  return Array.from({ length: bytes.length / 2 }, (_, i) => bytes.readUInt16LE(i * 2));
+}
+
+test("symbols, protect, select and move, and layer locks", async ({ page, request }) => {
+  const id = await importChart(request, `e2e tools ${Date.now()}`);
+  await page.goto(`/edit/${id}`);
+  await expect(page.locator("canvas.sh-editor-canvas")).toBeVisible();
+
+  // Choose a symbol for DMC 321.
+  await page.getByRole("button", { name: "Changer le symbole de DMC 321" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "♣", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Changer le symbole de DMC 321" })).toHaveText("♣");
+
+  // Protect square (0,0), then paint a red row over it: (0,0) stays black.
+  await page.getByRole("button", { name: "Protéger", exact: true }).first().click();
+  await drag(page, [0, 0], [0, 0]);
+  await page.getByRole("button", { name: /^DMC 321/ }).click();
+  await page.getByRole("button", { name: "Crayon" }).click();
+  await drag(page, [0, 0], [3, 0]);
+
+  // Select the 2×2 box at (5,5)-(6,6) (red) and move it 2 squares left.
+  await page.getByRole("button", { name: "Sélectionner et déplacer" }).click();
+  await drag(page, [5, 5], [6, 6]);
+  await drag(page, [5, 5], [3, 5]);
+
+  // Lock full stitches: the fill tool can no longer change anything.
+  await page.getByRole("group", { name: "Calques" }).getByRole("checkbox", { name: "Verrouiller" }).first().check();
+  await page.getByRole("button", { name: "Remplir" }).click();
+  await tapSquare(page, 9, 9);
+
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.locator("canvas.track-canvas")).toBeVisible();
+
+  const full = await fullLayer(request, id);
+  const detail = (await (await request.get(`/api/patterns/${id}`)).json()) as {
+    palette: { code: string; index_in_grid: number; symbol_key: string }[];
+  };
+  const red = detail.palette.find((p) => p.code === "321")!;
+  const black = detail.palette.find((p) => p.code === "310")!;
+  expect(red.symbol_key).toBe("♣");
+  expect(full[0]).toBe(black.index_in_grid); // protected
+  expect(full[1]).toBe(red.index_in_grid); // painted
+  expect(full[3 + 5 * 10]).toBe(red.index_in_grid); // moved in
+  expect(full[6 + 5 * 10]).toBe(0); // moved out of, now empty
+  expect(full[9 + 9 * 10]).toBe(red.index_in_grid); // locked layer: fill did nothing
 });

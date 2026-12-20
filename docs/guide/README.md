@@ -10,6 +10,8 @@ app's help.
   files, and charts that come in several files.
 - [Create a chart from a picture](create.md): pick a picture, size and fabric, compare
   three versions, start stitching.
+- [Editing a chart and downloading it](editing-and-downloads.md): the editor's tools,
+  symbols, saving without losing progress, PDFs for Pattern Keeper and printing.
 - [Threads](threads.md): shopping list, stash, checking colours against your threads,
   converting DMC ↔ Anchor.
 - [Use it away from home and offline](remote-access.md): HTTPS with Tailscale Serve or a

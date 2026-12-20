@@ -18,6 +18,7 @@ import { useTheme, type ThemeChoice } from "../lib/theme";
 import { useChartPrefs } from "../lib/chartPrefs";
 import { useWakeLock } from "../lib/wakeLock";
 import { ShStitchingDay } from "../components/ShStitchingDay";
+import { ShSymbolsPanel } from "../components/ShSymbolsPanel";
 
 /** An empty backup document: reuses exactly the restore mechanism
  * (`app/backup.py::restore_backup`, full replacement) to "clear all data",
@@ -327,6 +328,9 @@ export function SettingsScreen({ version }: SettingsScreenProps) {
             </div>
           )}
         </section>
+
+        {/* StitchHaven (phase 0.7) */}
+        <ShSymbolsPanel />
 
         <section className="panel">
           <div>

@@ -22,6 +22,8 @@ export interface EditThread {
   blend_brand?: string | null;
   blend_code?: string | null;
   blend_strands?: number | null;
+  /** A symbol picked in the editor; null keeps the current one (or lets the server pick). */
+  symbol?: string | null;
 }
 
 export interface ChartEditBody {
@@ -33,13 +35,38 @@ export interface ChartEditBody {
   backstitch: Array<{ x1: number; y1: number; x2: number; y2: number; palette_index: number }>;
   knots: Array<{ x: number; y: number; palette_index: number }>;
   dry_run?: boolean;
+  remember_symbols?: boolean;
 }
 
 export interface ChartEditResult {
   changed_squares: number;
   progress_lost: number;
   saved: boolean;
+  /** Thread numbers of look-alike colours whose symbols share a shape. */
+  symbol_clashes: Array<[string, string]>;
 }
+
+export interface ChartSymbol {
+  char: string;
+  family: string;
+  tier: number;
+}
+
+let symbolSet: Promise<ChartSymbol[]> | null = null;
+/** The StitchHaven symbol set, fetched once. */
+export const fetchSymbols = (): Promise<ChartSymbol[]> => {
+  symbolSet ??= authRequest<ChartSymbol[]>("/symbols").catch((error: unknown) => {
+    symbolSet = null;
+    throw error;
+  });
+  return symbolSet;
+};
+
+export const fetchRememberedSymbols = (): Promise<Array<{ thread: string; symbol: string }>> =>
+  authRequest("/symbols/memory");
+export const forgetRememberedSymbols = (): Promise<void> =>
+  authRequest("/symbols/memory", { method: "DELETE" });
+export const symbolTestSheetUrl = (paper: Paper): string => `/api/symbols/test-sheet.pdf?paper=${paper}`;
 
 export const saveChartEdit = (id: string, body: ChartEditBody): Promise<ChartEditResult> =>
   authRequest(`/patterns/${encodeURIComponent(id)}/chart`, {
