@@ -40,6 +40,8 @@ from app.codec import bytes_to_base64, encode_uint16_layer
 from app.codec import empty_bitmap as codec_empty_bitmap
 from app.config import Settings, get_settings
 from app.db import get_session, get_session_factory
+from app.engine_d import detect_engine_d, is_scanned_pdf
+from app.engine_d.detect import EngineDPaletteEntry
 from app.fingerprint import compute_fingerprint
 from app.http import api_error
 from app.imports_engine import (
@@ -263,7 +265,7 @@ async def create_import(
     # synchronous). The job remains usable manually (Lot 2) without waiting
     # for this detection, which only pre-fills its configuration once ready
     # (`GET /api/imports/{id}` reflects `detecting: false`).
-    will_detect = kind == "pdf"
+    will_detect = True  # StitchHaven (phase 0.9): pictures go to engine D
     result = {
         "page_count": page_count,
         "source_filename": file.filename or f"source.{ext}",
@@ -323,11 +325,16 @@ def _symbol_svg_for(glyph: SymbolGlyphLocation | None, source_path: Path) -> str
 
 @dataclass
 class _Detected:
-    grid_type: Literal["A", "B", "C", "E"]
+    grid_type: Literal["A", "B", "C", "D", "E"]  # StitchHaven: D = photo/scan (ADR 0015)
     columns: int
     rows: int
     cells: list[int]
-    palette: list[TypeAPaletteEntry] | list[TypeBCPaletteEntry] | list[TypeEPaletteEntry]
+    palette: (
+        list[TypeAPaletteEntry]
+        | list[TypeBCPaletteEntry]
+        | list[TypeEPaletteEntry]
+        | list[EngineDPaletteEntry]
+    )
     confidence: float
     warnings: list[DetectionWarning]
     uncertain_cells: list[int]
@@ -366,12 +373,14 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
     for the details of a real performance bug found and fixed at this exact
     spot (a first `pdfplumber`-based implementation took ~14 s on the Cafe
     Brasserie fixture, replaced with PyMuPDF)."""
-    fingerprint = compute_fingerprint(source_path, "pdf")
+    # StitchHaven (phase 0.9): pictures only go to engine D (ADR 0015).
+    is_pdf = source_path.suffix.lower() == ".pdf"
+    fingerprint = compute_fingerprint(source_path, "pdf") if is_pdf else None
 
     detection_error: Exception | None = None
     detected: _Detected | None = None
     try:
-        type_a = detect_type_a(source_path)
+        type_a = detect_type_a(source_path) if is_pdf else None
         if type_a is not None:
             detected = _Detected(
                 grid_type="A",
@@ -388,7 +397,7 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
                 french_knots=type_a.french_knots,
                 fabric_count=type_a.fabric_count,
             )
-        else:
+        elif is_pdf:
             type_bc = detect_type_bc(source_path)
             if type_bc is not None:
                 detected = _Detected(
@@ -414,6 +423,20 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
                         warnings=type_e.warnings,
                         uncertain_cells=type_e.uncertain_cells,
                     )
+        if detected is None and (not is_pdf or is_scanned_pdf(source_path)):
+            # StitchHaven (phase 0.9): photos, scans and image-only PDFs.
+            engine_d = detect_engine_d(source_path, "pdf" if is_pdf else "image")
+            if engine_d is not None:
+                detected = _Detected(
+                    grid_type="D",
+                    columns=engine_d.columns,
+                    rows=engine_d.rows,
+                    cells=engine_d.cells,
+                    palette=engine_d.palette,
+                    confidence=engine_d.confidence,
+                    warnings=engine_d.warnings,
+                    uncertain_cells=engine_d.uncertain_cells,
+                )
     except Exception as error:  # pragma: no cover - defensive safety net
         detection_error = error
 
@@ -493,7 +516,9 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
                         "name": entry.name,
                         "rgb_hex": entry.rgb_hex,
                         "symbol_key": entry.symbol_key,
-                        "symbol_svg": _symbol_svg_for(entry.symbol_glyph, source_path),
+                        # StitchHaven: engine D entries carry their own preview.
+                        "symbol_svg": getattr(entry, "symbol_svg", None)
+                        or _symbol_svg_for(entry.symbol_glyph, source_path),
                     }
                     for entry in detected.palette
                 ]

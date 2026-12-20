@@ -19,6 +19,7 @@ dependencies = [
     "argon2-cffi>=23.1",
     "tzdata>=2024.1",  # StitchHaven: time zones for "day ends at" (slim images may lack them)
     "numpy>=1.26",  # StitchHaven: Create mode image maths (phase 0.6)
+    "opencv-python-headless>=4.10",  # StitchHaven: photo/scan chart reader (phase 0.9)
 ]
 
 [project.optional-dependencies]
