@@ -1,7 +1,8 @@
 """The importers StitchHaven knows about (addendum §7).
 
 File adapters are listed but unavailable until real sample files exist: each one is
-built and tested only against files exported from the owner's own apps.
+built and tested only against files exported from the owner's own apps. Pattern Keeper
+is ready (ADR 0017).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ class Source:
 SOURCES: tuple[Source, ...] = (
     Source("screenshot", "picture", True),
     Source("paper", "picture", True),
-    Source("pattern-keeper", "file", False),
+    Source("pattern-keeper", "file", True),
     Source("markup-rxp", "file", False),
     Source("cross-stitch-saga", "file", False),
     Source("stitchhub", "file", False),

@@ -38,6 +38,23 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+export interface FileResult extends PictureResult {
+  unmarked: number;
+  first_stitched: string | null;
+  last_stitched: string | null;
+  other_parts: boolean;
+}
+
+export function analyseFile(patternId: string, file: File, source: string): Promise<FileResult> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("source", source);
+  return json(`/patterns/${encodeURIComponent(patternId)}/progress-import/file`, {
+    method: "POST",
+    body,
+  });
+}
+
 export const fetchImportSources = (): Promise<ImportSource[]> => json("/progress-import/sources");
 
 export function analysePicture(

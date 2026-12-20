@@ -18,6 +18,7 @@
 | [0014](0014-progress-import-from-pictures.md) | Importing progress from screenshots and paper chart photos |
 | [0015](0015-engine-d-photos-and-scans.md) | Engine D, charts from photos and scans (without AI) |
 | [0016](0016-flosscross-pdf-reader.md) | Reader for FlossCross PDF charts |
+| [0017](0017-pattern-keeper-progress-files.md) | Importing Pattern Keeper progress files |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.
