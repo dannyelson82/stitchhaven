@@ -195,6 +195,8 @@ export interface ApiPatternDetail {
   created_at: string;
   updated_at: string;
   palette: ApiPaletteEntry[];
+  /** StitchHaven: who shared this chart with you (ADR 0011). */
+  shared_by?: string | null;
 }
 
 export interface ApiGrid {

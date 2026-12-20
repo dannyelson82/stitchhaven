@@ -5,16 +5,21 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { AUTH_CHANGED_EVENT, translateApiError } from "../lib/api";
 import { fetchAuthState, signOut, signOutEverywhere } from "../lib/auth";
+import { ShPeoplePanel } from "./ShPeoplePanel";
 
 export function AccountPanel() {
   const t = useT();
   const [name, setName] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchAuthState(controller.signal)
-      .then((state) => setName(state.username))
+      .then((state) => {
+        setName(state.username);
+        setIsAdmin(state.is_admin === true);
+      })
       .catch(() => setName(null));
     return () => controller.abort();
   }, []);
@@ -30,6 +35,7 @@ export function AccountPanel() {
   }
 
   return (
+    <>
     <section className="panel">
       <div>
         <div className="panel-title">{t("auth.section")}</div>
@@ -51,5 +57,8 @@ export function AccountPanel() {
       </div>
       {error !== null && <p className="auth-error" role="alert">{error}</p>}
     </section>
+    {/* StitchHaven (ADR 0011): admins manage accounts and invite links. */}
+    {isAdmin && name !== null && <ShPeoplePanel me={name} />}
+    </>
   );
 }

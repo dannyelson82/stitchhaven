@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>StitchHaven</Name>
-  <Repository>ghcr.io/dannyelson82/stitchhaven:latest</Repository>
+  <Repository>ghcr.io/dannyelson82/stitchhaven:edge</Repository>
   <Registry>https://github.com/dannyelson82/stitchhaven/pkgs/container/stitchhaven</Registry>
   <Network>bridge</Network>
   <Privileged>false</Privileged>

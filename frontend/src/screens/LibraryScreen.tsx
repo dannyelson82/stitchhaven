@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { PatternThumbnail } from "../components/PatternThumbnail";
+import { ShShareChoices } from "../components/ShShareChoices";
 import { CloseIcon, PlusIcon } from "../components/Icons";
 import { useT } from "../i18n";
 import { translateApiError } from "../lib/api";
@@ -41,6 +42,8 @@ interface LibraryScreenProps {
    * server. Each resolves once the library has been refreshed.
    */
   onDuplicate?: (patternId: string, name: string) => Promise<void>;
+  /** StitchHaven (ADR 0011): show "Share with…" in the chart menu. */
+  canShare?: boolean;
   onDelete?: (patternId: string) => Promise<void>;
 }
 
@@ -57,18 +60,21 @@ export function LibraryScreen({
   onImport,
   showImportCta = true,
   onDuplicate,
+  canShare = false,
   onDelete,
 }: LibraryScreenProps) {
   const t = useT();
   const hasActions = onDuplicate !== undefined && onDelete !== undefined;
   const [actionsFor, setActionsFor] = useState<LibraryEntry | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [sharing, setSharing] = useState(false); // StitchHaven
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const openActions = (entry: LibraryEntry): void => {
     setActionsFor(entry);
     setConfirmingDelete(false);
+    setSharing(false);
     setActionError(null);
   };
   const closeActions = (): void => {
@@ -296,6 +302,12 @@ export function LibraryScreen({
                     {totals.percent}%
                   </div>
                 </div>
+                {/* StitchHaven (ADR 0011): charts someone shared with you. */}
+                {entry.pattern.sharedBy !== undefined && (
+                  <div className="text-muted sh-shared-by">
+                    {t("sh.share.sharedBy", { name: entry.pattern.sharedBy })}
+                  </div>
+                )}
                 <div className="text-muted" style={{ fontSize: 12 }}>
                   {t("library.patternMeta", {
                     size: `${entry.pattern.width} × ${entry.pattern.height}`,
@@ -371,7 +383,9 @@ export function LibraryScreen({
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "6px 18px 22px" }}>
-              {confirmingDelete ? (
+              {sharing ? (
+                <ShShareChoices patternId={actionsFor.pattern.id} onBack={() => setSharing(false)} />
+              ) : confirmingDelete ? (
                 <>
                   <p style={{ margin: 0 }}>{t("library.deleteConfirm", { name: actionsFor.pattern.name })}</p>
                   <button
@@ -411,6 +425,17 @@ export function LibraryScreen({
                   >
                     {t("library.duplicate")}
                   </button>
+                  {canShare && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-block"
+                      style={{ minHeight: 48 }}
+                      disabled={busy}
+                      onClick={() => setSharing(true)}
+                    >
+                      {t("sh.share.action")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-block"

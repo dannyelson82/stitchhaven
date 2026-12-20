@@ -85,6 +85,7 @@ export function patternFromApi(detail: ApiPatternDetail, grid: ApiGrid): Pattern
   return {
     ...(slots !== null && { cellsSlots: slots }),
     ...(halfDir !== null && { cellsHalfDir: halfDir }),
+    ...(detail.shared_by != null && { sharedBy: detail.shared_by }), // StitchHaven
     id: detail.id,
     name: detail.name,
     width: detail.width,

@@ -788,3 +788,85 @@
   font-size: 11px;
   opacity: 0.75;
 }
+
+/* People, invite links and sharing (ADR 0011) */
+.sh-people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sh-person {
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sh-person-row {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.sh-person-name {
+  font-weight: 600;
+}
+.sh-person-tags {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.sh-person-meta {
+  font-size: 12px;
+}
+.sh-person-actions {
+  padding: 4px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sh-inline-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.sh-inline-form .auth-field {
+  flex: 1 1 180px;
+}
+.sh-button-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sh-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-invites,
+.sh-invite-made {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-invite-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sh-invite-row > span:first-child {
+  flex: 1;
+  font-weight: 600;
+}
+.sh-shared-by {
+  font-size: 12px;
+}
