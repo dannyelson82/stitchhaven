@@ -19,6 +19,7 @@ import wizard, symbol previews and counts work unchanged. Never raises: `None` m
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import statistics
 from collections import Counter
@@ -62,6 +63,9 @@ class _KeyRow:
     code: str
     name: str
     location: SymbolGlyphLocation
+    blend_code: str | None = None
+    """A blend's second thread (same brand), from a table key (ADR 0021)."""
+    blend_name: str | None = None
 
 
 @dataclass
@@ -96,32 +100,55 @@ def detect_flosscross(pdf_path: Path) -> TypeAResult | None:
         return None
 
 
+def detect_symbol_key_chart(pdf_path: Path) -> TypeAResult | None:
+    """Any PDF chart built like a FlossCross one (a symbol font, ruler numbers, a key
+    of symbols and thread numbers), FlossCross or not: the second opinion the import
+    asks for when type A leaves symbols unrecognised (ADR 0021)."""
+    try:
+        with pymupdf.open(pdf_path) as document:  # type: ignore[no-untyped-call]
+            return _read(document)
+    except Exception:  # pragma: no cover - defensive
+        return None
+
+
 def _read(document: Any) -> TypeAResult | None:
     traces = [page.get_texttrace() for page in document]
     symbol_font = _symbol_font(traces)
     key_pages = [i for i, page in enumerate(document) if _is_key_page(page)]
     # Each grid page with its squares: (box, symbol).
     grid_pages: list[tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]]] = []
+    key_rows: list[_KeyRow] = []
     if symbol_font is not None:
         key_rows = [
-            row for i in key_pages for row in _key_rows(document[i], traces[i], symbol_font)
+            row
+            for i in key_pages
+            for row in (
+                _table_key_rows(document[i], traces[i], symbol_font)
+                if _is_table_key(document[i])
+                else _key_rows(document[i], traces[i], symbol_font)
+            )
         ]
         for i, page in enumerate(document):
             if i in key_pages:
                 continue
-            spans = [s for s in traces[i] if s["font"] == symbol_font and len(s["chars"]) == 1]
-            if len(spans) < MIN_GRID_SYMBOLS:
+            # One square per character: FlossCross writes one per piece of text, a PDF
+            # re-saved by text recognition writes runs of them.
+            squares: list[tuple[tuple[float, ...], int | str]] = [
+                (tuple(float(v) for v in char[3]), int(char[1]))
+                for span in traces[i]
+                if span["font"] == symbol_font
+                for char in span["chars"]
+                if char[0] != 32
+            ]
+            if len(squares) < MIN_GRID_SYMBOLS:
                 continue
             grid = _lattice(page, i + 1)
             if grid is not None:
-                squares: list[tuple[tuple[float, ...], int | str]] = [
-                    (tuple(float(v) for v in s["bbox"]), int(s["chars"][0][1]))
-                    for s in spans
-                    if s["chars"][0][0] != 32
-                ]
+                _cover(grid, squares)
                 grid_pages.append((grid, squares))
-    else:
+    if not key_rows or not grid_pages:
         # Older FlossCross: every square is a small picture of its symbol.
+        grid_pages = []
         fingerprints = _Fingerprints(document)
         key_rows = [row for i in key_pages for row in _picture_key_rows(document[i], fingerprints)]
         for i, page in enumerate(document):
@@ -149,17 +176,21 @@ def _read(document: Any) -> TypeAResult | None:
             ambiguous_codes.append(row.code)
             continue
         hex_value = _thread_hex(row.brand, row.code)
+        if row.blend_code is not None:
+            second = _thread_hex(row.brand, row.blend_code)
+            hex_value = _mix(hex_value, second) if hex_value and second else None
         if hex_value is None:
             unknown_codes.append(f"{row.brand} {row.code}".strip())
             hex_value = FALLBACK_HEX
         palette.append(
             TypeAPaletteEntry(
                 code=row.code,
-                name=row.name,
+                name=row.name if row.blend_name is None else f"{row.name} + {row.blend_name}",
                 symbol_key=_symbol_key(len(palette)),
                 rgb_hex=hex_value,
                 symbol_glyph=row.location,
                 categories=(FULL,),
+                blend_code=row.blend_code,
             )
         )
         by_glyph[row.glyph] = len(palette)
@@ -328,10 +359,14 @@ def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
 
 
 def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
-    """The font of the squares: the one with the most one-character spans."""
-    counts: Counter[str] = Counter(
-        span["font"] for trace in traces for span in trace if len(span["chars"]) == 1
-    )
+    """The font of the squares: the one with the most characters in pieces of text
+    without spaces (one symbol each in FlossCross, runs of them in a PDF re-saved by
+    text recognition; sentences have spaces)."""
+    counts: Counter[str] = Counter()
+    for trace in traces:
+        for span in trace:
+            if all(char[0] != 32 for char in span["chars"]):
+                counts[span["font"]] += len(span["chars"])
     if not counts:
         return None
     font, count = counts.most_common(1)[0]
@@ -340,7 +375,84 @@ def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
 
 def _is_key_page(page: Any) -> bool:
     words = {w[4] for w in page.get_text("words")}
-    return {"Symbol", "Number", "Name"} <= words
+    return {"Symbol", "Number"} <= words and bool({"Name", "Color"} & words)
+
+
+def _is_table_key(page: Any) -> bool:
+    """A key with "Strands" or "Type" columns (PCStitch's layout), not FlossCross's."""
+    words = {w[4] for w in page.get_text("words")}
+    return bool({"Strands", "Type"} & words)
+
+
+def _mix(first: str, second: str) -> str:
+    """The colour of a blend: halfway between its two threads."""
+    a = [int(first[i : i + 2], 16) for i in (1, 3, 5)]
+    b = [int(second[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{(x + y) // 2:02x}" for x, y in zip(a, b, strict=True))
+
+
+def _table_key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[_KeyRow]:
+    """Rows of a table key, "Symbol | Strands | Type | Number | Color" (PCStitch's
+    layout). A blend has two numbers and two colour names stacked in its row, with its
+    symbol between them, so a row runs halfway to the symbols above and below."""
+    words = page.get_text("words")
+    heads = {w[4]: w for w in words if w[4] in ("Symbol", "Type", "Number", "Color", "Name")}
+    if not {"Symbol", "Number"} <= heads.keys():
+        return []
+    number_x = heads["Number"][0]
+    name_head = heads.get("Color") or heads.get("Name")
+    type_head = heads.get("Type")
+    symbols = sorted(
+        (
+            (tuple(float(v) for v in span["bbox"]), span["chars"][0][1])
+            for span in trace
+            if span["font"] == symbol_font
+            and len(span["chars"]) == 1
+            and span["bbox"][1] > heads["Symbol"][3]
+        ),
+        key=lambda item: item[0][1],
+    )
+    centres = [(box[1] + box[3]) / 2 for box, _ in symbols]
+    rows = []
+    for k, (box, glyph) in enumerate(symbols):
+        up = centres[k] - centres[k - 1] if k else None
+        down = centres[k + 1] - centres[k] if k + 1 < len(symbols) else None
+        up = up or down or 3 * (box[3] - box[1])
+        down = down or up
+        top, bottom = centres[k] - up / 2, centres[k] + down / 2
+        band = [w for w in words if top <= (w[1] + w[3]) / 2 < bottom]
+        numbers = [w[4] for w in sorted(band, key=lambda w: w[1]) if abs(w[0] - number_x) < 25]
+        if not 1 <= len(numbers) <= 2 or _NUMBER_RE.match(numbers[0]) is None:
+            continue
+        names: list[str] = []
+        if name_head is not None:
+            lines: dict[int, list[Any]] = {}
+            for w in band:
+                if w[0] >= name_head[0] - 2:
+                    lines.setdefault(round(w[1]), []).append(w)
+            names = [
+                " ".join(w[4] for w in sorted(line, key=lambda w: w[0]))
+                for _, line in sorted(lines.items())
+            ]
+        brand_words = (
+            [w[4] for w in band if abs(w[0] - type_head[0]) < 25] if type_head is not None else []
+        )
+        brand = canonical_brand(brand_words[0] if brand_words else "DMC") or "DMC"
+        codes = [_WHITE.get(n.lower(), n) for n in numbers]
+        rows.append(
+            _KeyRow(
+                glyph=glyph,
+                brand=brand,
+                code=codes[0],
+                name=names[0] if names else "",
+                location=SymbolGlyphLocation(
+                    page_number=page.number + 1, bbox=(box[0], box[1], box[2], box[3])
+                ),
+                blend_code=codes[1] if len(codes) == 2 else None,
+                blend_name=(names[1] if len(names) > 1 else "") if len(codes) == 2 else None,
+            )
+        )
+    return rows
 
 
 def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[_KeyRow]:
@@ -444,23 +556,50 @@ def _lattice(page: Any, number: int) -> _GridPage | None:
     )
 
 
+def _cover(grid: _GridPage, squares: list[tuple[tuple[float, ...], int | str]]) -> None:
+    """Widen the lattice to every symbol on the page: a re-saved PDF can lose a few grid
+    lines, which cuts the evenly spaced run short."""
+    if not squares:
+        return
+    columns = [((b[0] + b[2]) / 2 - grid.x0) / grid.pitch_x for b, _ in squares]
+    rows = [((b[1] + b[3]) / 2 - grid.y0) / grid.pitch_y for b, _ in squares]
+    left, top = math.floor(min(columns)), math.floor(min(rows))
+    if left < 0:
+        grid.x0 += left * grid.pitch_x
+        grid.columns -= left
+    if top < 0:
+        grid.y0 += top * grid.pitch_y
+        grid.rows -= top
+    grid.columns = max(grid.columns, math.floor(max(columns)) + 1 - min(0, left))
+    grid.rows = max(grid.rows, math.floor(max(rows)) + 1 - min(0, top))
+
+
 def _place_by_rulers(page: Any, grid: _GridPage) -> bool:
     """Where the page sits in the whole chart, from the ruler numbers along its top and
-    left edges (each centred on the line it counts)."""
-    column_offsets: list[int] = []
-    row_offsets: list[int] = []
+    left edges (each centred on the line it counts). Only numbers just outside the grid
+    count (not a page heading), and a label at either end of a ruler can be pushed
+    inwards to fit the page, so the others are trusted first."""
+    column_offsets: list[tuple[int, bool]] = []
+    row_offsets: list[tuple[int, bool]] = []
     for x0, y0, x1, y1, text, *_ in page.get_text("words"):
         if not text.isdigit():
             continue
         value = int(text)
-        if y1 <= grid.y0 + 1:
-            line = round(((x0 + x1) / 2 - grid.x0) / grid.pitch_x)
-            column_offsets.append(value - line)
-        elif x1 <= grid.x0 + 1:
-            line = round(((y0 + y1) / 2 - grid.y0) / grid.pitch_y)
-            row_offsets.append(value - line)
+        if grid.y0 - 3 * grid.pitch_y <= y1 <= grid.y0 + 1:
+            where = ((x0 + x1) / 2 - grid.x0) / grid.pitch_x
+            inner = 0.75 < where < grid.columns - 0.75
+            column_offsets.append((value - round(where), inner))
+        elif grid.x0 - 6 * grid.pitch_x <= x1 <= grid.x0 + 1:
+            where = ((y0 + y1) / 2 - grid.y0) / grid.pitch_y
+            inner = 0.75 < where < grid.rows - 0.75
+            row_offsets.append((value - round(where), inner))
     if not column_offsets or not row_offsets:
         return False
-    grid.column_offset = Counter(column_offsets).most_common(1)[0][0]
-    grid.row_offset = Counter(row_offsets).most_common(1)[0][0]
+    grid.column_offset = _most_trusted(column_offsets)
+    grid.row_offset = _most_trusted(row_offsets)
     return grid.column_offset >= 0 and grid.row_offset >= 0
+
+
+def _most_trusted(offsets: list[tuple[int, bool]]) -> int:
+    inner = [offset for offset, is_inner in offsets if is_inner]
+    return Counter(inner or [offset for offset, _ in offsets]).most_common(1)[0][0]

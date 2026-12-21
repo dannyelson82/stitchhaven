@@ -37,6 +37,13 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
+ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35
+overlapping pages, 53 threads with 13 blends) now reads with every square matched and
+every thread's count equal to Pattern Keeper's. Blends go through the import to the
+saved chart. In the browser the one-step Pattern Keeper import with its progress file
+and photos finds no swaps, which is right. The reference PDFs are unaffected.
+
 ## PDF charts drawn as coloured squares (same branch)
 ADR 0020. The owner's Pumpkin Tower (one page, 43 × 36, 11 threads, symbol pictures on
 coloured squares, key swatches in one picture) now reads with every thread's count

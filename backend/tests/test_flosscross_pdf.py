@@ -279,3 +279,115 @@ def test_real_older_flosscross_chart() -> None:
     assert (result.columns, result.rows, len(result.palette)) == (200, 200, 116)
     assert 0 not in result.cells
     assert result.confidence == 1.0
+
+
+# A chart built by PCStitch and re-saved by text recognition (ADR 0021): symbols written
+# in runs, a "Symbol | Strands | Type | Number | Color" key with blends on two lines,
+# pages overlapping by 3 squares, a page heading with a number, ruler labels pushed in
+# at the ends of a narrow page, and grid lines lost on one page.
+TABLE_KEY = [
+    ("A", ["310"], ["Black"]),
+    ("B", ["823"], ["Navy Blue-DK"]),
+    ("C", ["823", "3799"], ["Navy Blue-DK", "Pewter Gray-VY DK"]),
+    ("D", ["3750"], ["Antique Blue-VY DK"]),
+]
+
+
+def _table_pdf(tmp_path: Path, chart: list[list[int]], pages: list[tuple[int, int]]) -> Path:
+    document = pymupdf.open()
+    rows = len(chart)
+    for number, (first, columns) in enumerate(pages, start=1):
+        page = document.new_page(width=2 * LEFT + 58 * PITCH, height=2 * TOP + rows * PITCH)
+        page.insert_text((LEFT, 22), f"Page {number}  The Chart", fontsize=9)
+        lost = 2 if number == 1 else 0  # Page 1 loses its first two vertical lines.
+        for i in range(lost, columns + 1):
+            x = LEFT + i * PITCH
+            page.draw_line((x, TOP), (x, TOP + rows * PITCH), color=(0.3, 0.3, 0.3), width=0.5)
+        for j in range(rows + 1):
+            y = TOP + j * PITCH
+            page.draw_line((LEFT, y), (LEFT + columns * PITCH, y), color=(0.3, 0.3, 0.3), width=0.5)
+        for j in range(rows):
+            run = "".join(TABLE_KEY[chart[j][first + i]][0] for i in range(columns))
+            page.insert_text(
+                (LEFT + 1.4, TOP + (j + 1) * PITCH - 1.5),
+                run,
+                fontname="cour",
+                fontsize=PITCH / 0.6,
+            )
+        for i in range(0, columns + 1):
+            value = first + i
+            if value % 10 or value == 0:
+                continue
+            label = str(value)
+            width = pymupdf.get_text_length(label, fontname="helv", fontsize=8)
+            x = LEFT + i * PITCH - width / 2
+            x = min(max(x, LEFT), LEFT + columns * PITCH - width)  # pushed in at the ends
+            page.insert_text((x, TOP - 3), label, fontsize=8)
+        for j in range(10, rows + 1, 10):
+            page.insert_text((LEFT - 14, TOP + j * PITCH + 3), str(j), fontsize=8)
+    page = document.new_page(width=595, height=842)
+    for x, title in (
+        (60, "Symbol"),
+        (110, "Strands"),
+        (160, "Type"),
+        (210, "Number"),
+        (270, "Color"),
+    ):
+        page.insert_text((x, 100), title, fontsize=9)
+    y = 125.0
+    for symbol, numbers, names in TABLE_KEY:
+        lines = len(numbers)
+        page.insert_text((66, y + 6 * (lines - 1)), symbol, fontname="cour", fontsize=10)
+        for k, (number, name) in enumerate(zip(numbers, names, strict=True)):
+            line_y = y + 12 * k
+            page.insert_text((115, line_y), "1" if lines == 2 else "2", fontsize=9)
+            page.insert_text((160, line_y), "DMC", fontsize=9)
+            page.insert_text((210, line_y), number, fontsize=9)
+            page.insert_text((270, line_y), name, fontsize=9)
+        y += 12 * lines + 8
+    document.set_metadata({"creator": "ABBYY FineReader PDF 15", "producer": "ABBYY"})
+    path = tmp_path / "table.pdf"
+    document.save(path)
+    return path
+
+
+def test_a_table_key_chart_with_blends_is_read_exactly(tmp_path: Path) -> None:
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    rng = random.Random(11)
+    chart = [[rng.randrange(len(TABLE_KEY)) for _ in range(75)] for _ in range(30)]
+    path = _table_pdf(tmp_path, chart, [(0, 58), (55, 20)])
+    assert detect_flosscross(path) is None  # not a FlossCross file
+    result = detect_symbol_key_chart(path)
+    assert result is not None
+    assert (result.columns, result.rows) == (75, 30)
+    assert [(e.code, e.blend_code) for e in result.palette] == [
+        ("310", None),
+        ("823", None),
+        ("823", "3799"),
+        ("3750", None),
+    ]
+    assert result.palette[2].name == "Navy Blue-DK + Pewter Gray-VY DK"
+    assert result.cells == [v + 1 for row in chart for v in row]
+    assert result.confidence == 1.0
+
+
+KRAKEN_PDF = (
+    Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent"))
+    / "designer-charts/the-kraken-bw.pdf"
+)
+
+
+@pytest.mark.skipif(not KRAKEN_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_table_key_chart_matches_pattern_keeper() -> None:
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(KRAKEN_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (350, 350, 53)
+    assert 0 not in result.cells
+    by_thread = {(e.code, e.blend_code): e.count_full for e in result.palette}
+    # As Pattern Keeper lists them (a blend under its first thread).
+    assert by_thread[("823", None)] == 6472
+    assert by_thread[("823", "3799")] == 2956
+    assert by_thread[("939", None)] == 16306

@@ -306,6 +306,7 @@ class ImportPaletteEntry(BaseModel):
     an entry typed by hand (Lot 2), which is still rendered via
     `symbol_key`. See `app.type_a.SymbolGlyphLocation`."""
     replaces: ImportThreadSwap | None = None  # StitchHaven (ADR 0018)
+    blend_code: str | None = Field(default=None, max_length=32)  # StitchHaven (ADR 0021)
 
 
 class ImportFillZone(BaseModel):

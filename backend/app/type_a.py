@@ -209,6 +209,9 @@ class TypeAPaletteEntry:
     count_french_knots: int = 0
     """Knots of `TypeAResult.french_knots` carrying this entry."""
 
+    blend_code: str | None = None
+    """StitchHaven (ADR 0021): a blend's second thread, when a key gives one."""
+
     backstitch_length_cells: float = 0.0
     """Cumulative length of this entry's `TypeAResult.backstitch` segments,
     **in cells** (grid unit) and not in centimetres: the conversion depends
