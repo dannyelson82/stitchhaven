@@ -6,10 +6,13 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
 
 1. Tap **Choose a picture** and pick a photo or drawing.
 2. To use only part of it, drag on the picture to draw a box. **Square in the middle**
-   and **Whole picture** are shortcuts.
+   and **Whole picture** are shortcuts. **Crop to the subject** (shown when StitchHaven
+   finds a clear main subject) draws the box around it with a little space. It helps
+   most when the subject is small, like birds on a big snowy field.
 3. Change the **Name** if you like.
-4. If the picture has a plain background you don't want to stitch, turn on **Leave a
-   plain background unstitched**.
+4. To stitch only the subject and leave the rest as bare fabric, turn on **Leave the
+   background unstitched**. It works on busy backgrounds too (a garden, a room), not
+   only plain ones.
 5. For a cartoon or drawing with dark outlines, turn on **Add outlines (backstitch)**.
    Thin outlines in the picture come back as backstitch lines. Leave it off for
    photos.

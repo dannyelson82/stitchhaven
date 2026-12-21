@@ -15,6 +15,17 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Phase 0.10 part 2: subject finder and background removal (branch `phase-0.10-subject`)
+ADR 0027. `app/create/subject.py` (U²-Net on the CPU, fetched with a checksum in the
+Dockerfile and CI), Create route `/create/designs/{id}/subject`. Web: **Crop to the
+subject** shortcut; **Leave the background unstitched** now uses the subject (old
+plain-border rule as fallback). Tests: `tests/test_create_subject.py`.
+On the owner's 7 pictures the background is removed cleanly from the squirrel's garden,
+the portraits and the swans; cropping the swans to their box fills the chart with them.
+
+Still to do in 0.10: AI reading of keys (`glm-ocr`) and doubtful squares in imports;
+DINOv2 symbol embeddings.
+
 ## Phase 0.10 part 1: local AI connection and "Review my preview" (branch `phase-0.10-ai`)
 ADR 0026. `app/ai/` (client for Ollama or OpenAI-compatible servers, local network only
 unless allowed; server-wide settings; answer cache; versioned prompts with schemas),
@@ -26,8 +37,7 @@ Live check on the owner's cartoon: 4.4 s, five suggestions about real losses (wh
 steam, lettering). The plain `qwen3-vl:4b` (thinking edition) is unusable here: 23–170 s
 and often no answer.
 
-Still to do in 0.10: subject finder and background removal for Create; AI reading of keys
-(`glm-ocr`) and doubtful squares in imports; DINOv2 symbol embeddings.
+(Part 2, the subject finder, followed in ADR 0027.)
 
 ## Create mode polish (branch `create-polish`; owner's 7 test pictures, 21 Dec)
 ADR 0025. The owner sent seven pictures (in the test folder, `photos/`) asking for Create

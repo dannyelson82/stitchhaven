@@ -471,6 +471,7 @@ def convert(
     fabric_lab: tuple[float, float, float] | None = None,
     background: NDArray[np.bool_] | None = None,
     faces: Sequence[Face] = (),
+    subject: NDArray[np.float64] | None = None,
 ) -> Conversion:
     """Stages 3–6: palette, map, merge, clean up (with eye highlights protected).
 
@@ -493,6 +494,8 @@ def convert(
             highlight_mask(lab) | feature_mask(lab, in_face) | eye_windows(faces, h, w)
         ) & stitched
         weight = importance(in_face)
+        if subject is not None:  # StitchHaven (ADR 0027): the main subject counts more.
+            weight = weight * subject
     palette = choose_palette(lab, stitched, protect, catalogue, preset, weight)
     palette_lab = np.array([t.lab for t in palette]) if palette else np.zeros((0, 3))
     grid = map_to_palette(lab, stitched, palette_lab)
