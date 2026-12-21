@@ -37,6 +37,7 @@ import {
   type ApiImportPaletteEntry,
 } from "../lib/api";
 import { patternFromImportPreview } from "../lib/mappers";
+import { ShPhotoGroups } from "../components/ShPhotoGroups"; // StitchHaven (ADR 0023)
 import { ShPhotoKeyImport } from "../components/ShPhotoKeyImport"; // StitchHaven (ADR 0022)
 import { ShPatternKeeperImport } from "../components/ShPatternKeeperImport"; // StitchHaven (ADR 0018)
 import { useImportPainter } from "../state/useImportPainter";
@@ -754,6 +755,18 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
 
         {step === 3 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {/* StitchHaven (ADR 0023): the symbol gallery (merge and split groups). */}
+            {job !== null && job.detection?.grid_type === "D" && (
+              <ShPhotoGroups
+                jobId={job.id}
+                palette={palette}
+                onJob={(updated) => {
+                  setJob(updated);
+                  applyConfig(updated.config);
+                  setActiveIndex(1);
+                }}
+              />
+            )}
             {/* StitchHaven (ADR 0022): the key of a photo chart, from other photos. */}
             {job !== null && job.detection?.grid_type === "D" && (
                 <ShPhotoKeyImport

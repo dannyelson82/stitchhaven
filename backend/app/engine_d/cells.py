@@ -32,14 +32,24 @@ class Cells:
     """(rows, cols, 4) x0, y0, x1, y1 in picture pixels (before the inset)."""
 
 
+def grid_corners(grid: Grid) -> NDArray[np.float64]:
+    """(rows+1, cols+1, 2): where the grid lines cross, x then y."""
+    return np.array(
+        [[grid.corner(r, c) for c in range(grid.cols + 1)] for r in range(grid.rows + 1)],
+        dtype=np.float64,
+    )
+
+
 def cut_cells(rgb: NDArray[np.uint8], grid: Grid, side: int = SIDE) -> Cells:
     """Each square is sampled between its four real corners (bilinear), so leaning or
     slightly uneven lines are followed."""
+    return cut_cells_at(rgb, grid_corners(grid), side)
+
+
+def cut_cells_at(rgb: NDArray[np.uint8], corners: NDArray[np.float64], side: int = SIDE) -> Cells:
+    """:func:`cut_cells` from saved grid corners (see :func:`grid_corners`)."""
     lab_image = cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
-    rows, cols = grid.rows, grid.cols
-    corners = np.array(
-        [[grid.corner(r, c) for c in range(cols + 1)] for r in range(rows + 1)], dtype=np.float64
-    )  # (rows+1, cols+1, 2)
+    rows, cols = corners.shape[0] - 1, corners.shape[1] - 1
     steps = INSET + (1 - 2 * INSET) * (np.arange(side) + 0.5) / side
     v, u = np.meshgrid(steps, steps, indexing="ij")  # (side, side)
     tl = corners[:-1, :-1][:, :, None, None, :]

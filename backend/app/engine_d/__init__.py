@@ -14,6 +14,7 @@ Everything is measured on the picture at hand; nothing is tuned per file. The re
 pre-fills the usual import wizard, where the user checks and fixes it.
 """
 
+from app.engine_d import gallery  # StitchHaven (ADR 0023)
 from app.engine_d.detect import (
     EngineDResult,
     detect_engine_d,
@@ -21,4 +22,10 @@ from app.engine_d.detect import (
     is_scanned_pdf,
 )
 
-__all__ = ["EngineDResult", "detect_engine_d", "detect_engine_d_image", "is_scanned_pdf"]
+__all__ = [
+    "EngineDResult",
+    "detect_engine_d",
+    "detect_engine_d_image",
+    "gallery",
+    "is_scanned_pdf",
+]
