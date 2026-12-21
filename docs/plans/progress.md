@@ -15,6 +15,36 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Create mode polish (branch `create-polish`; owner's 7 test pictures, 21 Dec)
+ADR 0025. The owner sent seven pictures (in the test folder, `photos/`) asking for Create
+to be finished and polished. Changes: colour merging re-maps each dropped colour's
+stitches to their own nearest colour (no drift; no immune colours); close small patches
+join their surroundings (ΔE 8 rule); faces found with YuNet on the CPU
+(`app/create/faces.py`; model fetched at build, never in git) get extra weight,
+protected features and matched pupils; optional **Add outlines (backstitch)**
+(`app/create/backstitch.py`); lone stitches kept on purpose are reported apart. Tests:
+`tests/test_create_polish.py`, `tests/test_create_api.py`,
+`e2e/sh-create-outlines.spec.ts`. Owner's follow-up the same day: the size step now
+takes **Stitches across** and **Stitches down** (with **Keep the picture's shape** off,
+the picture is trimmed to fit, never stretched; `image.fit`) and **Choose the number of
+colours** (every version up to that many; `max_colours`).
+
+Classic, owner's pictures (lone % counting kept spots, faces found):
+| Picture | Size | Colours | Lone % | Faces |
+|---|---|---|---|---|
+| Cartoon squirrel | 140 × 105 | 25 | 0.19 | 0 |
+| Painting, man with lights | 150 × 100 | 25 | 0.47 | 1 |
+| Painting, man and dog | 150 × 150 | 25 | 1.17 (all kept spots: snow, lights) | 1 |
+| Portrait with holiday hat | 110 × 134 | 25 | 0.21 | 1 |
+| Portrait | 110 × 110 | 24 | 0.17 | 1 |
+| Swans in snow | 110 × 147 | 10 | 0 | 0 |
+| Poster | 150 × 200 | 25 | 0.77 | 9 |
+
+So the phase 0.6 Done-when check on real photos now passes (6 of 7 under 1 %, the
+seventh only kept spots). Weak spot: the faded swans photo loses the swans' shape (a
+subject finder, phase 0.10). Still not done: colour and skin families, fur direction,
+fractionals, blends.
+
 ## Phase 0.9: one chart from several photos (branch `photo-multipage`)
 ADR 0024, owner request of 20 Dec 2026. Each photo is straightened on its own; all
 squares are grouped together; `app/engine_d/join.py` places photos by their

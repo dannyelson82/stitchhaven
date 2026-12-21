@@ -80,6 +80,21 @@ def crop(image: Image.Image, box: Crop) -> Image.Image:
     return image.crop((left, top, right, bottom))
 
 
+def fit(image: Image.Image, width: int, height: int) -> Image.Image:
+    """StitchHaven: ``image`` trimmed evenly from two sides to the ``width`` × ``height``
+    shape, so a chart of a chosen size is never stretched."""
+    w, h = image.size
+    if abs(w * height - h * width) <= max(w, h):  # already that shape (within a pixel)
+        return image
+    if w * height > h * width:  # too wide
+        new_w = max(1, round(h * width / height))
+        left = (w - new_w) // 2
+        return image.crop((left, 0, left + new_w, h))
+    new_h = max(1, round(w * height / width))
+    top = (h - new_h) // 2
+    return image.crop((0, top, w, top + new_h))
+
+
 def stitch_height(image: Image.Image, width: int) -> int:
     return max(1, round(width * image.size[1] / image.size[0]))
 

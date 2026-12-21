@@ -10,16 +10,31 @@ fur rules, fractionals (off by default anyway) and automatic backstitch.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 import numpy as np
 from numpy.typing import NDArray
 
+from app.create.faces import (
+    Face,
+    eye_windows,
+    face_mask,
+    feature_mask,
+    fix_eyes,
+    importance,
+)
 from app.create.lab import Array, delta_e_2000, lab_to_srgb8, nearest
 from app.create.presets import Preset
 from app.create.regions import Grid, components, lone_mask
 
 SEED = 20261219
+SMALL_FACE = 20
+"""A face narrower than this many stitches loses its expression: the user is told."""
+CANDIDATES = 2
+"""Colours first picked, as a multiple of the preset's maximum."""
+PROTECT_WEIGHT = 8
+"""A protected stitch (eye highlight) counts this many times when colours are chosen."""
 
 
 @dataclass(frozen=True)
@@ -43,6 +58,14 @@ class Conversion:
     grid: Grid  # (h, w) 1-based palette indices, 0 = fabric
     palette: list[PaletteColour]
     protect: NDArray[np.bool_]
+    backstitch: list[tuple[int, int, int, int]] = field(default_factory=list)
+    """Outlines (x1, y1, x2, y2) between grid corners, in thread ``backstitch_colour``."""
+    backstitch_colour: int = 0
+    """1-based palette index of the outline thread (0: no outlines)."""
+    faces: int = 0
+    """Faces found in the picture (eye rules applied to the big enough ones)."""
+    small_faces: int = 0
+    """Faces too narrow in stitches for their eyes to show."""
 
 
 # --- stage 6 (partly): eye highlights -----------------------------------------------
@@ -112,6 +135,7 @@ def choose_palette(
     protect: NDArray[np.bool_],
     catalogue: list[CatalogueThread],
     preset: Preset,
+    importance: Array | None = None,
 ) -> list[CatalogueThread]:
     """Weighted k-means in Lab, plus the darkest, the lightest and protected colours,
     snapped to the nearest DMC thread (ΔE2000)."""
@@ -119,7 +143,9 @@ def choose_palette(
     points = lab[stitched]
     if len(points) == 0:
         return []
-    weights = np.where(protect[stitched], 8.0, 1.0)
+    weights = np.where(protect[stitched], float(PROTECT_WEIGHT), 1.0)
+    if importance is not None:
+        weights = weights * importance[stitched]
     if preset.pixel_art:
         unique = np.unique(np.round(points, 1), axis=0)
         centres = (
@@ -128,10 +154,16 @@ def choose_palette(
             else _kmeans(*_sample(points, weights), preset.max_colours)
         )
     else:
-        centres = _kmeans(*_sample(points, weights), preset.max_colours)
+        # Twice as many as wanted: :func:`merge_colours` then keeps the ones that would
+        # be missed most, so a small but distinct area (pale skin, a red logo) keeps
+        # its own thread instead of sharing one picked for a bigger area.
+        centres = _kmeans(*_sample(points, weights), CANDIDATES * preset.max_colours)
     extras = [points[np.argmin(points[:, 0])], points[np.argmax(points[:, 0])]]
     if protect.any():
-        extras.extend(lab[protect])
+        # At most 3 colours for protected spots (eye highlights), not one per stitch:
+        # a busy picture can have hundreds of small bright spots.
+        spots = lab[protect]
+        extras.extend(_kmeans(spots, np.ones(len(spots)), min(3, len(spots))))
     centres = np.vstack([centres, np.array(extras)])
     index, _ = nearest(centres, cat_lab)
     seen: dict[int, None] = {}
@@ -158,58 +190,88 @@ def _remap(grid: Grid, mapping: dict[int, int]) -> Grid:
 
 
 def merge_colours(
-    grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], preset: Preset
+    grid: Grid,
+    palette_lab: Array,
+    protect: NDArray[np.bool_],
+    preset: Preset,
+    lab: Array | None = None,
+    importance: Array | None = None,
 ) -> Grid:
-    """Merge colours closer than ΔE ``merge_delta_e``, then rare colours (fewer than
-    ``rare_min`` stitches, unless protected), then down to ``max_colours``."""
+    """Fewer colours, without drift.
+
+    Colours are dropped one at a time: first any colour closer than ΔE
+    ``merge_delta_e`` to another (the less used one goes), then colours used fewer
+    than ``rare_min`` times (unless protected), then, while there are more than
+    ``max_colours``, the colour that would be missed least (its stitches × how far
+    they'd move). Each dropped colour's stitches go to the nearest colour still in use
+    for their own picture colour (``lab``), never to whatever the dropped colour was
+    merged into: chains of small merges can't carry navy to grey.
+    """
+    grid = grid.copy()
     protected = set(np.unique(grid[protect]).tolist()) - {0}
+    n = len(palette_lab)
+    if n < 2:
+        return grid
+    pairwise = delta_e_2000(palette_lab[:, None, :], palette_lab[None, :, :])
+    np.fill_diagonal(pairwise, np.inf)
 
     def counts() -> NDArray[np.int64]:
-        return np.bincount(grid.ravel(), minlength=len(palette_lab) + 1)
+        return np.bincount(grid.ravel(), minlength=n + 1)
 
     def alive() -> list[int]:
         c = counts()
-        return [i for i in range(1, len(palette_lab) + 1) if c[i] > 0]
+        return [i for i in range(1, n + 1) if c[i] > 0]
 
-    def closest_other(colour: int, among: list[int]) -> tuple[int, float]:
-        others = [o for o in among if o != colour]
-        distances = delta_e_2000(
-            palette_lab[colour - 1][None, :], palette_lab[np.array(others) - 1]
-        )
-        best = int(np.argmin(distances))
-        return others[best], float(distances[best])
+    def drop(colour: int, live: list[int]) -> None:
+        others = [o for o in live if o != colour]
+        where = grid == colour
+        if lab is not None:
+            index, _ = nearest(lab[where], palette_lab[np.array(others) - 1])
+            grid[where] = np.array(others)[index]
+        else:
+            grid[where] = others[int(np.argmin(pairwise[colour - 1, np.array(others) - 1]))]
 
-    if preset.merge_delta_e > 0:
-        changed = True
-        while changed:
-            changed = False
-            live = alive()
-            if len(live) < 2:
-                break
-            c = counts()
-            for colour in sorted(live, key=lambda i: c[i]):
-                other, distance = closest_other(colour, live)
-                if distance < preset.merge_delta_e and colour not in protected:
-                    grid = _remap(grid, {colour: other})
-                    changed = True
-                    break
-    if preset.rare_min > 0:
-        c = counts()
+    def nearest_other(colour: int, live: list[int]) -> float:
+        others = np.array([o for o in live if o != colour]) - 1
+        return float(pairwise[colour - 1, others].min())
+
+    while preset.merge_delta_e > 0:
         live = alive()
-        for colour in sorted(live, key=lambda i: c[i]):
-            live = alive()
-            if len(live) < 2:
-                break
-            if counts()[colour] < preset.rare_min and colour not in protected:
-                other, _ = closest_other(colour, live)
-                grid = _remap(grid, {colour: other})
+        if len(live) < 2:
+            break
+        index = np.array(live) - 1
+        sub = pairwise[np.ix_(index, index)]
+        a, b = np.unravel_index(int(np.argmin(sub)), sub.shape)
+        if sub[a, b] >= preset.merge_delta_e:
+            break
+        first, second = live[int(a)], live[int(b)]
+        c = counts()
+        loser = first if c[first] <= c[second] else second
+        if loser in protected:
+            loser = second if loser == first else first
+        if loser in protected:
+            # Two protected colours this close: keep both, stop looking at this pair.
+            pairwise[first - 1, second - 1] = pairwise[second - 1, first - 1] = np.inf
+            continue
+        drop(loser, live)
+
+    while preset.rare_min > 0:
+        live = alive()
+        c = counts()
+        rare = [i for i in live if c[i] < preset.rare_min and i not in protected]
+        if len(live) < 2 or not rare:
+            break
+        drop(min(rare, key=lambda i: c[i]), live)
+
+    # Down to the limit: protected stitches count extra, but no colour is kept
+    # whatever the cost (a busy picture can protect dozens of colours).
     while len(alive()) > preset.max_colours:
-        c = counts()
         live = alive()
-        movable = [i for i in live if i not in protected] or live
-        colour = min(movable, key=lambda i: c[i])
-        other, _ = closest_other(colour, live)
-        grid = _remap(grid, {colour: other})
+        each = np.where(protect, float(PROTECT_WEIGHT), 1.0)
+        if importance is not None:
+            each = each * importance
+        cost = np.bincount(grid.ravel(), weights=each.ravel(), minlength=n + 1)
+        drop(min(live, key=lambda i: cost[i] * nearest_other(i, live)), live)
     return grid
 
 
@@ -296,6 +358,45 @@ def merge_small_patches(
     return grid
 
 
+BLEND_DELTA_E = 8.0
+
+
+def blend_close_patches(
+    grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], max_size: int
+) -> Grid:
+    """A patch of up to ``max_size`` stitches joins the colour it borders most when
+    that colour is within ΔE :data:`BLEND_DELTA_E` (a shade so close it only makes a
+    blotch). Clearly different details (eyes, a mouth, a logo) are far more than ΔE 8
+    from what's around them, so they stay. Protected stitches stay."""
+    if max_size <= 0 or len(palette_lab) < 2:
+        return grid
+    h, w = grid.shape
+    labels, sizes = components(grid)
+    order = np.argsort(sizes)
+    for label in order:
+        if sizes[label] > max_size:
+            break
+        ys, xs = np.nonzero(labels == label)
+        colour = int(grid[ys[0], xs[0]])
+        if colour == 0 or protect[ys, xs].any():
+            continue
+        border: dict[int, int] = {}
+        for y, x in zip(ys, xs, strict=True):
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < h and 0 <= nx < w and grid[ny, nx] != colour:
+                    other = int(grid[ny, nx])
+                    border[other] = border.get(other, 0) + 1
+        if not border:
+            continue
+        other = max(border, key=lambda c: border[c])
+        if other == 0:
+            continue
+        distance = float(delta_e_2000(palette_lab[colour - 1], palette_lab[other - 1]))
+        if distance < BLEND_DELTA_E:
+            grid[ys, xs] = other
+    return grid
+
+
 def remove_lone(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], passes: int) -> Grid:
     """Stitches with no same-colour neighbour take their most common neighbour colour."""
     for _ in range(passes):
@@ -327,6 +428,7 @@ def remove_lone(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], pass
 def clean_up(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], preset: Preset) -> Grid:
     grid = majority_filter(grid, protect, preset.majority_passes)
     grid = merge_small_patches(grid, palette_lab, protect, preset.min_patch)
+    grid = blend_close_patches(grid, palette_lab, protect, preset.blend_patch)
     return remove_lone(grid, palette_lab, protect, preset.lone_passes)
 
 
@@ -368,6 +470,7 @@ def convert(
     *,
     fabric_lab: tuple[float, float, float] | None = None,
     background: NDArray[np.bool_] | None = None,
+    faces: Sequence[Face] = (),
 ) -> Conversion:
     """Stages 3–6: palette, map, merge, clean up (with eye highlights protected).
 
@@ -380,17 +483,31 @@ def convert(
         stitched &= ~background
     if fabric_lab is not None:
         stitched &= delta_e_2000(lab, np.array(fabric_lab)[None, None, :]) >= 5
-    protect = (
-        highlight_mask(lab) & stitched if not preset.pixel_art else np.zeros((h, w), dtype=bool)
-    )
-    palette = choose_palette(lab, stitched, protect, catalogue, preset)
+    if preset.pixel_art:
+        protect = np.zeros((h, w), dtype=bool)
+        weight = None
+    else:
+        # StitchHaven (ADR 0025): faces count more, and their features are kept.
+        in_face = face_mask(faces, h, w)
+        protect = (
+            highlight_mask(lab) | feature_mask(lab, in_face) | eye_windows(faces, h, w)
+        ) & stitched
+        weight = importance(in_face)
+    palette = choose_palette(lab, stitched, protect, catalogue, preset, weight)
     palette_lab = np.array([t.lab for t in palette]) if palette else np.zeros((0, 3))
     grid = map_to_palette(lab, stitched, palette_lab)
     if not preset.pixel_art:
-        grid = merge_colours(grid, palette_lab, protect, preset)
+        grid = merge_colours(grid, palette_lab, protect, preset, lab, weight)
         grid = clean_up(grid, palette_lab, protect, preset)
+        grid = np.where(stitched, fix_eyes(grid, palette_lab, faces), grid).astype(np.int32)
     grid, colours = finish(grid, palette)
-    return Conversion(grid=grid, palette=colours, protect=protect)
+    return Conversion(
+        grid=grid,
+        palette=colours,
+        protect=protect,
+        faces=len(faces),
+        small_faces=sum(1 for face in faces if face.w < SMALL_FACE),
+    )
 
 
 def fix_confetti(conversion: Conversion, preset: Preset) -> Conversion:
@@ -401,4 +518,21 @@ def fix_confetti(conversion: Conversion, preset: Preset) -> Conversion:
     grid = clean_up(conversion.grid.copy(), palette_lab, conversion.protect, preset)
     threads = [CatalogueThread(c.code, c.name, c.lab) for c in conversion.palette]
     grid, colours = finish(grid, threads)
-    return Conversion(grid=grid, palette=colours, protect=conversion.protect)
+    # The outline thread may be used only for backstitch: keep it in the key.
+    outline = 0
+    if conversion.backstitch_colour:
+        thread = conversion.palette[conversion.backstitch_colour - 1]
+        codes = [c.code for c in colours]
+        if thread.code not in codes:
+            colours.append(PaletteColour(thread.code, thread.name, thread.lab, thread.hex, 0))
+            codes.append(thread.code)
+        outline = codes.index(thread.code) + 1
+    return Conversion(
+        grid=grid,
+        palette=colours,
+        protect=conversion.protect,
+        backstitch=list(conversion.backstitch),
+        backstitch_colour=outline,
+        faces=conversion.faces,
+        small_faces=conversion.small_faces,
+    )

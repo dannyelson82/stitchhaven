@@ -47,6 +47,8 @@ export interface QualityReport {
   busy_rows: number;
   scattered_colours: number;
   grade: "very_easy" | "good" | "fair" | "challenging";
+  /** StitchHaven (ADR 0025): lone stitches kept on purpose, not in lone_stitches. */
+  kept_spots: number;
 }
 
 export interface Version {
@@ -64,6 +66,11 @@ export interface Version {
   }[];
   report: QualityReport;
   finished_inches: [number, number];
+  /** StitchHaven (ADR 0025): outlines x1, y1, x2, y2 between grid corners. */
+  backstitch: [number, number, number, number][];
+  backstitch_colour: number;
+  faces: number;
+  small_faces: number;
 }
 
 export interface VersionRequest {
@@ -73,6 +80,11 @@ export interface VersionRequest {
   count: number;
   over_two: boolean;
   remove_background: boolean;
+  outlines: boolean;
+  /** StitchHaven: a chosen height (the picture is trimmed to fit); null: its shape. */
+  height: number | null;
+  /** StitchHaven: at most this many colours in every version; null: each its own. */
+  max_colours: number | null;
 }
 
 export async function uploadDesign(file: File): Promise<Design> {
@@ -98,6 +110,7 @@ export const suggestFabrics = (
   id: string,
   crop: Crop,
   width: number,
+  height: number | null = null,
 ): Promise<{
   width: number;
   height: number;
@@ -105,7 +118,9 @@ export const suggestFabrics = (
 }> =>
   json(`/create/designs/${id}/fabrics`, {
     method: "POST",
-    body: JSON.stringify({ crop, width }),
+    body: JSON.stringify(
+      height === null ? { crop, width } : { crop, width, height },
+    ),
   });
 export const makeVersions = (
   id: string,
