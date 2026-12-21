@@ -16,6 +16,8 @@ app's help.
   printed page or a scan.
 - [Importing progress](importing-progress.md): copy finished stitches from a screenshot
   of another app or a photo of a highlighted paper chart.
+- [AI (optional)](ai.md): connect your own local AI server for suggestions; AI never
+  changes a chart by itself.
 - [Threads](threads.md): shopping list, stash, checking colours against your threads,
   converting DMC ↔ Anchor.
 - [Use it away from home and offline](remote-access.md): HTTPS with Tailscale Serve or a

@@ -58,6 +58,8 @@ Under the numbers, the report may also say:
 
 - **Fix confetti** merges lone stitches into the colour around them. Eye highlights
   and spots kept on purpose stay.
+- **Ask AI for suggestions** shows only when an admin has set up AI (see
+  [AI (optional)](ai.md)). The suggestions never change the version.
 - **Start stitching** turns the version into a chart and opens it. It also appears on
   the home screen and in the shopping list.
 

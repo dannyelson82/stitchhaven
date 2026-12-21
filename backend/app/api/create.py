@@ -30,6 +30,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import audit
+from app.ai import settings as ai_settings
+from app.ai.provider import AiError
+from app.ai.provider import provider as ai_provider
+from app.ai.review import Facts as ReviewFacts
+from app.ai.review import chart_png, picture_png
+from app.ai.review import review as ai_review
+from app.api.ai import ReviewOut, review_out
+from app.api.ai import failure as ai_failure
 from app.api.threads import _ensure_catalogue
 from app.auth.deps import UserDep
 from app.codec import decode_uint16_layer, encode_uint16_layer
@@ -555,6 +563,72 @@ def fix_version(
     new = _save_version(session, design, row.note or "classic", fixed, settings)
     session.commit()
     return _version_out(new, fixed, settings, _waste(session, principal.user_id))
+
+
+class ReviewIn(BaseModel):
+    language: Literal["en", "fr"] = "en"
+
+
+@router.post(
+    "/designs/{design_id}/versions/{version_id}/review",
+    response_model=ReviewOut,
+    summary="Review my preview: AI suggestions only, never changes the chart (ADR 0026)",
+)
+def review_version(
+    design_id: str,
+    version_id: str,
+    body: ReviewIn,
+    session: Annotated[Session, Depends(get_session)],
+) -> ReviewOut:
+    design = _design(session, design_id)
+    conversion, settings = _load_version(_version(session, design, version_id))
+    config = ai_settings.load(session)
+    try:
+        ai = ai_provider(config)
+    except AiError as error:
+        raise ai_failure(error) from error
+    raw_crop = settings.get("crop")
+    size = SizeIn(
+        crop=CropIn(**raw_crop) if isinstance(raw_crop, dict) else CropIn(x=0, y=0, w=1, h=1),
+        width=int(conversion.grid.shape[1]),
+        height=settings.get("height") if isinstance(settings.get("height"), int) else None,  # type: ignore[arg-type]
+    )
+    try:
+        image, _ = _sized(design, size)
+    except ImageError as exc:
+        raise api_error(400, "create_image_invalid", message=str(exc)) from exc
+    h, w = conversion.grid.shape
+    count = int(settings.get("count", 14))  # type: ignore[call-overload]
+    over_two = bool(settings.get("over_two", False))
+    chosen = fabric(str(settings.get("fabric_id", ""))) or fabrics()[1]
+    inches = finished_size(w, h, count, over_two)
+    outline_hex = (
+        conversion.palette[conversion.backstitch_colour - 1].hex
+        if conversion.backstitch_colour
+        else None
+    )
+    facts = ReviewFacts(
+        width=w,
+        height=h,
+        colours=len(conversion.palette),
+        fabric=f"{chosen.name} {chosen.type}",
+        count=f"{count} over 2" if over_two else str(count),
+        inches=f"{inches[0]} × {inches[1]} in",
+        faces=conversion.faces,
+        outlines=len(conversion.backstitch),
+    )
+    chart = chart_png(
+        conversion.grid,
+        [c.hex for c in conversion.palette],
+        chosen.hex,
+        conversion.backstitch,
+        outline_hex,
+    )
+    try:
+        result = ai_review(ai, config, picture_png(image), chart, facts, body.language)
+    except AiError as error:
+        raise ai_failure(error) from error
+    return review_out(result)
 
 
 @router.post(

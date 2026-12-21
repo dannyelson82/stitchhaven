@@ -3,7 +3,10 @@
 // Phase 0.7: "Touch up first" opens the new chart in the editor.
 import { useEffect, useRef, useState } from "react";
 
-import { useT } from "../i18n";
+import { useI18n, useT } from "../i18n";
+import { translateApiError } from "../lib/api";
+import { type AiReview, fetchAiStatus, reviewVersion } from "../lib/shAi";
+import { ShAiSuggestions } from "./ShAiSuggestions";
 import type { TranslationKey } from "../i18n/fr";
 import { base64ToBytes, decodeUint16Layer } from "../lib/codec";
 import { useNumberFormat } from "../lib/format";
@@ -263,6 +266,7 @@ export function ShCreateScreen({
   onEditPattern?: (patternId: string) => void;
 }) {
   const t = useT();
+  const { language } = useI18n();
   const fmt = useNumberFormat();
   const fabricName = useFabricName();
   const [step, setStep] = useState<Step>(1);
@@ -271,6 +275,9 @@ export function ShCreateScreen({
   const [crop, setCrop] = useState<Crop>(WHOLE);
   const [removeBackground, setRemoveBackground] = useState(false);
   const [outlines, setOutlines] = useState(false);
+  // StitchHaven (ADR 0026): "Review my preview" with local AI, when it is on.
+  const [aiOn, setAiOn] = useState(false);
+  const [reviews, setReviews] = useState<Record<string, AiReview>>({});
   const [width, setWidth] = useState(120);
   const [height, setHeight] = useState<number | null>(null);
   // StitchHaven: a chosen size and number of colours.
@@ -292,6 +299,12 @@ export function ShCreateScreen({
     fetchFabrics()
       .then(setAllFabrics)
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    fetchAiStatus()
+      .then((status) => setAiOn(status.enabled))
+      .catch(() => setAiOn(false));
   }, []);
 
   // Step 2: suggestions follow the crop and the width (a little after the last change).
@@ -896,6 +909,30 @@ export function ShCreateScreen({
             <p className="text-muted" style={{ margin: 0, fontSize: 12 }}>
               {t("sh.create.fixNote")}
             </p>
+            {aiOn && reviews[version.id] === undefined && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy !== null}
+                onClick={() => {
+                  setBusy("sh.ai.reviewing");
+                  setError(null);
+                  reviewVersion(design.id, version.id, language)
+                    .then((review) =>
+                      setReviews((all) => ({ ...all, [version.id]: review })),
+                    )
+                    .catch((failure: unknown) =>
+                      setError(translateApiError(t, failure)),
+                    )
+                    .finally(() => setBusy(null));
+                }}
+              >
+                {t("sh.ai.review")}
+              </button>
+            )}
+            {reviews[version.id] !== undefined && (
+              <ShAiSuggestions review={reviews[version.id]!} />
+            )}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button

@@ -80,6 +80,16 @@ class Settings(BaseSettings):
     Nginx Proxy Manager) whose ``X-Forwarded-For``/``X-Forwarded-Proto`` headers are
     believed. Empty: the client address comes from the socket only."""
 
+    # StitchHaven: local AI (SPEC §6, ADR 0026). Defaults only: Settings → AI wins.
+    ai_provider: str = "none"
+    """none, ollama or openai (any OpenAI-compatible server)."""
+    ai_url: str = ""
+    ai_vision_model: str = "qwen3-vl:4b-instruct"
+    ai_ocr_model: str = "glm-ocr"
+    ai_allow_cloud: bool = False
+    """Allow an AI server outside the local network (off: local and Tailscale only)."""
+    ai_timeout_seconds: float = 180.0
+
     @property
     def trusted_proxy_set(self) -> frozenset[str]:
         return frozenset(p.strip() for p in self.trusted_proxies.split(",") if p.strip())

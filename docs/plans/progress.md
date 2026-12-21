@@ -15,6 +15,20 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Phase 0.10 part 1: local AI connection and "Review my preview" (branch `phase-0.10-ai`)
+ADR 0026. `app/ai/` (client for Ollama or OpenAI-compatible servers, local network only
+unless allowed; server-wide settings; answer cache; versioned prompts with schemas),
+`app/api/ai.py` (status, settings, check, download, test on a sample), Create route
+`…/versions/{id}/review`. Web: **Settings → AI (optional)** for admins, **Ask AI for
+suggestions** in Create. Guide: docs/guide/ai.md (tested models and licences). Tests:
+`tests/test_ai.py` (recorded answer, no live model), `e2e/sh-ai.spec.ts`.
+Live check on the owner's cartoon: 4.4 s, five suggestions about real losses (whiskers,
+steam, lettering). The plain `qwen3-vl:4b` (thinking edition) is unusable here: 23–170 s
+and often no answer.
+
+Still to do in 0.10: subject finder and background removal for Create; AI reading of keys
+(`glm-ocr`) and doubtful squares in imports; DINOv2 symbol embeddings.
+
 ## Create mode polish (branch `create-polish`; owner's 7 test pictures, 21 Dec)
 ADR 0025. The owner sent seven pictures (in the test folder, `photos/`) asking for Create
 to be finished and polished. Changes: colour merging re-maps each dropped colour's

@@ -97,12 +97,21 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | A chart over several pages, one photo per page | `photo-sets/<chart name>/` | Multi-page photo import |
 | Progress export files from Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 file importers (**pending**; screenshot and paper-photo import work without them). For each app: the chart file, its progress export, and a screenshot of that app's per-colour "done" counts. **Pattern Keeper: done 20 Dec 2026** (received and working). A Pattern Keeper file with half stitches or backstitch marked would still help |
 
-## 8. Ollama for local AI (phase 0.10, not urgent)
+## 8. Turn on AI in StitchHaven (phase 0.10, optional)
 
-LOCAL_NOTES.md says the `ollama` container on Tower was stopped in November. When we
-reach phase 0.10: start it, set autostart, give it the GPU, and pull `glm-ocr` and
-`qwen3-vl:4b` (or `:8b`). Claude isn't allowed to start containers. (vibe-code-haven
-also has its own Ollama, which Claude can use for tests.)
+**Why:** your Ollama on Tower is running again (thank you) and already has the models,
+except the fast "instruct" edition of the picture model. AI is optional: StitchHaven
+works fully without it.
+
+After updating StitchHaven:
+1. Open StitchHaven → **Settings** → **AI (optional)**.
+2. Tap **Ollama**. In **Server address** type `http://` followed by Tower's address
+   and `:11434` (the address is in LOCAL_NOTES; Claude can tell you).
+3. Tap **Save**, then **Check connection**.
+4. Next to **Not on the server yet: qwen3-vl:4b-instruct**, tap **Download**. Wait about
+   five minutes, then tap **Check connection** again until it says **Both chosen models
+   are ready**.
+5. Tap **Test on a sample** to see it work.
 
 ## 9. Try real chart files (phase 0.3 check, pending)
 
