@@ -58,7 +58,13 @@ shows each symbol as a small picture on its colour; those are paired with the ch
 symbols by look (ink = what stands out from the square's colour) and by colour, and a
 single leftover pair goes together. 19 threads match the key's counts exactly; three
 differ by 1-5 stitches from what the chart draws (the key's own counts are off).
-Still not read (next): Extraordinary Birds (MacStitch).
+Extraordinary Birds (MacStitch) reads too: 181 × 225 as stated, 34 threads, every
+chart symbol matched. MacStitch writes symbols in two fonts with spaces between them
+("c c I c"), heads its key "Number | Name" (no "Symbol"), runs the key onto a page
+without headings, and counts a blank margin in its stated size (the crop now moves
+only as far as the stitches need). Drawn in their thread colours, Birds, Santa and
+the truck look exactly like the designs. All 13 uploaded PDFs now read; every chart
+read before gives the same squares as before.
 
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35

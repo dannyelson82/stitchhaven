@@ -138,6 +138,15 @@ def _read(document: Any) -> TypeAResult | None:
     traces = [page.get_texttrace() for page in document]
     main_font = _symbol_font(traces)
     key_pages = [i for i, page in enumerate(document) if _is_key_page(page)]
+    # A key running onto the next page, without its headings there.
+    for i in list(key_pages):
+        if i + 1 < len(document) and i + 1 not in key_pages:
+            following = document[i + 1]
+            if (
+                sum(w[4] == "DMC" for w in following.get_text("words")) >= 2
+                and _lattice(following, i + 2) is None
+            ):
+                key_pages.append(i + 1)
     symbol_font = (
         _SymbolFonts(main_font, _other_symbol_fonts(traces, main_font, key_pages))
         if main_font
@@ -471,35 +480,50 @@ def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
     return rows
 
 
+def _symbol_like(span: dict[str, Any]) -> bool:
+    """A piece of text that can be symbols: no spaces (one symbol each in FlossCross,
+    runs of them in a PDF re-saved by text recognition), or single characters with
+    spaces between them (MacStitch's "c c I c"). Sentences have words."""
+    codes = [char[0] for char in span["chars"]]
+    if 32 not in codes:
+        return True
+    return all(len(word) == 1 for word in "".join(map(chr, codes)).split())
+
+
 def _other_symbol_fonts(
     traces: list[list[dict[str, Any]]], main: str, key_pages: list[int]
 ) -> frozenset[str]:
-    """Other fonts that look like symbols: used both in the key and on the chart, with
-    no space anywhere in their text (sentences and page headings have them) and not only
-    digits (ruler numbers). A chart's label written without spaces ("centralline") isn't
-    in the key."""
+    """Other fonts that look like symbols: used both in the key and on the chart, only
+    in text that can be symbols (`_symbol_like`; sentences and page headings aren't),
+    and not a ruler's font (several of 10, 20, 30, …). A chart's label written without
+    spaces ("centralline") isn't in the key."""
     rejected: set[str] = set()
+    tens: dict[str, set[int]] = {}
     in_key: set[str] = set()
     on_chart: set[str] = set()
     for number, trace in enumerate(traces):
         for span in trace:
-            codes = [c[0] for c in span["chars"]]
-            if 32 in codes or all(48 <= c <= 57 for c in codes):
+            text = "".join(chr(c[0]) for c in span["chars"] if c[0] != 32)
+            if not text:
+                continue
+            if not _symbol_like(span):
                 rejected.add(span["font"])
-            else:
-                (in_key if number in key_pages else on_chart).add(span["font"])
-    return frozenset((in_key & on_chart) - rejected - {main})
+                continue
+            if text.isascii() and text.isdigit() and int(text) >= 10 and int(text) % 10 == 0:
+                tens.setdefault(span["font"], set()).add(int(text))
+            (in_key if number in key_pages else on_chart).add(span["font"])
+    rulers = {font for font, values in tens.items() if len(values) >= 3}
+    return frozenset((in_key & on_chart) - rejected - rulers - {main})
 
 
 def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
     """The font of the squares: the one with the most characters in pieces of text
-    without spaces (one symbol each in FlossCross, runs of them in a PDF re-saved by
-    text recognition; sentences have spaces)."""
+    that look like symbols (`_symbol_like`)."""
     counts: Counter[str] = Counter()
     for trace in traces:
         for span in trace:
-            if all(char[0] != 32 for char in span["chars"]):
-                counts[span["font"]] += len(span["chars"])
+            if _symbol_like(span):
+                counts[span["font"]] += sum(1 for char in span["chars"] if char[0] != 32)
     if not counts:
         return None
     font, count = counts.most_common(1)[0]
@@ -508,8 +532,11 @@ def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
 
 def _is_key_page(page: Any) -> bool:
     words = {w[4] for w in page.get_text("words")}
-    return ({"Symbol", "Number"} <= words and bool({"Name", "Color"} & words)) or _is_no_color_key(
-        words
+    return (
+        ({"Symbol", "Number"} <= words and bool({"Name", "Color"} & words))
+        or _is_no_color_key(words)
+        # MacStitch: "Number | Name", the symbol column without a heading.
+        or ({"Number", "Name", "DMC"} <= words and "Symbol" not in words)
     )
 
 
@@ -708,7 +735,12 @@ def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts)
         same_row.sort(key=lambda item: item[0][0])
         if len(same_row) < 2:
             continue
-        match = _NUMBER_RE.match(same_row[0][1])
+        texts = [t for _, t in same_row]
+        match = _NUMBER_RE.match(texts[0])
+        if match is None and len(texts) > 2:
+            # The brand and the number in columns of their own ("DMC" | "310").
+            texts = [f"{texts[0]} {texts[1]}", *texts[2:]]
+            match = _NUMBER_RE.match(texts[0])
         if match is None:
             continue
         brand = canonical_brand(match.group(1) or "DMC") or (match.group(1) or "")
@@ -717,7 +749,7 @@ def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts)
                 glyph=symbol_font.glyph(span["font"], span["chars"][0][1]),
                 brand=brand,
                 code=_WHITE.get(match.group(2).lower(), match.group(2)),
-                name=" ".join(t for _, t in same_row[1:]),
+                name=" ".join(texts[1:]),
                 location=SymbolGlyphLocation(page_number=page.number + 1, bbox=(x0, y0, x1, y1)),
             )
         )
@@ -1084,10 +1116,10 @@ def _ruler_line(where: float, lines: int) -> int:
 
 
 _STATED_SIZE = re.compile(
-    r"(\d+)\s*w\s*[xX×]\s*(\d+)\s*h|size:\s*(\d+)\s*[xX×]\s*(\d+)\s*stitches", re.IGNORECASE
+    r"(\d+)\s*w\s*[xX×]\s*(\d+)\s*h|(\d+)\s*[xX×]\s*(\d+)\s*stitches", re.IGNORECASE
 )
 """The size a chart states: "116w X 154h Stitches" (PCStitch), "Design size: 200 x 200
-stitches" (FlossCross)."""
+stitches" (FlossCross), "14 ct 181x225 Stitches" (MacStitch)."""
 
 
 def _stated_size(document: Any) -> tuple[int, int] | None:
@@ -1100,15 +1132,24 @@ def _stated_size(document: Any) -> tuple[int, int] | None:
 
 
 def _crop(cells: list[int], columns: int, rows: int, size: tuple[int, int]) -> list[int] | None:
-    """The cells cut to the stated size, or None if any stitch lies outside it (then
-    the stated size is wrong and the grid's own size stands)."""
+    """The cells cut to the stated size, or None if the stitches don't fit in it (then
+    the stated size is wrong and the grid's own size stands). The cut starts at the
+    top left, moved only as far as needed to hold every stitch (a design can count a
+    blank margin of its own in its size)."""
     width, height = size
     if width > columns or height > rows:
         return None
-    for index, value in enumerate(cells):
-        if value and (index % columns >= width or index // columns >= height):
-            return None
-    return [cells[r * columns + c] for r in range(height) for c in range(width)]
+    stitched = [index for index, value in enumerate(cells) if value]
+    if not stitched:
+        return None
+    left = min(index % columns for index in stitched)
+    right = max(index % columns for index in stitched)
+    top = min(index // columns for index in stitched)
+    bottom = max(index // columns for index in stitched)
+    if right - left + 1 > width or bottom - top + 1 > height:
+        return None
+    x, y = max(0, right - width + 1), max(0, bottom - height + 1)
+    return [cells[(y + r) * columns + x + c] for r in range(height) for c in range(width)]
 
 
 def _most_trusted(offsets: list[tuple[int, bool]]) -> int:

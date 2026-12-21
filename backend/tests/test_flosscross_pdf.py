@@ -614,3 +614,30 @@ def test_real_one_page_chart_whose_key_shows_symbols_as_pictures() -> None:
     key |= {"761": 106, "807": 175, "3752": 396, "3787": 75, "3809": 163, "3865": 286}
     assert {code: counts[code] for code in key} == key
     assert (counts["319"], counts["367"], counts["310"]) == (789, 1157, 147)
+
+
+BIRDS_PDF = DESIGNER / "extraordinary-birds-pk.pdf"
+
+
+@pytest.mark.skipif(not BIRDS_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_macstitch_chart_with_two_symbol_fonts() -> None:
+    """MacStitch: symbols in two fonts, written with spaces between them; a "Number |
+    Name" key running onto a second page; a stated size that counts a blank margin."""
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(BIRDS_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (181, 225, 34)  # "181x225"
+    assert not [w for w in result.warnings if w.code.startswith("type_a.unmapped")]
+    counts = {e.code: e.count_full for e in result.palette}
+    assert sum(counts.values()) == 18980
+    assert (counts["310"], counts["BLANC"], counts["3847"]) == (3889, 549, 1357)
+
+
+def test_the_stated_size_crop_moves_only_as_far_as_the_stitches_need() -> None:
+    from app.flosscross_pdf import _crop
+
+    cells = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1]  # 4 x 3, stitches in columns 1-3
+    assert _crop(cells, 4, 3, (3, 2)) == [1, 1, 0, 1, 1, 1]  # moved right and down by 1
+    assert _crop(cells, 4, 3, (2, 3)) is None  # too narrow for the stitches
+    assert _crop([1, 0, 0, 0], 2, 2, (1, 1)) == [1]  # fits at the top left: not moved
