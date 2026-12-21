@@ -157,3 +157,8 @@ export interface FabricKind {
 
 export const fetchFabricKinds = (): Promise<FabricKind[]> =>
   json("/create/fabric-kinds");
+/** StitchHaven (ADR 0027): where the main subject is, for "Crop to the subject". */
+export const findSubject = (
+  id: string,
+): Promise<{ found: boolean; crop: Crop | null }> =>
+  json(`/create/designs/${id}/subject`);

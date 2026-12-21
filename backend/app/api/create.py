@@ -59,6 +59,9 @@ from app.create.lab import delta_e_2000
 from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, convert, fix_confetti
 from app.create.presets import PRESETS, stronger
 from app.create.quality import report
+from app.create.subject import background as subject_background
+from app.create.subject import subject_box, subject_map
+from app.create.subject import weight as subject_weight
 from app.db import get_session
 from app.exports.common import choose_symbols
 from app.formats.chart import ChartData, ChartError, Thread, persist_chart
@@ -315,6 +318,21 @@ def list_fabric_kinds() -> list[FabricKindOut]:
         )
         for k in KINDS
     ]
+class SubjectOut(BaseModel):
+    found: bool
+    crop: CropIn | None = Field(None, description="The subject with a margin, as shares.")
+
+
+@router.get(
+    "/designs/{design_id}/subject",
+    response_model=SubjectOut,
+    summary="Where the picture's main subject is, for \"Crop to the subject\" (ADR 0027)",
+)
+def find_subject(design_id: str, session: Annotated[Session, Depends(get_session)]) -> SubjectOut:
+    box = subject_box(_picture(_design(session, design_id)))
+    if box is None:
+        return SubjectOut(found=False, crop=None)
+    return SubjectOut(found=True, crop=CropIn(x=box[0], y=box[1], w=box[2], h=box[3]))
 
 
 @router.get("/fabrics", response_model=list[FabricOut], summary="Every fabric colour")
@@ -538,6 +556,8 @@ def make_versions(
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
     # StitchHaven (ADR 0025): faces get their eyes and skin shades kept.
     faces = detect_faces(image, body.width, height)
+    # StitchHaven (ADR 0027): the main subject counts more, and finds the background.
+    subject = subject_map(image, body.width, height)
     for name in dict.fromkeys(body.presets):
         p = PRESETS[name]
         if body.max_colours is not None and not p.pixel_art:
@@ -551,7 +571,11 @@ def make_versions(
             saturation=p.saturation,
             pixel_art=p.pixel_art,
         )
-        background = background_mask(lab) if body.remove_background else None
+        background = None
+        if body.remove_background:
+            background = (
+                subject_background(subject) if subject is not None else background_mask(lab)
+            )
         result = convert(
             lab,
             catalogue,
@@ -559,6 +583,7 @@ def make_versions(
             fabric_lab=chosen.lab,
             background=background,
             faces=() if p.pixel_art else faces,
+            subject=None if p.pixel_art else subject_weight(subject),
         )
         if body.outlines and not p.pixel_art:
             result = with_outlines(result, image, catalogue)
