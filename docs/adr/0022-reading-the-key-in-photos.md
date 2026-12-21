@@ -41,8 +41,13 @@ number from the key. SPEC §5.3 step 6 asks for the key to be read with Tesserac
 - On 36 made-up charts (symbols, symbols on colour, colour blocks; 6–12 threads; flat
   and photographed), 257 of 259 groups get the right number, none a wrong one, and 2 are
   left empty.
-- Charts whose key is on another page or in another photo aren't covered yet. Neither
-  are keys whose symbol sits right of the number.
+- A key on another page or photo: a scanned PDF's later pages (up to 6) are searched
+  when the first page's key doesn't name every group. On the Palette step, **Is the
+  chart's key in another photo?** sends photos of the key to `POST
+  /api/imports/{id}/key`. That reads the chart again with them, and fills only the
+  symbols still without a number. Any grid on a key picture is blanked first, and a 1–2
+  digit number counts only with a name after it.
+- Not covered: keys whose symbol sits right of the number.
 - The grid step no longer mistakes symbol strokes inside colour squares for grid
   lines: when one axis's spacing is a whole multiple of the other's, the bigger one is
   the grid.

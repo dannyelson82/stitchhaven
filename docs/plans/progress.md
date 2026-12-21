@@ -50,8 +50,11 @@ Known limit, not fixed: on flat colour-block charts (`style="blocks"`), large da
 areas hide the grid lines, and `find_grid` can lose a row or 15 columns. For example,
 `make_chart(36, 44, 10, seed=1)` gives 29 columns. The photographed versions read
 fine.
-Still to do in 0.9: the key on another page or photo, the symbol gallery (merge/split
-groups), multi-page charts, and the grid limit above.
+Same branch: the key on another page. A scanned PDF's later pages are searched, and
+the Palette step has **Is the chart's key in another photo?**
+(`app/api/photo_key.py`, `ShPhotoKeyImport.tsx`). The browser check passes.
+Still to do in 0.9: the symbol gallery (merge/split groups), multi-page charts, and the
+grid limit above.
 
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35

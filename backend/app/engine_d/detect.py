@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import base64
 import io
+import itertools
 import time
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -89,8 +91,11 @@ def _symbol_svg(rgb: NDArray[np.uint8], box: NDArray[np.float64]) -> str:
     )
 
 
-def detect_engine_d_image(rgb: NDArray[np.uint8]) -> EngineDResult | None:
-    """``None`` when no chart grid is found (the wizard then starts empty)."""
+def detect_engine_d_image(
+    rgb: NDArray[np.uint8], more_keys: Iterable[NDArray[np.uint8]] = ()
+) -> EngineDResult | None:
+    """``None`` when no chart grid is found (the wizard then starts empty).
+    ``more_keys``: pictures that may hold the chart's key (read only if needed)."""
     started = time.monotonic()
     warnings: list[DetectionWarning] = []
     corners = find_page(rgb)
@@ -127,7 +132,7 @@ def detect_engine_d_image(rgb: NDArray[np.uint8]) -> EngineDResult | None:
             )
         )
 
-    matched = _apply_key(rgb, grid, cells, grouping, palette)
+    matched = _apply_key(rgb, grid, cells, grouping, palette, more_keys)
 
     flat_labels = grouping.labels.ravel().tolist()
     unsure = np.flatnonzero(grouping.unsure.ravel()).tolist()
@@ -179,17 +184,32 @@ def _apply_key(
     cells: Cells,
     grouping: Grouping,
     palette: list[EngineDPaletteEntry],
+    more_keys: Iterable[NDArray[np.uint8]] = (),
 ) -> int:
     """Fill in thread numbers from the chart's key, where it's in the picture (ADR
     0022). Returns how many groups got one. Reading the key never stops the import."""
     try:
-        legend = read_legend(rgb, grid, cells, grouping)
-    except (RuntimeError, ValueError, cv2.error):
+        legend = read_legend(rgb, grid, cells, grouping, more_keys)
+    except (RuntimeError, ValueError, OSError, ImageError, cv2.error):
         return 0
     for index, row in legend.matches.items():
         entry = palette[index]
         entry.code, entry.name, entry.rgb_hex = row.code, row.name, row.hex
     return len(legend.matches)
+
+
+MORE_KEY_PAGES = 6
+"""Pages after the first of a scanned PDF that are searched for the key."""
+
+
+def _other_pages(path: Path) -> Iterator[NDArray[np.uint8]]:
+    """A scanned PDF's later pages, rendered one at a time as the key search needs."""
+    import pymupdf
+
+    with pymupdf.open(path) as doc:  # type: ignore[no-untyped-call]
+        count = doc.page_count
+    for number in range(2, min(count, MORE_KEY_PAGES + 1) + 1):
+        yield _render_pdf_page(path, number)
 
 
 def _render_pdf_page(path: Path, page_number: int = 1) -> NDArray[np.uint8]:
@@ -217,13 +237,22 @@ def is_scanned_pdf(path: Path) -> bool:
         return False
 
 
-def detect_engine_d(path: Path, kind: str) -> EngineDResult | None:
-    """``kind``: "image" or "pdf" (an image-only PDF: its first page is rendered)."""
+def detect_engine_d(
+    path: Path, kind: str, key_photos: Sequence[Path] = ()
+) -> EngineDResult | None:
+    """``kind``: "image" or "pdf" (an image-only PDF: its first page is rendered, and
+    its later pages are searched for the key). ``key_photos``: pictures of the key on
+    its own, searched first."""
     try:
-        if kind == "pdf":
-            rgb = _render_pdf_page(path)
-        else:
-            rgb = np.asarray(load_rgb(path.read_bytes(), long_side=LONG_SIDE), dtype=np.uint8)
+        rgb = _render_pdf_page(path) if kind == "pdf" else _load_picture(path)
     except (ImageError, OSError, ValueError, RuntimeError):
         return None
-    return detect_engine_d_image(rgb)
+    more_keys = itertools.chain(
+        (_load_picture(photo) for photo in key_photos),
+        _other_pages(path) if kind == "pdf" else (),
+    )
+    return detect_engine_d_image(rgb, more_keys)
+
+
+def _load_picture(path: Path) -> NDArray[np.uint8]:
+    return np.asarray(load_rgb(path.read_bytes(), long_side=LONG_SIDE), dtype=np.uint8)

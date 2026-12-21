@@ -6,15 +6,20 @@ charts or photos are used.
 
 from __future__ import annotations
 
+import io
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 from numpy.typing import NDArray
-from synth_chart import THREADS, draw_page, make_chart, photograph
+from synth_chart import THREADS, Synth, draw_key_page, draw_page, make_chart, photograph
 
-from app.engine_d import detect_engine_d_image
+from app.engine_d import detect_engine_d, detect_engine_d_image, is_scanned_pdf
 from app.engine_d.legend import _difference, _ink_look, _without_frame
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
 def _tally(chart: NDArray[np.int64], result: Any) -> dict[str, int]:
@@ -86,3 +91,86 @@ def test_solid_symbols_differ_by_their_proportions() -> None:
     looks = [_ink_look(shape) for shape in (square, bar, tall)]
     assert _difference(looks[0], _ink_look(square * 0.5)) < 0.01  # same shape, fainter
     assert min(_difference(a, b) for i, a in enumerate(looks) for b in looks[i + 1 :]) > 0.1
+
+
+@pytest.mark.parametrize("style", ["symbols"])
+def test_a_key_on_another_page_of_a_scanned_pdf_is_found(tmp_path: Path, style: str) -> None:
+    chart = make_chart(30, 40, 8, seed=4)
+    synth = draw_page(chart, style=style, legend=False)
+    pages = [
+        synth.image,
+        draw_page(chart, style=style, legend=False).image,
+        draw_key_page(synth, style),
+    ]
+    path = tmp_path / "scan.pdf"
+    pages[0].save(path, save_all=True, append_images=pages[1:], resolution=150)
+    assert is_scanned_pdf(path)
+    result = detect_engine_d(path, "pdf")
+    assert result is not None
+    tally = _tally(chart, result)
+    assert tally["wrong"] == 0 and tally["right"] >= len(result.palette) - 1
+
+
+@pytest.mark.parametrize("style", ["symbols", "colour"])
+def test_a_photo_of_the_key_alone_is_used(tmp_path: Path, style: str) -> None:
+    chart = make_chart(36, 44, 8, seed=2)
+    synth = draw_page(chart, style=style, legend=False)
+    chart_photo, key_photo = tmp_path / "chart.jpg", tmp_path / "key.jpg"
+    photograph(synth, seed=3).image.save(chart_photo, quality=90)
+    key = Synth(draw_key_page(synth, style), synth.chart, synth.threads, synth.symbols)
+    photograph(key, seed=6).image.save(key_photo, quality=90)
+    alone = detect_engine_d(chart_photo, "image")
+    assert alone is not None and all(e.code == "" for e in alone.palette)
+    result = detect_engine_d(chart_photo, "image", [key_photo])
+    assert result is not None
+    tally = _tally(chart, result)
+    assert tally["wrong"] == 0 and tally["right"] >= len(result.palette) - 1
+
+
+def _jpeg(image: Any) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=88)
+    return buffer.getvalue()
+
+
+def test_key_photos_fill_in_the_empty_thread_numbers(client: TestClient) -> None:
+    chart = make_chart(36, 44, 8, seed=2)
+    synth = draw_page(chart, style="symbols", legend=False)
+    chart_photo = _jpeg(photograph(synth, seed=3).image)
+    key = Synth(draw_key_page(synth), synth.chart, synth.threads, synth.symbols)
+    key_photo = _jpeg(photograph(key, seed=6).image)
+
+    job_id = client.post(
+        "/api/imports", files={"file": ("chart.jpg", chart_photo, "image/jpeg")}
+    ).json()["id"]
+    palette = client.get(f"/api/imports/{job_id}").json()["config"]["palette"]
+    assert all(entry["code"] == "" for entry in palette)
+    # The user has already typed one number (rightly or not): it stays.
+    palette[0]["code"] = "B5200"
+    patched = client.patch(f"/api/imports/{job_id}/config", json={"palette": palette})
+    assert patched.status_code == 200, patched.text
+
+    response = client.post(
+        f"/api/imports/{job_id}/key", files=[("photos", ("key.jpg", key_photo, "image/jpeg"))]
+    )
+    assert response.status_code == 200, response.text
+    answer = response.json()
+    assert answer["photos"] == 1
+    assert answer["filled"] >= 6 and answer["filled"] + answer["still_empty"] == 7
+    after = client.get(f"/api/imports/{job_id}").json()["config"]["palette"]
+    assert after[0]["code"] == "B5200"
+    assert sum(1 for entry in after if entry["code"]) == 1 + answer["filled"]
+    named = next(entry for entry in after[1:] if entry["code"])
+    assert named["name"] and named["rgb_hex"] != palette[1]["rgb_hex"]
+
+
+def test_a_key_photo_is_refused_for_a_pdf_chart(client: TestClient) -> None:
+    pdf = next((FIXTURES / "summer-flight-dmc").glob("*.pdf")).read_bytes()
+    job_id = client.post(
+        "/api/imports", files={"file": ("chart.pdf", pdf, "application/pdf")}
+    ).json()["id"]
+    response = client.post(
+        f"/api/imports/{job_id}/key", files=[("photos", ("key.jpg", b"x", "image/jpeg"))]
+    )
+    assert response.status_code == 400
+    assert "import_key_needs_photo_chart" in response.text

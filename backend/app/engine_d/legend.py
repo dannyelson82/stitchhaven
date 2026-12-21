@@ -14,6 +14,8 @@ matches it, and the user checks every row in the wizard.
 from __future__ import annotations
 
 import io
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -44,6 +46,8 @@ COLOUR_MARGIN = 5.0
 """How much better than the next best choice a pairing must be to be taken."""
 SAME_HUE = 6.0
 """Most two colours' a/b (hue and strength) can differ to be one thread in light and shadow."""
+_GLUED = re.compile(r"(?<![A-Za-z0-9])(B?\d{1,4})(?=[A-Za-z]{2})")
+"""A thread number with its name stuck on ("310Black", "B5200Snow")."""
 RULER_SQUARES = 3
 """Text this close to the grid (in squares) is ruler numbers, not the key."""
 
@@ -232,30 +236,44 @@ def _symbol_beside(
     return box, _ink_look(np.clip(paper - inner - 20, 0, None)), None
 
 
-def read_key(rgb: NDArray[np.uint8], grid: Grid) -> list[KeyRow]:
-    """Every key row found outside the grid: a known DMC number with its symbol."""
+def _blank_grid(picture: NDArray[np.uint8], grid: Grid) -> None:
+    """Reading the grid's own symbols as text is slow and useless: blank them out (and
+    the rulers round the grid)."""
     gx0, gy0, gx1, gy1 = _grid_box(grid)
-    pitch = (gx1 - gx0) / max(grid.cols, 1)
-    reach = RULER_SQUARES * pitch
-    blank = rgb.copy()
-    # Reading the grid's own symbols as text is slow and useless: blank it out.
-    blank[
+    reach = RULER_SQUARES * (gx1 - gx0) / max(grid.cols, 1)
+    picture[
         max(0, int(gy0 - reach)) : int(gy1 + reach), max(0, int(gx0 - reach)) : int(gx1 + reach)
     ] = 255
+
+
+def read_key(rgb: NDArray[np.uint8], grid: Grid | None) -> list[KeyRow]:
+    """Every key row found outside the grid (``None``: a picture of the key alone): a
+    known DMC number with its symbol."""
+    blank = rgb.copy()
+    if grid is None:
+        from app.engine_d.grid import find_grid
+
+        grid = find_grid(rgb)  # a page that is another part of the chart
+    if grid is not None:
+        _blank_grid(blank, grid)
     known = _dmc()
     lab = cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
     rows: list[KeyRow] = []
     seen: set[str] = set()
     for text, x0, y0, x1, y1 in _words(blank):
-        tokens = text.replace("DMC", " ").replace("dmc", " ").split()
+        # "310Black": text read without a space still has the number at its start.
+        spaced = _GLUED.sub(r"\1 ", text.replace("DMC", " ").replace("dmc", " "))
+        tokens = spaced.split()
         index = next((i for i, t in enumerate(tokens) if t.upper() in known), None)
         if index is None:
             continue
+        if len(tokens[index]) <= 2 and index + 1 >= len(tokens):
+            continue  # DMC 1-35 exist, but a lone short number is more likely a stray mark
         code, catalogue_name = known[tokens[index].upper()]
         if code.upper() in seen:
             continue
         # Where the number starts inside the read text ("+ 310 Black" → after "+ ").
-        start = text.find(tokens[index])
+        start = text.find(tokens[index].split()[0])
         left_edge = x0 + (x1 - x0) * max(0, start) / max(len(text), 1)
         found = _symbol_beside(rgb, lab, left_edge, y0, y1)
         if found is None:
@@ -387,7 +405,21 @@ def match_key(rows: list[KeyRow], cells: Cells, grouping: Grouping) -> dict[int,
 
 
 def read_legend(
-    rgb: NDArray[np.uint8], grid: Grid, cells: Cells, grouping: Grouping
+    rgb: NDArray[np.uint8],
+    grid: Grid,
+    cells: Cells,
+    grouping: Grouping,
+    more_keys: Iterable[NDArray[np.uint8]] = (),
 ) -> LegendResult:
+    """The key beside the grid, and if that doesn't name every group, ``more_keys``:
+    pictures of the key alone (another page of a scan, another photo), read in turn
+    until every group has its thread."""
     rows = read_key(rgb, grid)
-    return LegendResult(rows=rows, matches=match_key(rows, cells, grouping))
+    matches = match_key(rows, cells, grouping)
+    for picture in more_keys:
+        if len(matches) == len(grouping.representatives):
+            break
+        seen = {row.code for row in rows}
+        rows += [row for row in read_key(picture, None) if row.code not in seen]
+        matches = match_key(rows, cells, grouping)
+    return LegendResult(rows=rows, matches=matches)
