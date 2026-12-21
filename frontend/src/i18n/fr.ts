@@ -820,7 +820,7 @@ export const fr = {
   "sh.progressImport.source.paper.hint": "Une grille imprimée en noir et blanc, avec les cases finies surlignées.",
   "sh.progressImport.filesTitle": "Fichiers d'avancement d'autres applis",
   "sh.progressImport.waitingForSamples": "Plus tard",
-  "sh.progressImport.filesHint": "Il faut des fichiers d'exemple avant de pouvoir les lire. En attendant, utilisez une capture d'écran.",
+  "sh.progressImport.filesHint": "Celles marquées « Plus tard » ont besoin de fichiers d'exemple avant de pouvoir être lues. En attendant, utilisez une capture d'écran.",
   "sh.progressImport.app.pattern-keeper": "Pattern Keeper",
   "sh.progressImport.app.markup-rxp": "Markup R-XP",
   "sh.progressImport.app.cross-stitch-saga": "Cross Stitch Saga",
@@ -887,6 +887,16 @@ export const fr = {
   "import.warning.detection.d_small_squares": "Les cases ne font qu'environ {pixels} pixels de large sur cette image : certains symboles peuvent être mal lus. Une photo plus proche ou plus nette (une page de grille à la fois) se lit mieux.",
   "import.warning.detection.flosscross_read": "Lu comme une grille FlossCross : {threads} fils d'après la légende, sur {pages} page(s) de grille. Les symboles sont reconnus d'après leur forme dans la police de la grille.",
   "import.warning.detection.flosscross_unmatched": "{count} case(s) ont un symbole absent de la légende : elles ont été laissées vides. Peignez-les à la main.",
+  "sh.progressImport.file.pattern-keeper": "Fichier de progression Pattern Keeper",
+  "sh.progressImport.file.pattern-keeper.hint": "Le fichier .pk_progress que Pattern Keeper exporte pour une grille. Chaque case est reprise exactement.",
+  "sh.progressImport.fileIntro.pattern-keeper": "Exportez la progression de cette grille depuis Pattern Keeper (un fichier .pk_progress), envoyez-le sur cet appareil, puis choisissez-le ici. Ce doit être la même grille, à la même taille.",
+  "sh.progressImport.chooseFile": "Choisir le fichier",
+  "sh.progressImport.reading": "Lecture du fichier…",
+  "sh.progressImport.fileDates": "Brodé dans l'autre application entre le {first} et le {last}.",
+  "sh.progressImport.fileUnmarked": "{count} case(s) ont été cochées puis décochées là-bas : elles restent telles quelles.",
+  "sh.progressImport.fileOtherParts": "Le fichier contient aussi une progression que StitchHaven ne sait pas encore lire (par exemple des points partiels). Seuls les points complets sont repris.",
+  "error.progress_import_file_unreadable": "Ce n'est pas un fichier de progression lisible par StitchHaven. Vérifiez que c'est bien le fichier .pk_progress exporté par Pattern Keeper.",
+  "error.progress_import_file_size_mismatch": "Ce fichier de progression est pour une grille de {file_squares} cases, mais celle-ci en a {chart_squares}. Choisissez le fichier de cette grille.",
 } as const;
 
 export type TranslationKey = keyof typeof fr;

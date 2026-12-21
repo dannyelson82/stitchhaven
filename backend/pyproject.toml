@@ -20,6 +20,7 @@ dependencies = [
     "tzdata>=2024.1",  # StitchHaven: time zones for "day ends at" (slim images may lack them)
     "numpy>=1.26",  # StitchHaven: Create mode image maths (phase 0.6)
     "opencv-python-headless>=4.10",  # StitchHaven: photo/scan chart reader (phase 0.9)
+    "msgpack>=1.0",  # StitchHaven: Pattern Keeper progress files (ADR 0017)
 ]
 
 [project.optional-dependencies]
@@ -51,6 +52,11 @@ exclude = ["^alembic/"]
 
 [[tool.mypy.overrides]]
 module = ["alembic.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# StitchHaven: msgpack ships no type information either (ADR 0017).
+module = ["msgpack", "msgpack.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

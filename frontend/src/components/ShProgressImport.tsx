@@ -1,5 +1,6 @@
 // StitchHaven (phase 0.8, ADR 0014): bring progress in from another app or a paper chart.
-// Steps: choose where it comes from → picture and its four corners → check → added.
+// Steps: choose where it comes from → picture and its four corners (or another app's
+// progress file) → check → added.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useT } from "../i18n";
@@ -13,11 +14,13 @@ import {
 } from "../lib/api";
 import { base64ToBytes, decodeUint16Layer, unpackBitmap } from "../lib/codec";
 import {
+  analyseFile,
   analysePicture,
   fetchImportSources,
   placeFound,
   sendImportedProgress,
   type Corners,
+  type FileResult,
   type ImportSource,
   type PictureResult,
   type PictureSource,
@@ -33,7 +36,7 @@ interface Chart {
   palette: ApiPaletteEntry[];
 }
 
-type Step = "source" | "picture" | "check" | "done";
+type Step = "source" | "picture" | "file" | "check" | "done";
 
 const START_CORNERS: Corners = [
   [0.1, 0.1],
@@ -88,7 +91,8 @@ export function ShProgressImport({
   const [chart, setChart] = useState<Chart | null>(null);
   const [sources, setSources] = useState<ImportSource[]>([]);
   const [step, setStep] = useState<Step>("source");
-  const [source, setSource] = useState<PictureSource>("screenshot");
+  const [source, setSource] = useState<string>("screenshot");
+  const [fileResult, setFileResult] = useState<FileResult | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [corners, setCorners] = useState<Corners>(START_CORNERS);
@@ -227,9 +231,25 @@ export function ShProgressImport({
     setBusy(true);
     setError(null);
     try {
-      const answer = await analysePicture(patternId, file, source, corners, parsedArea);
+      const answer = await analysePicture(patternId, file, source as PictureSource, corners, parsedArea);
       setResult(answer);
       setShift({ rows: answer.suggested_shift_rows, cols: answer.suggested_shift_cols });
+      setStep("check");
+    } catch (caught) {
+      setError(translateApiError(t, caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const readFile = async (chosen: File): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const answer = await analyseFile(patternId, chosen, source);
+      setFileResult(answer);
+      setResult(answer);
+      setShift({ rows: 0, cols: 0 });
       setStep("check");
     } catch (caught) {
       setError(translateApiError(t, caught));
@@ -270,6 +290,8 @@ export function ShProgressImport({
   };
 
   const fileSources = sources.filter((entry) => entry.kind === "file");
+  const readyFiles = fileSources.filter((entry) => entry.available);
+  const fromFile = step === "check" && fileResult !== null && result === fileResult;
   const [loupeX, loupeY] = corners[selected] ?? [0.5, 0.5];
   const stageBox = stageRef.current?.getBoundingClientRect();
 
@@ -299,11 +321,26 @@ export function ShProgressImport({
                 className="sh-action-tile"
                 onClick={() => {
                   setSource(id);
+                  setFileResult(null);
                   setStep("picture");
                 }}
               >
                 <strong>{t(`sh.progressImport.source.${id}` as TranslationKey)}</strong>
                 <span className="text-muted">{t(`sh.progressImport.source.${id}.hint` as TranslationKey)}</span>
+              </button>
+            ))}
+            {readyFiles.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className="sh-action-tile"
+                onClick={() => {
+                  setSource(entry.id);
+                  setStep("file");
+                }}
+              >
+                <strong>{t(`sh.progressImport.file.${entry.id}` as TranslationKey)}</strong>
+                <span className="text-muted">{t(`sh.progressImport.file.${entry.id}.hint` as TranslationKey)}</span>
               </button>
             ))}
           </div>
@@ -327,6 +364,28 @@ export function ShProgressImport({
               </p>
             </>
           )}
+        </section>
+      )}
+
+      {step === "file" && chart !== null && (
+        <section className="sh-progress-import-step">
+          <p>{t(`sh.progressImport.fileIntro.${source}` as TranslationKey)}</p>
+          <label className="btn btn-primary" style={{ alignSelf: "flex-start" }} aria-disabled={busy}>
+            {busy ? t("sh.progressImport.reading") : t("sh.progressImport.chooseFile")}
+            <input
+              type="file"
+              hidden
+              disabled={busy}
+              onChange={(event) => {
+                const chosen = event.target.files?.[0];
+                event.target.value = "";
+                if (chosen !== undefined) void readFile(chosen);
+              }}
+            />
+          </label>
+          <button type="button" className="btn btn-ghost" style={{ alignSelf: "flex-start" }} onClick={() => setStep("source")}>
+            {t("sh.progressImport.back")}
+          </button>
         </section>
       )}
 
@@ -470,6 +529,21 @@ export function ShProgressImport({
               already: placement.alreadyMarked,
             })}
           </p>
+          {fromFile && fileResult.first_stitched !== null && fileResult.last_stitched !== null && (
+            <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+              {t("sh.progressImport.fileDates", { first: fileResult.first_stitched, last: fileResult.last_stitched })}
+            </p>
+          )}
+          {fromFile && fileResult.unmarked > 0 && (
+            <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+              {t("sh.progressImport.fileUnmarked", { count: fileResult.unmarked })}
+            </p>
+          )}
+          {fromFile && fileResult.other_parts && (
+            <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+              {t("sh.progressImport.fileOtherParts")}
+            </p>
+          )}
           {(result.suggested_shift_rows !== 0 || result.suggested_shift_cols !== 0) && (
             <p className="text-muted" style={{ fontSize: 13 }}>
               {t("sh.progressImport.shiftSuggested")}
@@ -479,6 +553,7 @@ export function ShProgressImport({
           <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
             {t("sh.progressImport.previewHint")}
           </p>
+          {!fromFile && (
           <div className="sh-progress-import-nudge" role="group" aria-label={t("sh.progressImport.shiftTitle")}>
             <span style={{ fontSize: 14 }}>
               {t("sh.progressImport.shiftNow", { rows: shift.rows, cols: shift.cols })}
@@ -488,6 +563,7 @@ export function ShProgressImport({
             <button type="button" className="btn btn-secondary" aria-label={t("sh.progressImport.shiftLeft")} onClick={() => setShift({ ...shift, cols: shift.cols - 1 })}>←</button>
             <button type="button" className="btn btn-secondary" aria-label={t("sh.progressImport.shiftRight")} onClick={() => setShift({ ...shift, cols: shift.cols + 1 })}>→</button>
           </div>
+          )}
           {placement.offChart > 0 && (
             <p className="text-muted" style={{ fontSize: 13 }}>
               {t("sh.progressImport.offChart", { count: placement.offChart })}
@@ -555,7 +631,7 @@ export function ShProgressImport({
             </tbody>
           </table>
           <div className="sh-button-row">
-            <button type="button" className="btn btn-secondary" onClick={() => setStep("picture")}>
+            <button type="button" className="btn btn-secondary" onClick={() => setStep(fromFile ? "file" : "picture")}>
               {t("sh.progressImport.back")}
             </button>
             <button

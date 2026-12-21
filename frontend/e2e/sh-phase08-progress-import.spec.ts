@@ -84,8 +84,8 @@ test("a screenshot from another app adds progress in one step that can be undone
   await page.goto(`/stats/${id}`);
   await page.getByRole("button", { name: "Importer l'avancement" }).click();
   await expect(page).toHaveURL(new RegExp(`/import-progress/${id}$`));
-  // App files are listed as coming later.
-  await expect(page.getByText("Pattern Keeper")).toBeVisible();
+  // Other apps' files are listed as coming later; Pattern Keeper is ready.
+  await expect(page.getByText("Markup R-XP")).toBeVisible();
   await page.getByRole("button", { name: /Capture d'écran d'une autre appli/ }).click();
 
   await page.locator('input[type="file"]').setInputFiles({

@@ -3,16 +3,41 @@
 If you've already stitched part of a chart and marked it somewhere else, StitchHaven can
 copy those marks so you don't have to tap every square again.
 
-It works from a picture:
+It works from:
+- a **Pattern Keeper progress file** (`.pk_progress`), which brings every square across
+  exactly (see below), or
 - a **screenshot** of the chart in another app that fills finished stitches with colour,
   or
 - a **photo of a printed chart** where you've coloured over finished squares with a
   highlighter.
 
-Reading the other apps' own progress files (Pattern Keeper, Markup R-XP, Cross Stitch
-Saga, StitchHub, Evenweave) comes later, once there are sample files to test with.
+Reading the other apps' own progress files (Markup R-XP, Cross Stitch Saga, StitchHub,
+Evenweave) comes later, once there are sample files to test with.
 
-## Steps
+## From a Pattern Keeper progress file
+
+The chart in StitchHaven must be the same chart, at the same size, as the one in
+Pattern Keeper. The easiest way is to import the same PDF you gave Pattern Keeper.
+
+1. In Pattern Keeper, export the chart's progress. You get a file ending in
+   `.pk_progress`. Send it to the phone, tablet or computer you use StitchHaven on (by
+   email, a cloud folder, or a cable).
+2. Open the chart in StitchHaven, then go to **Statistics**.
+3. Tap **Import progress**, then **Pattern Keeper progress file**.
+4. Tap **Choose the file** and pick the `.pk_progress` file.
+5. Check the result: the chart with your finished stitches in full colour, the dates you
+   stitched them in Pattern Keeper, and a count per thread. To double-check, type the
+   counts Pattern Keeper shows in **Other app**.
+6. Tap **Add … stitches**. Changed your mind? Tap **Undo import** straight away.
+
+Good to know:
+- If you changed a thread in Pattern Keeper (for example 820 instead of 823), the
+  progress still comes across: it's stored per square, not per thread. StitchHaven keeps
+  the threads from the chart file.
+- Stitches you marked and then unmarked again in Pattern Keeper stay unmarked.
+- Only full stitches come across for now.
+
+## From a screenshot or a photo
 
 1. Open the chart in StitchHaven, then go to **Statistics**.
 2. Tap **Import progress**.

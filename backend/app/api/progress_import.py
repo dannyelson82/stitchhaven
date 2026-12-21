@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import base64
+import datetime as dt
 import json
 from typing import Annotated, Literal
 
@@ -28,6 +29,7 @@ from app.db import get_session
 from app.http import api_error
 from app.progress_import.detect import detect_paper, detect_screenshot, suggest_shift
 from app.progress_import.geometry import Corners, GeometryError, sample_cells
+from app.progress_import.pattern_keeper import PatternKeeperError, read_pk_progress
 from app.progress_import.sources import SOURCES
 
 router = APIRouter(tags=["progress-import"])
@@ -55,6 +57,19 @@ class PictureResultOut(BaseModel):
     unsure_count: int
     suggested_shift_rows: int
     suggested_shift_cols: int
+
+
+class FileResultOut(PictureResultOut):
+    unmarked: int
+    """Squares marked then unmarked again in the other app: left alone."""
+    first_stitched: str | None
+    last_stitched: str | None
+    other_parts: bool
+    """The file has parts StitchHaven doesn't read yet (e.g. partial stitches)."""
+
+
+def _day(moment: dt.datetime | None) -> str | None:
+    return moment.date().isoformat() if moment is not None else None
 
 
 def _pack(mask: np.ndarray) -> str:
@@ -155,4 +170,54 @@ async def import_picture(
         unsure_count=int(detection.unsure.sum()),
         suggested_shift_rows=shift[0],
         suggested_shift_cols=shift[1],
+    )
+
+
+@router.post(
+    "/patterns/{pattern_id}/progress-import/file",
+    response_model=FileResultOut,
+    summary="Read another app's progress export (Pattern Keeper)",
+)
+async def import_file(
+    pattern_id: str,
+    file: UploadFile,
+    session: Annotated[Session, Depends(get_session)],
+    source: Annotated[Literal["pattern-keeper"], Form()],
+) -> FileResultOut:
+    pattern = _get_pattern(session, pattern_id)
+    if pattern.grid is None:
+        raise api_error(404, "pattern_grid_not_found")
+    settings = get_settings()
+    max_bytes = settings.import_max_upload_mb * 1024 * 1024
+    data = await file.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise api_error(400, "import_file_too_large", max_mb=settings.import_max_upload_mb)
+    try:
+        progress = read_pk_progress(data)
+    except PatternKeeperError as exc:
+        raise api_error(400, "progress_import_file_unreadable", message=str(exc)) from exc
+    squares = pattern.width * pattern.height
+    if progress.done.size != squares:
+        raise api_error(
+            400,
+            "progress_import_file_size_mismatch",
+            file_squares=int(progress.done.size),
+            chart_squares=squares,
+        )
+    done = progress.done.reshape(pattern.height, pattern.width)
+    return FileResultOut(
+        rows=pattern.height,
+        cols=pattern.width,
+        first_row=0,
+        first_col=0,
+        done=_pack(done),
+        unsure=_pack(np.zeros_like(done)),
+        found=int(done.sum()),
+        unsure_count=0,
+        suggested_shift_rows=0,
+        suggested_shift_cols=0,
+        unmarked=progress.unmarked,
+        first_stitched=_day(progress.first_stitched),
+        last_stitched=_day(progress.last_stitched),
+        other_parts=progress.has_other_parts,
     )

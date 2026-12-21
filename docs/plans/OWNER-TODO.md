@@ -95,7 +95,7 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | 1–2 scans of a chart page (image or PDF) | `chart-photos/` | Phase 0.9 scan import |
 | One chart photographed in overlapping parts from different angles, including one steep shot | `photo-sets/<chart name>/` | Joining several photos into one chart |
 | A chart over several pages, one photo per page | `photo-sets/<chart name>/` | Multi-page photo import |
-| Progress export files from Pattern Keeper, Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 file importers (**pending**; screenshot and paper-photo import work without them). For each app: the chart file, its progress export, and a screenshot of that app's per-colour "done" counts |
+| Progress export files from Markup R-XP, Cross Stitch Saga, StitchHub, Evenweave | `progress-samples/` | Phase 0.8 file importers (**pending**; screenshot and paper-photo import work without them). For each app: the chart file, its progress export, and a screenshot of that app's per-colour "done" counts. **Pattern Keeper: done 20 Dec 2026** (received and working). A Pattern Keeper file with half stitches or backstitch marked would still help |
 
 ## 8. Ollama for local AI (phase 0.10, not urgent)
 

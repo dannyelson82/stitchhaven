@@ -37,6 +37,15 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Phase 0.8 (part 2): Pattern Keeper progress files (branch `pk-progress`, after `flosscross-pdf`)
+ADR 0017. The owner sent a `.pk_progress` export and screenshots of Pattern Keeper's
+per-thread counts (test folder, `progress-samples/pattern-keeper/`). New
+`app/progress_import/pattern_keeper.py` (MessagePack, one entry per square) and
+`POST /patterns/{id}/progress-import/file`; the import screen gets a **Pattern Keeper
+progress file** choice that goes to the same check step. On the owner's file: 6,277
+done squares and the per-thread counts left match Pattern Keeper exactly. Other apps'
+files still wait for samples.
+
 ## FlossCross PDF reader (branch `flosscross-pdf`, from `main`)
 ADR 0016. The owner sent a FlossCross "Pattern Keeper" PDF export (in the test folder,
 `pk-exports/`). New `app/flosscross_pdf.py`, tried before type A: symbols matched by

@@ -264,10 +264,11 @@ def _png(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def test_sources_list_pictures_now_and_app_files_later(client: TestClient) -> None:
+def test_sources_list_pictures_pattern_keeper_and_other_files_later(client: TestClient) -> None:
     sources = {s["id"]: s for s in client.get("/api/progress-import/sources").json()}
     assert sources["screenshot"]["available"] and sources["paper"]["available"]
-    assert not sources["pattern-keeper"]["available"]
+    assert sources["pattern-keeper"]["available"]
+    assert not sources["markup-rxp"]["available"]
     assert sources["stitchhub"]["kind"] == "file"
 
 
