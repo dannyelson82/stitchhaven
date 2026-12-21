@@ -37,6 +37,34 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Picture-symbol charts with short pages (branch `flosscross-short-pages`)
+The owner's test run of 13 PDFs: 8 read, 5 didn't. Two of the five were older FlossCross
+charts (a picture per square), and they now read exactly, every thread's count equal
+to the key's: Black & White Pattern-1 (180 × 180, 6 threads) and Northern Light in
+Winter Forest (200 × 200, 44 threads). The cause: a page's grid was measured from its
+stitches, so on pages where the stitches start inside the grid the ruler numbers were
+ignored. Pages of the last rows, with under 100 stitches, were dropped too. Now the
+drawn grid is used when it holds every stitch, and such a page needs only 10. The
+"Design size: 200 x 200 stitches" line is read as the chart's size. All the other
+uploaded charts give the same squares as before.
+Vintage Red Truck (Cross Stitch Pro Platinum) now reads too: 60 × 60, 28 threads,
+2837 stitches, as its first page states. Each square has a filled colour shape behind
+its symbol, whose edges were taken for grid lines (filled shapes are now skipped), and
+one symbol ("#") is in a second font (a font counts as a second symbol font when it is
+in the key and on the chart, with no spaces and not only digits).
+Santa Claus is Coming to Town (Adobe InDesign, chart and key on one page) reads too:
+124 × 184, 22 threads. Its key ("DMC | Anchor | Stitch Count", no "Symbol" heading)
+shows each symbol as a small picture on its colour; those are paired with the chart's
+symbols by look (ink = what stands out from the square's colour) and by colour, and a
+single leftover pair goes together. 19 threads match the key's counts exactly; three
+differ by 1-5 stitches from what the chart draws (the key's own counts are off).
+Extraordinary Birds (MacStitch) reads too: 181 × 225 as stated, 34 threads, every
+chart symbol matched. MacStitch writes symbols in two fonts with spaces between them
+("c c I c"), heads its key "Number | Name" (no "Symbol"), runs the key onto a page
+without headings, and counts a blank margin in its stated size (the crop now moves
+only as far as the stitches need). Drawn in their thread colours, Birds, Santa and
+the truck look exactly like the designs. All 13 uploaded PDFs now read; every chart
+read before gives the same squares as before.
 ## Phase 0.9 (part 2a): reading the key in photos (branch `phase-0.9b`, from `main`)
 ADR 0022. `app/engine_d/legend.py` reads the key beside or below the grid with RapidOCR
 and pairs each key row with a symbol group (shape) or colour group (colour). It fills

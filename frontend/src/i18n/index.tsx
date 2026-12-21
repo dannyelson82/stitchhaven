@@ -49,7 +49,9 @@ function detectLanguage(): Language {
     // Safari in private browsing refuses localStorage: fall back to the
     // browser language rather than crashing at startup.
   }
-  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
+  // StitchHaven: English unless French was chosen in Settings (the device's language
+  // is no longer followed).
+  return "en";
 }
 
 interface I18nContextValue {

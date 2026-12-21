@@ -29,6 +29,11 @@ makes them) are read too, even when the PDF was re-saved by another program. Ble
 palette. So are charts whose key reads "Symbol, No. color, No. of threads", and charts
 whose rulers count outwards from the centre.
 
+**PDF charts from Cross Stitch Pro and MacStitch** are read the same way, and so are
+one-page charts with the key beside the grid where the key shows each symbol as a
+small picture. StitchHaven matches those pictures to the chart's symbols by their shape
+and colour, so check the **Palette** step.
+
 **PDF charts drawn as coloured squares** (each stitch a square in its thread's colour,
 with a key of thread numbers and colour swatches) are read too, on one page for now.
 StitchHaven matches each square to the key by colour, so check the **Palette** step:

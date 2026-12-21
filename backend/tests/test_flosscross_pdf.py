@@ -524,3 +524,120 @@ def test_real_chart_with_centre_rulers_matches_its_stated_count() -> None:
     by_code = {e.code: e.count_full for e in result.palette}
     # The three symbols drawn as shapes in the key.
     assert (by_code["726"], by_code["918"], by_code["3752"]) == (6, 16, 90)
+
+
+DESIGNER = Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent")) / "designer-charts"
+
+
+@pytest.mark.parametrize(
+    ("name", "size", "threads", "stitches"),
+    [
+        ("black-white-pattern-1.pdf", (180, 180), 6, 25334),
+        ("northern-light-winter-forest-bw.pdf", (200, 200), 44, 31458),
+    ],
+)
+def test_real_picture_symbol_charts_whose_stitches_start_inside_the_grid(
+    name: str, size: tuple[int, int], threads: int, stitches: int
+) -> None:
+    """Older FlossCross charts (a picture per square) where the stitches don't reach the
+    grid's edge on some pages, and a last row of pages with only a few stitches. Every
+    thread's count must equal the key's."""
+    path = DESIGNER / name
+    if not path.is_file():
+        pytest.skip("owner's chart isn't here")
+    import re
+
+    import pymupdf
+
+    from app.flosscross_pdf import detect_flosscross
+
+    result = detect_flosscross(path)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (*size, threads)
+    with pymupdf.open(path) as document:
+        text = "".join(page.get_text() for page in document)
+    key = {m[1]: int(m[2]) for m in re.finditer(r"DMC (B?\d+)\n[^\n]+\n(\d+)\n", text)}
+    counts = [result.cells.count(i) for i in range(1, threads + 1)]
+    assert sum(counts) == stitches
+    assert {e.code: counts[i] for i, e in enumerate(result.palette)} == key
+
+
+def test_a_second_symbol_font_counts_only_if_it_is_in_the_key_and_on_the_chart() -> None:
+    from app.flosscross_pdf import _other_symbol_fonts
+
+    def span(font: str, text: str) -> dict[str, object]:
+        return {"font": font, "chars": [(ord(c), 0, (0, 0), (0, 0, 1, 1)) for c in text]}
+
+    traces = [
+        [span("Times", "Thread key"), span("Main", "A"), span("Extra", "#")],  # the key
+        # The chart: symbols, ruler numbers, and a label written without spaces.
+        [span("Main", "AB"), span("Extra", "##"), span("Arial", "10"), span("Label", "midline")],
+    ]
+    assert _other_symbol_fonts(traces, "Main", key_pages=[0]) == frozenset({"Extra"})
+
+
+TRUCK_PDF = DESIGNER / "vintage-red-truck-mini-bw.pdf"
+
+
+@pytest.mark.skipif(not TRUCK_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_chart_with_coloured_squares_and_a_second_symbol_font() -> None:
+    """Cross Stitch Pro Platinum: each square has a filled colour shape behind its
+    symbol (not grid lines), and one symbol ("#") is written in another font."""
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(TRUCK_PDF)
+    assert result is not None
+    # "finished size: 60w x 60h", "DMC colors: 28", "total stitch count: 2837".
+    assert (result.columns, result.rows, len(result.palette)) == (60, 60, 28)
+    assert sum(e.count_full or 0 for e in result.palette) == 2837
+    assert {e.code: e.count_full for e in result.palette}["3787"] == 15
+
+
+SANTA_PDF = DESIGNER / "santa-claus-coming-to-town.pdf"
+
+
+@pytest.mark.skipif(not SANTA_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_one_page_chart_whose_key_shows_symbols_as_pictures() -> None:
+    """The chart and its key on one page; the key ("DMC | Anchor | Stitch Count") shows
+    each symbol as a small picture on its colour, paired with the chart's symbols by
+    look and colour."""
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(SANTA_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (124, 184, 22)
+    counts = {e.code: e.count_full for e in result.palette}
+    # The key's own stitch counts. Three differ by a few stitches from what the chart
+    # draws (319 789, 367 1157, 310 147): the chart is taken as it is.
+    key = {"225": 22, "434": 480, "666": 660, "729": 388, "760": 237, "801": 168, "815": 103}
+    key |= {"3753": 843, "3801": 2656, "3829": 414, "498": 122, "676": 125, "739": 99}
+    key |= {"761": 106, "807": 175, "3752": 396, "3787": 75, "3809": 163, "3865": 286}
+    assert {code: counts[code] for code in key} == key
+    assert (counts["319"], counts["367"], counts["310"]) == (789, 1157, 147)
+
+
+BIRDS_PDF = DESIGNER / "extraordinary-birds-pk.pdf"
+
+
+@pytest.mark.skipif(not BIRDS_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_macstitch_chart_with_two_symbol_fonts() -> None:
+    """MacStitch: symbols in two fonts, written with spaces between them; a "Number |
+    Name" key running onto a second page; a stated size that counts a blank margin."""
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(BIRDS_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (181, 225, 34)  # "181x225"
+    assert not [w for w in result.warnings if w.code.startswith("type_a.unmapped")]
+    counts = {e.code: e.count_full for e in result.palette}
+    assert sum(counts.values()) == 18980
+    assert (counts["310"], counts["BLANC"], counts["3847"]) == (3889, 549, 1357)
+
+
+def test_the_stated_size_crop_moves_only_as_far_as_the_stitches_need() -> None:
+    from app.flosscross_pdf import _crop
+
+    cells = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1]  # 4 x 3, stitches in columns 1-3
+    assert _crop(cells, 4, 3, (3, 2)) == [1, 1, 0, 1, 1, 1]  # moved right and down by 1
+    assert _crop(cells, 4, 3, (2, 3)) is None  # too narrow for the stitches
+    assert _crop([1, 0, 0, 0], 2, 2, (1, 1)) == [1]  # fits at the top left: not moved
