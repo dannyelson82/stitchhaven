@@ -43,7 +43,10 @@ from app.db import get_session, get_session_factory
 from app.engine_d import detect_engine_d, is_scanned_pdf
 from app.engine_d.detect import EngineDPaletteEntry
 from app.fingerprint import compute_fingerprint
-from app.flosscross_pdf import detect_flosscross  # StitchHaven (ADR 0016)
+from app.flosscross_pdf import (  # StitchHaven (ADR 0016, 0021)
+    detect_flosscross,
+    detect_symbol_key_chart,
+)
 from app.http import api_error
 from app.imports_engine import (
     MAX_PREVIEW_DIMENSION,
@@ -384,6 +387,14 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
     try:
         # StitchHaven: FlossCross exports first, they share type A's result (ADR 0016).
         type_a = (detect_flosscross(source_path) or detect_type_a(source_path)) if is_pdf else None
+        # StitchHaven (ADR 0021): when type A leaves symbols unrecognised, a symbol-key
+        # reading that matches every square wins.
+        if type_a is not None and any(
+            w.code == "type_a.unmapped_symbols" for w in type_a.warnings
+        ):
+            second = detect_symbol_key_chart(source_path)
+            if second is not None and second.confidence == 1.0:
+                type_a = second
         if type_a is not None:
             detected = _Detected(
                 grid_type="A",
@@ -539,6 +550,8 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
                         "name": entry.name,
                         "rgb_hex": entry.rgb_hex,
                         "symbol_key": entry.symbol_key,
+                        # StitchHaven (ADR 0021): a blend's second thread.
+                        "blend_code": getattr(entry, "blend_code", None),
                         # StitchHaven: engine D entries carry their own preview.
                         "symbol_svg": getattr(entry, "symbol_svg", None)
                         or _symbol_svg_for(entry.symbol_glyph, source_path),
@@ -747,7 +760,11 @@ def commit(
                 rgb_hex=entry["rgb_hex"],
                 symbol_key=entry["symbol_key"],
                 symbol_svg=entry.get("symbol_svg"),
-                strands_full=2,
+                # StitchHaven (ADR 0021): a blend is one strand of each thread.
+                blend_brand="DMC" if entry.get("blend_code") else None,
+                blend_code=entry.get("blend_code"),
+                blend_strands=1 if entry.get("blend_code") else None,
+                strands_full=1 if entry.get("blend_code") else 2,
                 strands_back=1,
                 count_full=sum(1 for value in cells if value == index_in_grid),
                 count_half=sum(1 for value in cells_half or () if value == index_in_grid),

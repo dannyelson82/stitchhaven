@@ -312,7 +312,7 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
     dimensionsValid ? columnsValue : 0,
     dimensionsValid ? rowsValue : 0,
     palette.map((entry) => ({
-      code: entry.code,
+      code: entry.blend_code ? `${entry.code} + ${entry.blend_code}` : entry.code, // StitchHaven (ADR 0021)
       name: entry.name,
       hex: entry.rgb_hex,
       symbol: entry.symbol_key,
@@ -803,7 +803,8 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
                       style={{ width: 16, height: 16 }}
                     />
                   )}
-                  {entry.code || entry.name || "—"}
+                  {/* StitchHaven (ADR 0021): a blend shows both threads. */}
+                  {entry.blend_code ? `${entry.code} + ${entry.blend_code}` : entry.code || entry.name || "—"}
                 </button>
               ))}
               <button

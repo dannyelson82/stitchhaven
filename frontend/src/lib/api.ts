@@ -349,6 +349,8 @@ export interface ApiImportPaletteEntry {
   symbol_svg?: string | null;
   /** StitchHaven (ADR 0018): the chart's own thread, when Pattern Keeper swapped it. */
   replaces?: { code: string; name: string; rgb_hex: string; status: "swap" | "check" } | null;
+  /** StitchHaven (ADR 0021): a blend's second thread (one strand of each). */
+  blend_code?: string | null;
 }
 
 /** Cell layers the import wizard paints (issue #41). */
