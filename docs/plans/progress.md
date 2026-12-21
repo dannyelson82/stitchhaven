@@ -49,6 +49,12 @@ ADR 0019. The owner's Dragon (200 × 200, 116 threads, 13 grid pages, symbols dr
 pictures) now reads with every square matched and every count equal to the key; type E
 had the size only. "BLANK" in a key is DMC white. Tests: made-up picture chart over two
 pages, real file with `STITCHHAVEN_TESTCHARTS`.
+## Pattern Keeper thread lists: phone photos and blends (branch `pk-photos`)
+The owner's Kraken: five phone photos of the thread list. Fixes: photos are turned
+upright from their orientation tag; a symbol read into the number ("Z3752") is dropped
+by taking the longest real thread number at the end; rows with the same number (blends
+are listed under their first thread) are all kept and matched by number and count. All
+53 rows read, counts add up to 350 × 350.
 
 ## Pattern Keeper one-step import with thread swaps (branch `pk-import`, after `pk-progress`)
 ADR 0018. The owner's rule: always import Pattern Keeper's thread swaps. The import's
