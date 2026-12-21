@@ -37,6 +37,15 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Pattern Keeper one-step import with thread swaps (branch `pk-import`, after `pk-progress`)
+ADR 0018. The owner's rule: always import Pattern Keeper's thread swaps. The import's
+Palette step asks for the progress file and thread-list screenshots; RapidOCR (offline)
+reads them, `pk_threads.match_threads` pairs threads by stitches left, swaps go into
+the palette (`replaces` keeps the chart's thread), and saving marks the done squares.
+On the owner's files: all 10 swaps, 28 % done. Tests: matcher, reader on a drawn list,
+API through commit, real files (`STITCHHAVEN_TESTCHARTS`), e2e
+`sh-pk-one-step-import.spec.ts` with made-up fixtures.
+
 ## Phase 0.8 (part 2): Pattern Keeper progress files (branch `pk-progress`, after `flosscross-pdf`)
 ADR 0017. The owner sent a `.pk_progress` export and screenshots of Pattern Keeper's
 per-thread counts (test folder, `progress-samples/pattern-keeper/`). New

@@ -347,6 +347,8 @@ export interface ApiImportPaletteEntry {
   symbol_key: string;
   /** Real symbol cut out of the PDF (Lot 4) — see `ApiPaletteEntry`. */
   symbol_svg?: string | null;
+  /** StitchHaven (ADR 0018): the chart's own thread, when Pattern Keeper swapped it. */
+  replaces?: { code: string; name: string; rgb_hex: string; status: "swap" | "check" } | null;
 }
 
 /** Cell layers the import wizard paints (issue #41). */

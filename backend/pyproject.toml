@@ -21,6 +21,8 @@ dependencies = [
     "numpy>=1.26",  # StitchHaven: Create mode image maths (phase 0.6)
     "opencv-python-headless>=4.10",  # StitchHaven: photo/scan chart reader (phase 0.9)
     "msgpack>=1.0",  # StitchHaven: Pattern Keeper progress files (ADR 0017)
+    "rapidocr>=3.10",  # StitchHaven: reading app screenshots, offline (ADR 0018)
+    "onnxruntime>=1.20",  # StitchHaven: runs RapidOCR's bundled models (ADR 0018)
 ]
 
 [project.optional-dependencies]

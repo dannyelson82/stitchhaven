@@ -37,6 +37,7 @@ import {
   type ApiImportPaletteEntry,
 } from "../lib/api";
 import { patternFromImportPreview } from "../lib/mappers";
+import { ShPatternKeeperImport } from "../components/ShPatternKeeperImport"; // StitchHaven (ADR 0018)
 import { useImportPainter } from "../state/useImportPainter";
 
 type Edge = "left" | "top" | "right" | "bottom";
@@ -752,6 +753,21 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
 
         {step === 3 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {/* StitchHaven (ADR 0018): Pattern Keeper progress and thread swaps. */}
+            {job !== null && (
+              <ShPatternKeeperImport
+                jobId={job.id}
+                palette={palette}
+                onJob={(updated) => {
+                  setJob(updated);
+                  setPalette(updated.config.palette);
+                }}
+                onPalette={(next) => {
+                  setPalette(next);
+                  void saveConfig(job.id, { palette: paletteForApi(next) });
+                }}
+              />
+            )}
             <div className="text-muted" style={{ fontSize: 13 }}>
               {t("import.paint.hint")}
             </div>
