@@ -21,9 +21,12 @@ test("a photo of a chart is read into the import wizard", async ({ page }) => {
   await expect(page.getByText("La feuille a été repérée sur la photo et redressée.")).toBeVisible();
   await expect(page.getByText("Grille de 40 × 30 cases trouvée, avec 8 symboles ou couleurs différents.")).toBeVisible();
 
+  // StitchHaven (ADR 0022): the photo includes the chart's key, which is read too.
+  await expect(page.getByText(/8 symboles sur 8 ont reçu leur numéro DMC/)).toBeVisible();
+
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  // One row per symbol, each waiting for its DMC code.
-  for (let n = 1; n <= 8; n++) {
-    await expect(page.locator(`input[value="Symbol ${n}"]`)).toBeVisible();
+  // One row per symbol, each with the DMC number the key gives it.
+  for (const code of ["310", "321", "434", "444", "552", "703", "797", "3865"]) {
+    await expect(page.locator(`input[value="${code}"]`)).toBeVisible();
   }
 });
