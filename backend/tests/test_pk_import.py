@@ -85,8 +85,8 @@ def test_matching_same_swap_check_and_missing() -> None:
         "741": (None, "missing"),
     }
     # With one thread and one row left, they're paired for the user to check.
-    result = {m.chart_code: m.status for m in match_threads(chart[:4], rows)}
-    assert result["158"] == "check"
+    statuses = {m.chart_code: m.status for m in match_threads(chart[:4], rows)}
+    assert statuses["158"] == "check"
 
 
 def test_two_threads_with_the_same_count_left_are_not_guessed() -> None:
