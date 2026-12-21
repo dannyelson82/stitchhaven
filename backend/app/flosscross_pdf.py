@@ -18,6 +18,7 @@ import wizard, symbol previews and counts work unchanged. Never raises: `None` m
 
 from __future__ import annotations
 
+import hashlib
 import re
 import statistics
 from collections import Counter
@@ -45,12 +46,18 @@ MIN_GRID_SYMBOLS = 100
 LATTICE_TOLERANCE = 0.2
 """Lines within this fraction of a square of the expected spot belong to the lattice."""
 
-_NUMBER_RE = re.compile(r"^(?:([A-Za-z]+)\s+)?([A-Za-z]?\d+[A-Za-z]?|blanc|ecru|white)$", re.I)
+_NUMBER_RE = re.compile(
+    r"^(?:([A-Za-z]+)\s+)?([A-Za-z]?\d+[A-Za-z]?|blanc|blank|ecru|white)$", re.I
+)
+_WHITE = {"blank": "blanc", "white": "blanc"}
+"""DMC's white is "blanc"; FlossCross has written it "BLANK", others "White"."""
 
 
 @dataclass
 class _KeyRow:
-    glyph: int
+    glyph: int | str
+    """The symbol: a glyph id of the chart's font, or (older FlossCross, symbols drawn
+    as pictures) a fingerprint of the picture's pixels."""
     brand: str
     code: str
     name: str
@@ -92,25 +99,37 @@ def detect_flosscross(pdf_path: Path) -> TypeAResult | None:
 def _read(document: Any) -> TypeAResult | None:
     traces = [page.get_texttrace() for page in document]
     symbol_font = _symbol_font(traces)
-    if symbol_font is None:
-        return None
-
     key_pages = [i for i, page in enumerate(document) if _is_key_page(page)]
-    key_rows = [row for i in key_pages for row in _key_rows(document[i], traces[i], symbol_font)]
-    if not key_rows:
-        return None
-
-    grid_pages: list[tuple[_GridPage, list[dict[str, Any]]]] = []
-    for i, page in enumerate(document):
-        if i in key_pages:
-            continue
-        spans = [s for s in traces[i] if s["font"] == symbol_font and len(s["chars"]) == 1]
-        if len(spans) < MIN_GRID_SYMBOLS:
-            continue
-        grid = _lattice(page, i + 1)
-        if grid is not None:
-            grid_pages.append((grid, spans))
-    if not grid_pages:
+    # Each grid page with its squares: (box, symbol).
+    grid_pages: list[tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]]] = []
+    if symbol_font is not None:
+        key_rows = [
+            row for i in key_pages for row in _key_rows(document[i], traces[i], symbol_font)
+        ]
+        for i, page in enumerate(document):
+            if i in key_pages:
+                continue
+            spans = [s for s in traces[i] if s["font"] == symbol_font and len(s["chars"]) == 1]
+            if len(spans) < MIN_GRID_SYMBOLS:
+                continue
+            grid = _lattice(page, i + 1)
+            if grid is not None:
+                squares: list[tuple[tuple[float, ...], int | str]] = [
+                    (tuple(float(v) for v in s["bbox"]), int(s["chars"][0][1]))
+                    for s in spans
+                    if s["chars"][0][0] != 32
+                ]
+                grid_pages.append((grid, squares))
+    else:
+        # Older FlossCross: every square is a small picture of its symbol.
+        fingerprints = _Fingerprints(document)
+        key_rows = [row for i in key_pages for row in _picture_key_rows(document[i], fingerprints)]
+        for i, page in enumerate(document):
+            if i not in key_pages:
+                found = _picture_grid(page, i + 1, fingerprints)
+                if found is not None:
+                    grid_pages.append(found)
+    if not key_rows or not grid_pages:
         return None
 
     warnings: list[DetectionWarning] = []
@@ -122,7 +141,7 @@ def _read(document: Any) -> TypeAResult | None:
 
     # Palette, in key order; a glyph listed twice can't be told apart.
     palette: list[TypeAPaletteEntry] = []
-    by_glyph: dict[int, int] = {}
+    by_glyph: dict[int | str, int] = {}
     unknown_codes: list[str] = []
     ambiguous_codes: list[str] = []
     for row in key_rows:
@@ -149,12 +168,8 @@ def _read(document: Any) -> TypeAResult | None:
     rows = max(g.row_offset + g.rows for g, _ in grid_pages)
     cells = [0] * (columns * rows)
     unmatched = 0
-    for grid, spans in grid_pages:
-        for span in spans:
-            code_point, glyph = span["chars"][0][0], span["chars"][0][1]
-            if code_point == 32:
-                continue
-            x0, y0, x1, y1 = span["bbox"]
+    for grid, squares in grid_pages:
+        for (x0, y0, x1, y1), glyph in squares:
             column = int(((x0 + x1) / 2 - grid.x0) // grid.pitch_x)
             row_index = int(((y0 + y1) / 2 - grid.y0) // grid.pitch_y)
             if not (0 <= column < grid.columns and 0 <= row_index < grid.rows):
@@ -207,6 +222,107 @@ def _read(document: Any) -> TypeAResult | None:
     return result
 
 
+class _Fingerprints:
+    """A fingerprint of each picture's pixels, so the same symbol drawn as two separate
+    pictures (one in the grid, one in the key) is recognised."""
+
+    def __init__(self, document: Any) -> None:
+        self.document = document
+        self.known: dict[int, str] = {}
+
+    def __call__(self, xref: int) -> str:
+        if xref not in self.known:
+            pixels = pymupdf.Pixmap(self.document, xref)  # type: ignore[no-untyped-call]
+            self.known[xref] = hashlib.sha1(pixels.samples, usedforsecurity=False).hexdigest()
+        return self.known[xref]
+
+
+def _width(info: dict[str, Any]) -> float:
+    return float(info["bbox"][2] - info["bbox"][0])
+
+
+def _square_pictures(page: Any) -> list[dict[str, Any]]:
+    """The page's pictures of the most common square size."""
+    pictures = [
+        info
+        for info in page.get_image_info(xrefs=True)
+        if info["xref"] and abs(_width(info) - (info["bbox"][3] - info["bbox"][1])) < 0.1
+    ]
+    if not pictures:
+        return []
+    sizes = Counter(round(info["bbox"][2] - info["bbox"][0], 1) for info in pictures)
+    size = sizes.most_common(1)[0][0]
+    return [p for p in pictures if round(p["bbox"][2] - p["bbox"][0], 1) == size]
+
+
+def _picture_grid(
+    page: Any, number: int, fingerprints: _Fingerprints
+) -> tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]] | None:
+    """A grid page drawn as one picture per square: the lattice is where they sit."""
+    pictures = _square_pictures(page)
+    if len(pictures) < MIN_GRID_SYMBOLS:
+        return None
+    pitch = statistics.median(p["bbox"][2] - p["bbox"][0] for p in pictures)
+    x0 = min(p["bbox"][0] for p in pictures)
+    y0 = min(p["bbox"][1] for p in pictures)
+    columns = round((max(p["bbox"][2] for p in pictures) - x0) / pitch)
+    rows = round((max(p["bbox"][3] for p in pictures) - y0) / pitch)
+    grid = _GridPage(
+        number=number, x0=x0, y0=y0, pitch_x=pitch, pitch_y=pitch, columns=columns, rows=rows
+    )
+    squares: list[tuple[tuple[float, ...], int | str]] = [
+        (tuple(float(v) for v in p["bbox"]), fingerprints(p["xref"])) for p in pictures
+    ]
+    return grid, squares
+
+
+def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
+    """Key rows of older FlossCross: the symbol's picture, a colour swatch, then the
+    thread number ("DMC 909"), its name and the stitch count."""
+    pictures = _square_pictures(page)
+    if not pictures:
+        return []
+    symbol_column = min(round(p["bbox"][0]) for p in pictures)
+    lines: list[tuple[tuple[float, float, float, float], str]] = []
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            text = " ".join(s["text"].strip() for s in line["spans"] if s["text"].strip())
+            if text:
+                lines.append((tuple(line["bbox"]), text))
+    rows = []
+    for picture in pictures:
+        x0, y0, x1, y1 = (float(v) for v in picture["bbox"])
+        if round(x0) != symbol_column:
+            continue  # The colour swatch.
+        middle = (y0 + y1) / 2
+        same_row = sorted(
+            (
+                (box, text)
+                for box, text in lines
+                if box[0] > x1 and abs((box[1] + box[3]) / 2 - middle) < (y1 - y0) / 2
+            ),
+            key=lambda item: item[0][0],
+        )
+        if not same_row:
+            continue
+        match = _NUMBER_RE.match(same_row[0][1])
+        if match is None:
+            continue
+        name = [t for _, t in same_row[1:] if not t.isdigit()]  # The stitch count.
+        brand = canonical_brand(match.group(1) or "DMC") or (match.group(1) or "")
+        rows.append(
+            _KeyRow(
+                glyph=fingerprints(picture["xref"]),
+                brand=brand,
+                code=_WHITE.get(match.group(2).lower(), match.group(2)),
+                name=" ".join(name),
+                location=SymbolGlyphLocation(page_number=page.number + 1, bbox=(x0, y0, x1, y1)),
+            )
+        )
+    rows.sort(key=lambda row: (row.location.page_number, row.location.bbox[1]))
+    return rows
+
+
 def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
     """The font of the squares: the one with the most one-character spans."""
     counts: Counter[str] = Counter(
@@ -255,7 +371,7 @@ def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[
             _KeyRow(
                 glyph=span["chars"][0][1],
                 brand=brand,
-                code=match.group(2),
+                code=_WHITE.get(match.group(2).lower(), match.group(2)),
                 name=" ".join(t for _, t in same_row[1:]),
                 location=SymbolGlyphLocation(page_number=page.number + 1, bbox=(x0, y0, x1, y1)),
             )

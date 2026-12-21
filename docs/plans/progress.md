@@ -37,6 +37,12 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Older FlossCross charts with picture symbols (branch `flosscross-pictures`)
+ADR 0019. The owner's Dragon (200 × 200, 116 threads, 13 grid pages, symbols drawn as
+pictures) now reads with every square matched and every count equal to the key; type E
+had the size only. "BLANK" in a key is DMC white. Tests: made-up picture chart over two
+pages, real file with `STITCHHAVEN_TESTCHARTS`.
+
 ## Pattern Keeper one-step import with thread swaps (branch `pk-import`, after `pk-progress`)
 ADR 0018. The owner's rule: always import Pattern Keeper's thread swaps. The import's
 Palette step asks for the progress file and thread-list screenshots; RapidOCR (offline)

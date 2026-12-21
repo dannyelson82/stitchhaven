@@ -67,3 +67,4 @@ Full reasoning in the linked ADR.
 | 2026-12-20 | msgpack added as a backend dependency (ADR 0017) | Pattern Keeper's progress files are MessagePack | Remove with the Pattern Keeper reader |
 | 2026-12-20 | One import brings a chart, its Pattern Keeper progress and its thread swaps, read from thread-list screenshots ([ADR 0018](../adr/0018-pattern-keeper-one-step-import.md)) | The owner's rule: always import the swaps | Remove the box from the Palette step |
 | 2026-12-20 | RapidOCR (rapidocr + onnxruntime) for reading screenshots, instead of Tesseract (ADR 0018) | Offline, pip only, bundled models; reads the owner's screenshots cleanly | Remove with the Pattern Keeper swap reader |
+| 2026-12-20 | Older FlossCross PDFs with picture symbols: match grid and key by a fingerprint of the pictures' pixels ([ADR 0019](../adr/0019-flosscross-picture-symbols.md)) | The owner's Dragon chart; exact like glyph ids | Remove the picture path in `flosscross_pdf.py` |

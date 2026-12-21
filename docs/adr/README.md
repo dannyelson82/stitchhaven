@@ -20,6 +20,7 @@
 | [0016](0016-flosscross-pdf-reader.md) | Reader for FlossCross PDF charts |
 | [0017](0017-pattern-keeper-progress-files.md) | Importing Pattern Keeper progress files |
 | [0018](0018-pattern-keeper-one-step-import.md) | A chart, its Pattern Keeper progress and thread swaps in one import |
+| [0019](0019-flosscross-picture-symbols.md) | Older FlossCross charts with picture symbols |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.

@@ -20,7 +20,8 @@ StitchHaven reads these files straight away, with no cropping steps:
 **PDF charts made in FlossCross** (the "Pattern Keeper" PDF export) are also read
 straight away: after you choose the file, the import screen shows the grid, every
 thread from the key with its DMC code and name, and the chart's own symbols. Check the
-**Palette** step, then save.
+**Palette** step, then save. This works for older FlossCross charts too, where the
+symbols are small pictures.
 
 Older PCStitch or Pattern Maker versions aren't read yet. In that program, save or
 export the chart as **OXS** or **PDF** and import that instead.
