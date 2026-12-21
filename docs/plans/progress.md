@@ -43,11 +43,13 @@ and pairs each key row with a symbol group (shape) or colour group (colour). It 
 in the code, name and colour, and never guesses when unsure. Tests:
 `tests/test_engine_d_legend.py` (8 chart cases flat and photographed, no key, box
 removal, solid shapes), and `tests/test_engine_d.py` now checks every group's number.
-Known limit, not fixed: `find_grid` gets the size wrong on some flat colour-block
-charts. For example `make_chart(36, 44, 10, seed=1)` drawn with `style="colour"` gives
-63 × 33 with the key and is right without it; `style="blocks"` with 10 or 12 threads
-gives 29 columns even without a key. The cause is that `find_grid` keeps the biggest
-grid it finds, and the key's boxes or solid colour areas sway that.
+Fixed on the same branch: on colour charts with symbols, the strokes made a false
+spacing a third of the square's, and the grid came out 63 × 33. When one axis's spacing
+is a whole multiple of the other's, the bigger one is now taken (`grid.py`).
+Known limit, not fixed: on flat colour-block charts (`style="blocks"`), large dark
+areas hide the grid lines, and `find_grid` can lose a row or 15 columns. For example,
+`make_chart(36, 44, 10, seed=1)` gives 29 columns. The photographed versions read
+fine.
 Still to do in 0.9: the key on another page or photo, the symbol gallery (merge/split
 groups), multi-page charts, and the grid limit above.
 

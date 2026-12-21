@@ -298,12 +298,18 @@ def find_grid(rgb: NDArray[np.uint8], min_squares: int = 5) -> Grid | None:
         if pitch_x is None or pitch_y is None:
             continue
         if abs(pitch_x - pitch_y) > 0.25 * max(pitch_x, pitch_y):
-            # Squares are square: keep the size that makes the bigger grid both ways
-            # (one axis can be fooled by a key table or text lines).
-            pitch_x = pitch_y = max(
-                (pitch_x, pitch_y),
-                key=lambda p: len(_longest_run(xs_all, p)) * len(_longest_run(ys_all, p)),
-            )
+            big, small = max(pitch_x, pitch_y), min(pitch_x, pitch_y)
+            if big / small >= 1.8 and abs(big / small - round(big / small)) < 0.15:
+                # StitchHaven: one axis found a fraction of the square (symbol strokes
+                # on colour squares make lines in between): the grid is the bigger one.
+                pitch_x = pitch_y = big
+            else:
+                # Squares are square: keep the size that makes the bigger grid both ways
+                # (one axis can be fooled by a key table or text lines).
+                pitch_x = pitch_y = max(
+                    (pitch_x, pitch_y),
+                    key=lambda p: len(_longest_run(xs_all, p)) * len(_longest_run(ys_all, p)),
+                )
         xs = _longest_run(xs_all, pitch_x)
         ys = _longest_run(ys_all, pitch_y)
         if len(xs) - 1 < min_squares or len(ys) - 1 < min_squares:

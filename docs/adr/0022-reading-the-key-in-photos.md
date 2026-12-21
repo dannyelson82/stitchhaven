@@ -43,6 +43,8 @@ number from the key. SPEC §5.3 step 6 asks for the key to be read with Tesserac
   left empty.
 - Charts whose key is on another page or in another photo aren't covered yet. Neither
   are keys whose symbol sits right of the number.
-- Known limit (not changed here): the grid step sometimes gets the size wrong on flat
-  colour-block charts (the key's boxes can add rows, and solid areas can hide lines).
-  See progress.md.
+- The grid step no longer mistakes symbol strokes inside colour squares for grid
+  lines: when one axis's spacing is a whole multiple of the other's, the bigger one is
+  the grid.
+- Known limit: on flat colour-block charts, large dark areas can hide grid lines, and
+  the grid can come out a row or some columns short. See progress.md.
