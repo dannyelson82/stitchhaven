@@ -40,6 +40,11 @@ first, longer each time). Wait for the time shown, then try again.
 3. Open it from the new icon. For offline use you need HTTPS: see
    [Use it away from home and offline](remote-access.md).
 
+## Language
+
+StitchHaven is in English. To use it in French: **Settings** → **Language**, then tap
+French. Each device remembers its own choice.
+
 ## More people
 
 To give someone else their own account, see [People](people.md).

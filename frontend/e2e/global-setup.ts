@@ -38,7 +38,15 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     origins: Array<{ origin: string; localStorage: Array<{ name: string; value: string }> }>;
   };
   saved.origins = [
-    { origin: new URL(baseURL).origin, localStorage: [{ name: "sh.walkthroughDone", value: "1" }] },
+    {
+      origin: new URL(baseURL).origin,
+      localStorage: [
+        { name: "sh.walkthroughDone", value: "1" },
+        // StitchHaven: the app now starts in English; these tests were written against
+        // the French texts, so they choose French (E2E_LANGUAGE=en for English).
+        { name: "csh.language", value: process.env.E2E_LANGUAGE ?? "fr" },
+      ],
+    },
   ];
   writeFileSync(STORAGE_STATE, JSON.stringify(saved));
 }
