@@ -37,7 +37,6 @@ from sqlalchemy.orm import Session
 
 from app.api.recipes import find_matching_recipe
 from app.codec import bytes_to_base64, encode_uint16_layer
-from app.codec import empty_bitmap as codec_empty_bitmap
 from app.config import Settings, get_settings
 from app.db import get_session, get_session_factory
 from app.engine_d import detect_engine_d, is_scanned_pdf
@@ -57,6 +56,7 @@ from app.imports_engine import (
     sha256_file,
 )
 from app.models import Grid, ImportJob, PaletteEntry, Pattern, Progress
+from app.progress_import.initial import initial_progress  # StitchHaven (ADR 0018)
 from app.schemas import (
     BackstitchSegment,
     DetectionWarning,
@@ -755,15 +755,20 @@ def commit(
             version=1,
         )
     )
+    # StitchHaven (ADR 0018): Pattern Keeper's progress, when the import carries it.
+    bitmap, stitched, progress_event = initial_progress(result, cells, columns * rows)
     session.add(
         Progress(
             pattern_id=pattern_id,
-            bitmap=codec_empty_bitmap(columns * rows),
-            version=1,
-            stitched_count=0,
+            bitmap=bitmap,
+            version=2 if progress_event is not None else 1,
+            stitched_count=stitched,
             updated_at=now,
         )
     )
+    if progress_event is not None:
+        progress_event.pattern_id = pattern_id
+        session.add(progress_event)
 
     # `import_jobs.pattern_id` references `patterns.id`: the pattern (and its
     # dependent rows) must exist in the database before this update runs,

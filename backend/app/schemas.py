@@ -285,6 +285,17 @@ class ImportCrop(BaseModel):
     bottom: float = Field(ge=0, le=49)
 
 
+class ImportThreadSwap(BaseModel):
+    """StitchHaven (ADR 0018): the chart's own thread, when another app (Pattern Keeper)
+    swapped it for the one now in `code`."""
+
+    code: str
+    name: str
+    rgb_hex: str
+    status: Literal["swap", "check"]
+    """check: paired by elimination, the user should confirm it."""
+
+
 class ImportPaletteEntry(BaseModel):
     code: str
     name: str
@@ -294,6 +305,7 @@ class ImportPaletteEntry(BaseModel):
     """Real symbol cut out of the PDF (Lot 4, `detect_type_a`) — absent for
     an entry typed by hand (Lot 2), which is still rendered via
     `symbol_key`. See `app.type_a.SymbolGlyphLocation`."""
+    replaces: ImportThreadSwap | None = None  # StitchHaven (ADR 0018)
 
 
 class ImportFillZone(BaseModel):

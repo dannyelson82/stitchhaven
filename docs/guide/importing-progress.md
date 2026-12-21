@@ -14,9 +14,32 @@ It works from:
 Reading the other apps' own progress files (Markup R-XP, Cross Stitch Saga, StitchHub,
 Evenweave) comes later, once there are sample files to test with.
 
+## A chart from Pattern Keeper, all in one go
+
+If you stitched a chart in Pattern Keeper, import it once with everything: the chart,
+your stitches, and the threads you swapped in Pattern Keeper.
+
+1. In Pattern Keeper, export the chart's progress (a `.pk_progress` file). Then open the
+   chart's thread list and take screenshots, scrolling so every thread is in at least
+   one. Send the PDF, the progress file and the screenshots to the device you use
+   StitchHaven on.
+2. In StitchHaven, tap **Import** and choose the chart's PDF (the one you gave Pattern
+   Keeper). Tap **Continue**.
+3. At the top of the **Palette** step, tap **Was this chart in Pattern Keeper?**.
+4. Tap **Choose the progress file** and pick the `.pk_progress` file. Tap **Choose
+   screenshots** and pick all the screenshots of the thread list.
+5. Tap **Bring it across**. StitchHaven says how many stitches will be marked and lists
+   the swapped threads, for example **823 → 820**. They're already changed in the
+   palette below, with the same symbols.
+   - **Please check** means StitchHaven paired that thread by elimination: make sure
+     it's right.
+   - **Keep 823** goes back to the chart's own thread for that one.
+   - Threads not found in the screenshots are listed: add a screenshot that shows them.
+6. Tap **Continue**, name the chart and save. It opens with your stitches marked.
+
 ## From a Pattern Keeper progress file
 
-The chart in StitchHaven must be the same chart, at the same size, as the one in
+For a chart that's already in StitchHaven. The chart in StitchHaven must be the same chart, at the same size, as the one in
 Pattern Keeper. The easiest way is to import the same PDF you gave Pattern Keeper.
 
 1. In Pattern Keeper, export the chart's progress. You get a file ending in
