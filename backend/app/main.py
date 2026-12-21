@@ -34,6 +34,7 @@ from app.api.people import admin_router as people_admin_router
 from app.api.people import invite_router, share_router
 from app.api.photo_groups import router as photo_groups_router  # StitchHaven (ADR 0023)
 from app.api.photo_key import router as photo_key_router  # StitchHaven (ADR 0022)
+from app.api.photo_parts import router as photo_parts_router  # StitchHaven (ADR 0024)
 from app.api.pk_import import router as pk_import_router  # StitchHaven (ADR 0018)
 from app.api.progress_import import router as progress_import_router
 from app.api.recipes import router as recipes_router
@@ -185,6 +186,7 @@ def create_app() -> FastAPI:
     app.include_router(pk_import_router, prefix="/api", dependencies=protected)
     app.include_router(photo_key_router, prefix="/api", dependencies=protected)
     app.include_router(photo_groups_router, prefix="/api", dependencies=protected)
+    app.include_router(photo_parts_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

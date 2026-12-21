@@ -25,6 +25,7 @@
 | [0021](0021-table-key-charts-and-blends.md) | Charts with a table key, blends in the import |
 | [0022](0022-reading-the-key-in-photos.md) | Reading the chart's key in photos and scans |
 | [0023](0023-symbol-gallery-for-photo-imports.md) | The symbol gallery for photo imports |
+| [0024](0024-one-chart-from-several-photos.md) | One chart from several photos |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.
