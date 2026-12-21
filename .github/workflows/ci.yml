@@ -32,12 +32,16 @@ jobs:
       - name: Type check
         run: mypy
       # StitchHaven (ADR 0025): the Create face model, checked against its hash.
-      - name: Download the face model
+      - name: Download the face and subject models
         run: |
           mkdir -p models
           curl -fsSL -o models/face_detection_yunet_2023mar.onnx \
             https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
           echo "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  models/face_detection_yunet_2023mar.onnx" | sha256sum -c -
+          # StitchHaven (ADR 0027): the Create subject finder.
+          curl -fsSL -o models/u2net.onnx \
+            https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx
+          echo "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491  models/u2net.onnx" | sha256sum -c -
       - name: Tests
         run: pytest -q
 

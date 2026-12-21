@@ -13,6 +13,7 @@ import { useNumberFormat } from "../lib/format";
 import {
   designImageUrl,
   fetchFabrics,
+  findSubject,
   fixConfetti,
   makeVersions,
   startStitching,
@@ -275,6 +276,7 @@ export function ShCreateScreen({
   const [crop, setCrop] = useState<Crop>(WHOLE);
   const [removeBackground, setRemoveBackground] = useState(false);
   const [outlines, setOutlines] = useState(false);
+  const [subjectCrop, setSubjectCrop] = useState<Crop | null>(null);
   // StitchHaven (ADR 0026): "Review my preview" with local AI, when it is on.
   const [aiOn, setAiOn] = useState(false);
   const [reviews, setReviews] = useState<Record<string, AiReview>>({});
@@ -414,6 +416,11 @@ export function ShCreateScreen({
                   setName(made.name);
                   setCrop(WHOLE);
                   setVersions([]);
+                  setSubjectCrop(null);
+                  // StitchHaven (ADR 0027): offer "Crop to the subject" when one is found.
+                  findSubject(made.id)
+                    .then((found) => setSubjectCrop(found.crop))
+                    .catch(() => setSubjectCrop(null));
                 });
               }}
             />
@@ -450,6 +457,15 @@ export function ShCreateScreen({
                 >
                   {t("sh.create.cropSquare")}
                 </button>
+                {subjectCrop !== null && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setCrop(subjectCrop)}
+                  >
+                    {t("sh.create.cropSubject")}
+                  </button>
+                )}
               </div>
               <label className="sh-create-field">
                 {t("sh.create.name")}

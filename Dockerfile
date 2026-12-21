@@ -54,6 +54,11 @@ COPY --from=frontend /build/dist /app/frontend-dist
 ADD --checksum=sha256:8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4 \
     https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx \
     /app/models/face_detection_yunet_2023mar.onnx
+# StitchHaven (ADR 0027): the subject finder for Create — U²-Net (Apache 2.0), 176 MB,
+# from the rembg project's copy of the authors' weights, checked against its known hash.
+ADD --checksum=sha256:8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491 \
+    https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx \
+    /app/models/u2net.onnx
 
 # The application runs unprivileged. The container still starts as root: the
 # entrypoint first makes the data directory writable (whoever owns it on the

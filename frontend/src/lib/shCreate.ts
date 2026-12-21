@@ -143,3 +143,9 @@ export const startStitching = (
     method: "POST",
     body: JSON.stringify({ name }),
   });
+
+/** StitchHaven (ADR 0027): where the main subject is, for "Crop to the subject". */
+export const findSubject = (
+  id: string,
+): Promise<{ found: boolean; crop: Crop | null }> =>
+  json(`/create/designs/${id}/subject`);
