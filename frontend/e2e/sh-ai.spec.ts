@@ -36,6 +36,13 @@ test("an admin sets up AI and gets suggestions in Create", async ({ page }) => {
   await openSettings(page);
   const panel = page.getByRole("region", { name: "AI (optional)" });
   await expect(panel).toBeVisible();
+  // Start from AI off, whatever an earlier run saved.
+  await panel.getByRole("radio", { name: "Off" }).click();
+  const save = panel.getByRole("button", { name: "Save" });
+  if (await save.isEnabled()) {
+    await save.click();
+    await expect(save).toBeDisabled();
+  }
   await panel.getByRole("radio", { name: "Ollama" }).click();
   await panel
     .getByRole("textbox", { name: "Server address" })
