@@ -187,3 +187,95 @@ def test_real_flosscross_export() -> None:
         2810,
         1126,
     )
+
+
+# Older FlossCross: every square is a small picture of its symbol, and the key repeats
+# the pictures (separate copies) next to a colour swatch, with "N" and "Stitches" columns.
+PICTURE_KEY = [
+    ("DMC 310", "Black"),
+    ("DMC 3866", "Mocha - Ultra Very Light"),
+    ("DMC BLANK", "White"),
+    ("DMC 158", "Cornflower Blue - Medium Very Dark"),
+]
+
+
+def _symbol_png(k: int, swatch: bool = False) -> bytes:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (32, 32), (200, 120, 40) if swatch else "white")
+    if not swatch:
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((0, 0, 31, 31), outline="black")
+        draw.text((10, 8), "WXYZ"[k], fill="black")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _picture_pdf(tmp_path: Path, chart: list[list[int]], pages: list[tuple[int, int]]) -> Path:
+    document = pymupdf.open()
+    rows = len(chart)
+    pictures = [_symbol_png(k) for k in range(len(PICTURE_KEY))]
+    for first_column, columns in pages:
+        page = document.new_page(width=2 * LEFT + columns * PITCH, height=2 * TOP + rows * PITCH)
+        for j in range(rows):
+            for i in range(columns):
+                x, y = LEFT + i * PITCH, TOP + j * PITCH
+                page.insert_image(
+                    pymupdf.Rect(x, y, x + PITCH, y + PITCH),
+                    stream=pictures[chart[j][first_column + i]],
+                )
+        for i in range(10, columns + 1, 10):
+            label = str(first_column + i)
+            width = pymupdf.get_text_length(label, fontname="helv", fontsize=10)
+            page.insert_text((LEFT + i * PITCH - width / 2, TOP - 3), label, fontsize=10)
+        for j in range(10, rows + 1, 10):
+            page.insert_text((LEFT - 17, TOP + j * PITCH + 3.5), str(j), fontsize=10)
+    page = document.new_page(width=595, height=842)
+    for x, title in ((45, "N"), (68, "Symbol"), (130, "Number"), (200, "Name"), (356, "Stitches")):
+        page.insert_text((x, 52), title, fontsize=9)
+    counts = Counter(v for row in chart for v in row)
+    for k, (number, name) in enumerate(PICTURE_KEY):
+        y = 68 + 22 * k
+        page.insert_text((45, y + 13), str(k + 1), fontsize=10)
+        page.insert_image(pymupdf.Rect(68, y, 88, y + 20), stream=_symbol_png(k) + b"\0")
+        page.insert_image(pymupdf.Rect(100, y, 120, y + 20), stream=_symbol_png(k, swatch=True))
+        page.insert_text((130, y + 13), number, fontsize=10)
+        page.insert_text((200, y + 13), name, fontsize=10)
+        page.insert_text((356, y + 13), str(counts[k]), fontsize=10)
+    page.insert_text((300, 820), "Produced using FlossCross", fontsize=8)
+    document.set_metadata({"creator": "", "producer": "jsPDF 2.5.1"})
+    path = tmp_path / "pictures.pdf"
+    document.save(path)
+    return path
+
+
+def test_older_flosscross_with_picture_symbols_is_read_exactly(tmp_path: Path) -> None:
+    rng = random.Random(7)
+    chart = [[rng.randrange(len(PICTURE_KEY)) for _ in range(40)] for _ in range(20)]
+    result = detect_flosscross(_picture_pdf(tmp_path, chart, [(0, 20), (20, 20)]))
+    assert result is not None
+    assert (result.columns, result.rows) == (40, 20)
+    assert [e.code for e in result.palette] == ["310", "3866", "blanc", "158"]
+    assert result.palette[2].rgb_hex != "#9a9a9a"  # "BLANK" is DMC's white
+    assert result.palette[1].name == "Mocha - Ultra Very Light"  # no stitch count in it
+    assert result.cells == [v + 1 for row in chart for v in row]
+    assert result.confidence == 1.0
+    assert {w.code for w in result.warnings} == {"detection.flosscross_pictures_read"}
+
+
+DRAGON = (
+    Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent"))
+    / "designer-charts/magical-rainbow-dragon-uncoloured.pdf"
+)
+
+
+@pytest.mark.skipif(not DRAGON.is_file(), reason="owner's chart isn't here")
+def test_real_older_flosscross_chart() -> None:
+    result = detect_flosscross(DRAGON)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (200, 200, 116)
+    assert 0 not in result.cells
+    assert result.confidence == 1.0
