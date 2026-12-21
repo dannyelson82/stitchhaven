@@ -338,11 +338,11 @@ def _table_pdf(tmp_path: Path, chart: list[list[int]], pages: list[tuple[int, in
     for symbol, numbers, names in TABLE_KEY:
         lines = len(numbers)
         page.insert_text((66, y + 6 * (lines - 1)), symbol, fontname="cour", fontsize=10)
-        for k, (number, name) in enumerate(zip(numbers, names, strict=True)):
+        for k, (code, name) in enumerate(zip(numbers, names, strict=True)):
             line_y = y + 12 * k
             page.insert_text((115, line_y), "1" if lines == 2 else "2", fontsize=9)
             page.insert_text((160, line_y), "DMC", fontsize=9)
-            page.insert_text((210, line_y), number, fontsize=9)
+            page.insert_text((210, line_y), code, fontsize=9)
             page.insert_text((270, line_y), name, fontsize=9)
         y += 12 * lines + 8
     document.set_metadata({"creator": "ABBYY FineReader PDF 15", "producer": "ABBYY"})
