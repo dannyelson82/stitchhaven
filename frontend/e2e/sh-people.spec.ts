@@ -50,6 +50,8 @@ test("invite link, private library and sharing a chart", async ({ page, browser,
     extraHTTPHeaders: {},
   });
   await guestContext.addInitScript(() => localStorage.setItem("sh.walkthroughDone", "1"));
+  // StitchHaven: the app starts in English; this test reads the French texts.
+  await guestContext.addInitScript(() => localStorage.setItem("csh.language", "fr"));
   const guest = await guestContext.newPage();
   await guest.goto(new URL(link).pathname);
   await expect(guest.getByRole("heading", { name: "Créer votre compte" })).toBeVisible();
