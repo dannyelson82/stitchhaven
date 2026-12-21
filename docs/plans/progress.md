@@ -37,6 +37,13 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Pattern Keeper thread lists: phone photos and blends (branch `pk-photos`)
+The owner's Kraken: five phone photos of the thread list. Fixes: photos are turned
+upright from their orientation tag; a symbol read into the number ("Z3752") is dropped
+by taking the longest real thread number at the end; rows with the same number (blends
+are listed under their first thread) are all kept and matched by number and count. All
+53 rows read, counts add up to 350 × 350.
+
 ## Pattern Keeper one-step import with thread swaps (branch `pk-import`, after `pk-progress`)
 ADR 0018. The owner's rule: always import Pattern Keeper's thread swaps. The import's
 Palette step asks for the progress file and thread-list screenshots; RapidOCR (offline)
