@@ -53,8 +53,12 @@ fine.
 Same branch: the key on another page. A scanned PDF's later pages are searched, and
 the Palette step has **Is the chart's key in another photo?**
 (`app/api/photo_key.py`, `ShPhotoKeyImport.tsx`). The browser check passes.
-Still to do in 0.9: the symbol gallery (merge/split groups), multi-page charts, and the
-grid limit above.
+Next branch (`phase-0.9c`): the symbol gallery, ADR 0023. **Check the symbol groups**
+on the Palette step shows each row's sample squares and merges or splits rows
+(`app/engine_d/gallery.py`, `app/api/photo_groups.py`, `ShPhotoGroups.tsx`). A merged
+pair splits back with at most 2% of squares on the wrong side, on symbol, colour and
+colour-block test charts. The browser check passes.
+Still to do in 0.9: multi-page photo charts, and the grid limit above.
 
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35

@@ -16,7 +16,7 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from app.create.image import ImageError, load_rgb
-from app.engine_d.cells import Cells, crop_side, cut_cells
+from app.engine_d.cells import Cells, crop_side, cut_cells, grid_corners
 from app.engine_d.classify import Grouping, group_cells
 from app.engine_d.grid import Grid, find_grid
 from app.engine_d.legend import read_legend
@@ -63,6 +63,10 @@ class EngineDResult:
     warnings: list[DetectionWarning] = field(default_factory=list)
     uncertain_cells: list[int] = field(default_factory=list)
     seconds: float = 0.0
+    picture: NDArray[np.uint8] | None = None
+    """The straightened, evenly lit picture the squares were cut from."""
+    corners: NDArray[np.float64] | None = None
+    """Its grid corners (:func:`app.engine_d.cells.grid_corners`), for the gallery."""
 
 
 def _lab_to_hex(lab: NDArray[np.float64]) -> str:
@@ -175,6 +179,8 @@ def detect_engine_d_image(
         warnings=warnings,
         uncertain_cells=unsure,
         seconds=round(time.monotonic() - started, 2),
+        picture=rgb,
+        corners=grid_corners(grid),
     )
 
 

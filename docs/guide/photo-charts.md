@@ -33,9 +33,15 @@ and nothing leaves your server.
    another photo?**, then **Choose photos of the key**, pick the photo (or several), and
    tap **Read the key**. The symbols that had no number get one; numbers you already
    typed stay as they are.
-6. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
+6. Check the groups: tap **Check the symbol groups** at the top of **Palette**. Each row
+   shows a strip of squares from your photo that were read as the same symbol.
+   - If a row mixes two different symbols, tap **Split in two**. The second symbol gets
+     a row of its own; type its DMC code in **Code**.
+   - If two rows are the same symbol, open **Merge into…** on one of them, choose the
+     other row, and tap **Merge**.
+7. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
    are wrong, using the original picture next to the grid.
-7. Tap **Continue**, check the summary, and save.
+8. Tap **Continue**, check the summary, and save.
 
 Good to know:
 - On colour charts, colours in a photo are only approximate. The thread numbers come

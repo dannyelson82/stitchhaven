@@ -41,6 +41,7 @@ from app.colour_squares_pdf import detect_colour_squares  # StitchHaven (ADR 002
 from app.config import Settings, get_settings
 from app.db import get_session, get_session_factory
 from app.engine_d import detect_engine_d, is_scanned_pdf
+from app.engine_d import gallery as engine_d_gallery  # StitchHaven (ADR 0023)
 from app.engine_d.detect import EngineDPaletteEntry
 from app.fingerprint import compute_fingerprint
 from app.flosscross_pdf import (  # StitchHaven (ADR 0016, 0021)
@@ -460,6 +461,9 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
         if detected is None and (not is_pdf or is_scanned_pdf(source_path)):
             # StitchHaven (phase 0.9): photos, scans and image-only PDFs.
             engine_d = detect_engine_d(source_path, "pdf" if is_pdf else "image")
+            if engine_d is not None:
+                # StitchHaven (ADR 0023): kept for the symbol gallery.
+                engine_d_gallery.save_result(source_path.parent, engine_d)
             if engine_d is not None:
                 detected = _Detected(
                     grid_type="D",
