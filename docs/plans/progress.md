@@ -37,6 +37,20 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Phase 0.9 (part 2a): reading the key in photos (branch `phase-0.9b`, from `main`)
+ADR 0022. `app/engine_d/legend.py` reads the key beside or below the grid with RapidOCR
+and pairs each key row with a symbol group (shape) or colour group (colour). It fills
+in the code, name and colour, and never guesses when unsure. Tests:
+`tests/test_engine_d_legend.py` (8 chart cases flat and photographed, no key, box
+removal, solid shapes), and `tests/test_engine_d.py` now checks every group's number.
+Known limit, not fixed: `find_grid` gets the size wrong on some flat colour-block
+charts. For example `make_chart(36, 44, 10, seed=1)` drawn with `style="colour"` gives
+63 × 33 with the key and is right without it; `style="blocks"` with 10 or 12 threads
+gives 29 columns even without a key. The cause is that `find_grid` keeps the biggest
+grid it finds, and the key's boxes or solid colour areas sway that.
+Still to do in 0.9: the key on another page or photo, the symbol gallery (merge/split
+groups), multi-page charts, and the grid limit above.
+
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35
 overlapping pages, 53 threads with 13 blends) now reads with every square matched and

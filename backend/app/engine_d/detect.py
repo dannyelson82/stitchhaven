@@ -14,9 +14,10 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from app.create.image import ImageError, load_rgb
-from app.engine_d.cells import crop_side, cut_cells
-from app.engine_d.classify import group_cells
+from app.engine_d.cells import Cells, crop_side, cut_cells
+from app.engine_d.classify import Grouping, group_cells
 from app.engine_d.grid import Grid, find_grid
+from app.engine_d.legend import read_legend
 from app.engine_d.light import flatten_light
 from app.engine_d.page import find_page, straighten
 from app.schemas import DetectionWarning
@@ -126,6 +127,8 @@ def detect_engine_d_image(rgb: NDArray[np.uint8]) -> EngineDResult | None:
             )
         )
 
+    matched = _apply_key(rgb, grid, cells, grouping, palette)
+
     flat_labels = grouping.labels.ravel().tolist()
     unsure = np.flatnonzero(grouping.unsure.ravel()).tolist()
     total = grid.rows * grid.cols
@@ -142,10 +145,20 @@ def detect_engine_d_image(rgb: NDArray[np.uint8]) -> EngineDResult | None:
         warnings.append(
             DetectionWarning(code="detection.d_small_squares", params={"pixels": int(pitch)})
         )
-    if not grouping.colour_chart:
-        warnings.append(DetectionWarning(code="detection.d_symbols_need_threads"))
-    else:
-        warnings.append(DetectionWarning(code="detection.d_colours_need_threads"))
+    if matched:
+        warnings.append(
+            DetectionWarning(
+                code="detection.d_key_read", params={"matched": matched, "groups": groups}
+            )
+        )
+    if matched < groups:
+        warnings.append(
+            DetectionWarning(
+                code="detection.d_symbols_need_threads"
+                if not grouping.colour_chart
+                else "detection.d_colours_need_threads"
+            )
+        )
     if unsure:
         warnings.append(DetectionWarning(code="detection.d_unsure", params={"count": len(unsure)}))
     return EngineDResult(
@@ -158,6 +171,25 @@ def detect_engine_d_image(rgb: NDArray[np.uint8]) -> EngineDResult | None:
         uncertain_cells=unsure,
         seconds=round(time.monotonic() - started, 2),
     )
+
+
+def _apply_key(
+    rgb: NDArray[np.uint8],
+    grid: Grid,
+    cells: Cells,
+    grouping: Grouping,
+    palette: list[EngineDPaletteEntry],
+) -> int:
+    """Fill in thread numbers from the chart's key, where it's in the picture (ADR
+    0022). Returns how many groups got one. Reading the key never stops the import."""
+    try:
+        legend = read_legend(rgb, grid, cells, grouping)
+    except (RuntimeError, ValueError, cv2.error):
+        return 0
+    for index, row in legend.matches.items():
+        entry = palette[index]
+        entry.code, entry.name, entry.rgb_hex = row.code, row.name, row.hex
+    return len(legend.matches)
 
 
 def _render_pdf_page(path: Path, page_number: int = 1) -> NDArray[np.uint8]:

@@ -864,6 +864,7 @@ export const en: Record<TranslationKey, string> = {
   "import.warning.detection.d_page_straightened": "The sheet of paper was found in the photo and straightened.",
   "import.warning.detection.d_summary": "Found a grid of {columns} × {rows} squares and {groups} different symbols or colours.",
   "import.warning.detection.d_symbols_need_threads": "A photo or scan doesn't say which thread each symbol is: in the Palette step, give each symbol its DMC code (the chart's key tells you).",
+  "import.warning.detection.d_key_read": "The chart's key was read from the picture: {matched} of {groups} symbols got their DMC number. Check them in the Palette step.",
   "import.warning.detection.d_colours_need_threads": "Colours in a photo or scan are only approximate: in the Palette step, give each colour its DMC code (the chart's key tells you).",
   "import.warning.detection.d_unsure": "{count} squares are uncertain: check them in the grid.",
   "import.warning.detection.d_small_squares": "The squares are only about {pixels} pixels wide in this picture, so some symbols may be misread. A closer or sharper photo (one chart page at a time) reads better.",

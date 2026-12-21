@@ -882,6 +882,7 @@ export const fr = {
   "import.warning.detection.d_page_straightened": "La feuille a été repérée sur la photo et redressée.",
   "import.warning.detection.d_summary": "Grille de {columns} × {rows} cases trouvée, avec {groups} symboles ou couleurs différents.",
   "import.warning.detection.d_symbols_need_threads": "Une photo ou un scan ne dit pas quel fil correspond à chaque symbole : à l'étape Palette, donnez à chaque symbole son code DMC (la légende de la grille l'indique).",
+  "import.warning.detection.d_key_read": "La légende de la grille a été lue sur l'image : {matched} symboles sur {groups} ont reçu leur numéro DMC. Vérifiez-les à l'étape Palette.",
   "import.warning.detection.d_colours_need_threads": "Les couleurs d'une photo ou d'un scan sont approximatives : à l'étape Palette, donnez à chaque couleur son code DMC (la légende de la grille l'indique).",
   "import.warning.detection.d_unsure": "{count} cases sont incertaines : vérifiez-les dans la grille.",
   "import.warning.detection.d_small_squares": "Les cases ne font qu'environ {pixels} pixels de large sur cette image : certains symboles peuvent être mal lus. Une photo plus proche ou plus nette (une page de grille à la fois) se lit mieux.",
