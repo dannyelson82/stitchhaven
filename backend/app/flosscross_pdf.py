@@ -43,6 +43,8 @@ from app.type_a import (
 
 MIN_GRID_SYMBOLS = 100
 MIN_PAGE_SYMBOLS = 10
+MIN_KEY_PAGE_GRID = 20
+"""A key page holds a whole chart too only with a grid at least this many squares."""
 """A grid page of a chart in the symbol font can be a narrow strip (the last columns):
 fewer symbols, but it still needs a lattice and ruler numbers."""
 """A page with fewer squares of the symbol font isn't a grid page."""
@@ -154,9 +156,14 @@ def _read(document: Any) -> TypeAResult | None:
                 else _key_rows(document[i], traces[i], symbol_font)
             )
         ]
+        if not key_rows:
+            key_rows = [row for page in document for row in _picture_column_rows(page)]
         for i, page in enumerate(document):
-            if i in key_pages:
-                continue
+            # A key page is a chart page too when it also holds a whole grid of symbols
+            # (a one-page chart with its key beside it).
+            whole_grid = i in key_pages or any(
+                row.location.page_number == i + 1 for row in key_rows
+            )
             # One square per character: FlossCross writes one per piece of text, a PDF
             # re-saved by text recognition writes runs of them.
             squares: list[tuple[tuple[float, ...], int | str]] = [
@@ -166,9 +173,19 @@ def _read(document: Any) -> TypeAResult | None:
                 for char in span["chars"]
                 if char[0] != 32
             ]
-            if len(squares) < MIN_PAGE_SYMBOLS:
+            if len(squares) < (MIN_GRID_SYMBOLS if whole_grid else MIN_PAGE_SYMBOLS):
                 continue
             grid = _lattice(page, i + 1)
+            if grid is not None and whole_grid:
+                if min(grid.columns, grid.rows) < MIN_KEY_PAGE_GRID:
+                    continue
+                # Only the squares on the grid: not the key's own symbols beside it.
+                squares = [
+                    (box, glyph)
+                    for box, glyph in squares
+                    if grid.x0 <= (box[0] + box[2]) / 2 <= grid.x0 + grid.columns * grid.pitch_x
+                    and grid.y0 <= (box[1] + box[3]) / 2 <= grid.y0 + grid.rows * grid.pitch_y
+                ]
             if grid is not None:
                 _cover(grid, squares)
                 grid_pages.append((grid, squares))
@@ -358,6 +375,53 @@ def _picture_grid(
         number=number, x0=x0, y0=y0, pitch_x=pitch, pitch_y=pitch, columns=columns, rows=rows
     )
     return grid, squares
+
+
+def _picture_column_rows(page: Any) -> list[_KeyRow]:
+    """A key headed "DMC | Anchor | Stitch Count" (no "Symbol" heading), each row's
+    symbol shown as a small picture left of its DMC number. The pictures are paired
+    with the chart's symbols by how they look (`_match_shapes`)."""
+    words = page.get_text("words")
+    heads = [w for w in words if w[4] == "DMC"]
+    others = {w[4] for w in words}
+    if not heads or not ({"Anchor", "Count"} & others):
+        return []
+    pictures = [
+        info
+        for info in page.get_image_info()
+        if 6 < info["bbox"][2] - info["bbox"][0] < 30 and 6 < info["bbox"][3] - info["bbox"][1] < 30
+    ]
+    rows: list[_KeyRow] = []
+    for head in heads:
+        if not any(
+            abs(w[1] - head[1]) < 2 and w[4] in ("Anchor", "Stitch", "Count") for w in words
+        ):
+            continue  # "DMC" in a sentence, not a column heading.
+        column = [w for w in words if abs(w[0] - head[0]) < 12 and w[1] > head[3]]
+        for info in pictures:
+            x0, y0, x1, y1 = (float(v) for v in info["bbox"])
+            if not (x1 <= head[0] and head[0] - x1 < 40 and y0 > head[3]):
+                continue
+            middle = (y0 + y1) / 2
+            number = next(
+                (w[4] for w in column if abs((w[1] + w[3]) / 2 - middle) < (y1 - y0) / 2), None
+            )
+            if number is None or _NUMBER_RE.match(number) is None:
+                continue
+            code = _WHITE.get(number.lower(), number)
+            rows.append(
+                _KeyRow(
+                    glyph=f"picture:{page.number}:{x0:.1f}:{y0:.1f}",
+                    brand="DMC",
+                    code=code,
+                    name=_thread_name("DMC", code),
+                    location=SymbolGlyphLocation(
+                        page_number=page.number + 1, bbox=(x0, y0, x1, y1)
+                    ),
+                )
+            )
+    rows.sort(key=lambda row: row.location.bbox[1])
+    return rows
 
 
 def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
@@ -866,26 +930,58 @@ def _match_shapes(
     shapes = [row for row in key_rows if isinstance(row.glyph, str) and row.glyph in by_glyph]
     if not shapes:
         return
+    on_colour = any(str(row.glyph).startswith("picture:") for row in shapes)
     seen: dict[int | str, list[tuple[int, tuple[float, ...]]]] = {}
     for grid, squares in grid_pages:
         for box, glyph in squares:
             if glyph not in by_glyph and len(seen.setdefault(glyph, [])) < 5:
-                seen[glyph].append((grid.number - 1, box))
+                # On a coloured chart the whole square counts (its colour is a clue).
+                seen[glyph].append((grid.number - 1, _square_of(grid, box) if on_colour else box))
     if not seen:
         return
-    looks = {
-        row.glyph: _look(document[row.location.page_number - 1], row.location.bbox)
-        for row in shapes
-    }
-    candidates = {
-        glyph: [_look(document[page], box) for page, box in places]
-        for glyph, places in seen.items()
-    }
-    pairs = sorted(
-        (min(_difference(looks[row.glyph], other) for other in candidates[glyph]), row.glyph, glyph)
-        for row in shapes
-        for glyph in candidates
-    )
+    # Symbols shown as pictures sit on their thread's colour (so do the grid's): ink is
+    # what stands out from that background, and the background colour must agree too.
+    pairs: list[tuple[float, int | str, int | str]]
+    if on_colour:
+        coloured = {
+            row.glyph: _contrast_look(document[row.location.page_number - 1], row.location.bbox)
+            for row in shapes
+        }
+        grid_looks = {
+            glyph: [_contrast_look(document[page], box) for page, box in places]
+            for glyph, places in seen.items()
+        }
+        pairs = sorted(
+            (
+                min(
+                    _difference(coloured[row.glyph][0], other)
+                    + _colour_distance(coloured[row.glyph][1], colour) / COLOUR_WEIGHT
+                    for other, colour in grid_looks[glyph]
+                ),
+                row.glyph,
+                glyph,
+            )
+            for row in shapes
+            for glyph in grid_looks
+        )
+    else:
+        looks = {
+            row.glyph: _look(document[row.location.page_number - 1], row.location.bbox)
+            for row in shapes
+        }
+        candidates = {
+            glyph: [_look(document[page], box) for page, box in places]
+            for glyph, places in seen.items()
+        }
+        pairs = sorted(
+            (
+                min(_difference(looks[row.glyph], other) for other in candidates[glyph]),
+                row.glyph,
+                glyph,
+            )
+            for row in shapes
+            for glyph in candidates
+        )
     used_shapes: set[int | str] = set()
     used_glyphs: set[int | str] = set()
     for difference, shape, glyph in pairs:
@@ -894,6 +990,11 @@ def _match_shapes(
         by_glyph[glyph] = by_glyph[shape]
         used_shapes.add(shape)
         used_glyphs.add(glyph)
+    # One key symbol and one grid symbol left over: they can only go together.
+    left_shapes = [row.glyph for row in shapes if row.glyph not in used_shapes]
+    left_glyphs = [glyph for glyph in seen if glyph not in used_glyphs]
+    if len(left_shapes) == 1 and len(left_glyphs) == 1:
+        by_glyph[left_glyphs[0]] = by_glyph[left_shapes[0]]
 
 
 MAX_SHAPE_DIFFERENCE = 0.25
@@ -915,6 +1016,57 @@ def _look(page: Any, box: tuple[float, ...]) -> list[bool]:
         return [False] * (_LOOK_SIZE * _LOOK_SIZE)
     small = ink.crop(outline).resize((_LOOK_SIZE, _LOOK_SIZE), Image.Resampling.BILINEAR)
     return [v >= 128 for v in small.tobytes()]
+
+
+def _square_of(grid: _GridPage, box: tuple[float, ...]) -> tuple[float, ...]:
+    """The grid square a symbol sits in."""
+    column = ((box[0] + box[2]) / 2 - grid.x0) // grid.pitch_x
+    row = ((box[1] + box[3]) / 2 - grid.y0) // grid.pitch_y
+    x0, y0 = grid.x0 + column * grid.pitch_x, grid.y0 + row * grid.pitch_y
+    return (x0, y0, x0 + grid.pitch_x, y0 + grid.pitch_y)
+
+
+def _colour_distance(a: tuple[int, ...], b: tuple[int, ...]) -> float:
+    return float(sum((x - y) ** 2 for x, y in zip(a, b, strict=True)) ** 0.5)
+
+
+def _contrast_look(page: Any, box: tuple[float, ...]) -> tuple[list[bool], tuple[int, ...]]:
+    """Like `_look`, for a symbol on a coloured square: ink is what differs clearly
+    from the square's own background (the colour around its edge)."""
+    from PIL import Image, ImageChops
+
+    clip = pymupdf.Rect(*box)  # type: ignore[no-untyped-call]
+    scale = pymupdf.Matrix(8, 8)  # type: ignore[no-untyped-call]
+    pixmap = page.get_pixmap(matrix=scale, clip=clip, colorspace=pymupdf.csRGB)
+    image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+    width, height = image.size
+    inset = max(1, min(width, height) // 6)  # past the grid line on the edge
+    ring = [
+        image.getpixel((x, y))
+        for x in range(inset, width - inset)
+        for y in (inset, height - 1 - inset)
+    ] + [
+        image.getpixel((x, y))
+        for y in range(inset, height - inset)
+        for x in (inset, width - 1 - inset)
+    ]
+    if not ring:
+        return [False] * (_LOOK_SIZE * _LOOK_SIZE), (255, 255, 255)
+    background = tuple(sorted(channel)[len(channel) // 2] for channel in zip(*ring, strict=True))
+    inner = image.crop((inset, inset, width - inset, height - inset))
+    distance = ImageChops.difference(inner, Image.new("RGB", inner.size, background)).convert("L")
+    ink = distance.point(lambda v: 255 if v > CONTRAST else 0)
+    outline = ink.getbbox()
+    if outline is None:
+        return [False] * (_LOOK_SIZE * _LOOK_SIZE), background
+    small = ink.crop(outline).resize((_LOOK_SIZE, _LOOK_SIZE), Image.Resampling.BILINEAR)
+    return [v >= 128 for v in small.tobytes()], background
+
+
+CONTRAST = 60
+"""How far (grey levels) a pixel must be from a square's background to be ink."""
+COLOUR_WEIGHT = 400.0
+"""A colour difference this large (RGB distance) counts like a wholly different shape."""
 
 
 def _difference(a: list[bool], b: list[bool]) -> float:

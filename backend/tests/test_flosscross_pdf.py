@@ -591,3 +591,26 @@ def test_real_chart_with_coloured_squares_and_a_second_symbol_font() -> None:
     assert (result.columns, result.rows, len(result.palette)) == (60, 60, 28)
     assert sum(e.count_full or 0 for e in result.palette) == 2837
     assert {e.code: e.count_full for e in result.palette}["3787"] == 15
+
+
+SANTA_PDF = DESIGNER / "santa-claus-coming-to-town.pdf"
+
+
+@pytest.mark.skipif(not SANTA_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_one_page_chart_whose_key_shows_symbols_as_pictures() -> None:
+    """The chart and its key on one page; the key ("DMC | Anchor | Stitch Count") shows
+    each symbol as a small picture on its colour, paired with the chart's symbols by
+    look and colour."""
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(SANTA_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (124, 184, 22)
+    counts = {e.code: e.count_full for e in result.palette}
+    # The key's own stitch counts. Three differ by a few stitches from what the chart
+    # draws (319 789, 367 1157, 310 147): the chart is taken as it is.
+    key = {"225": 22, "434": 480, "666": 660, "729": 388, "760": 237, "801": 168, "815": 103}
+    key |= {"3753": 843, "3801": 2656, "3829": 414, "498": 122, "676": 125, "739": 99}
+    key |= {"761": 106, "807": 175, "3752": 396, "3787": 75, "3809": 163, "3865": 286}
+    assert {code: counts[code] for code in key} == key
+    assert (counts["319"], counts["367"], counts["310"]) == (789, 1157, 147)

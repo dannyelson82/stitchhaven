@@ -52,8 +52,13 @@ Vintage Red Truck (Cross Stitch Pro Platinum) now reads too: 60 × 60, 28 thread
 its symbol, whose edges were taken for grid lines (filled shapes are now skipped), and
 one symbol ("#") is in a second font (a font counts as a second symbol font when it is
 in the key and on the chart, with no spaces and not only digits).
-Still not read (next): Santa Claus is Coming to Town (Adobe InDesign, one page) and
-Extraordinary Birds (MacStitch).
+Santa Claus is Coming to Town (Adobe InDesign, chart and key on one page) reads too:
+124 × 184, 22 threads. Its key ("DMC | Anchor | Stitch Count", no "Symbol" heading)
+shows each symbol as a small picture on its colour; those are paired with the chart's
+symbols by look (ink = what stands out from the square's colour) and by colour, and a
+single leftover pair goes together. 19 threads match the key's counts exactly; three
+differ by 1-5 stitches from what the chart draws (the key's own counts are off).
+Still not read (next): Extraordinary Birds (MacStitch).
 
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35
