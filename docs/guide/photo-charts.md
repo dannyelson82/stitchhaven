@@ -12,6 +12,10 @@ and nothing leaves your server.
 - Sharp enough to read every symbol. If StitchHaven says the squares are small, take a
   closer photo.
 - The whole grid of that page must be in the picture, with a little paper around it.
+- If the key (the list of symbols and thread numbers) is on the same page, include it:
+  StitchHaven reads it and fills in the thread numbers for you. If it's on another page,
+  take a separate photo of it (see step 5). A scanned PDF's other pages are searched
+  for the key by themselves.
 
 ## Steps
 
@@ -19,16 +23,25 @@ and nothing leaves your server.
 2. Wait a few seconds. The box at the top says **Automatic detection: type D** and what
    was found, for example "Found a grid of 60 × 80 squares and 14 different symbols".
 3. Check the grid size against the chart. Tap **Continue**.
-4. In **Palette**, every symbol found is listed with a picture of it from your photo,
-   named Symbol 1, Symbol 2, …. Look each one up in the chart's key and type its DMC
-   code in **Code**. The name fills in by itself.
-5. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
+4. In **Palette**, every symbol found is listed with a picture of it from your photo.
+   If the key was in the picture, the box at the top says how many symbols got their
+   DMC number from it, and those rows already have their **Code**, name and colour.
+   Check each one against the key. Rows StitchHaven wasn't sure about are left as
+   Symbol 1, Symbol 2, …: look each one up in the key and type its DMC code in
+   **Code**. The name fills in by itself.
+5. If the key is in another photo: at the top of **Palette**, tap **Is the chart's key in
+   another photo?**, then **Choose photos of the key**, pick the photo (or several), and
+   tap **Read the key**. The symbols that had no number get one; numbers you already
+   typed stay as they are.
+6. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
    are wrong, using the original picture next to the grid.
-6. Tap **Continue**, check the summary, and save.
+7. Tap **Continue**, check the summary, and save.
 
 Good to know:
-- On colour charts, colours in a photo are only approximate. Always type the DMC code
-  from the key.
+- On colour charts, colours in a photo are only approximate. The thread numbers come
+  from the key, not from the colours.
+- StitchHaven only fills in a number when the key's symbol clearly matches. When two
+  symbols look too alike in the photo, it leaves both for you rather than guess.
 - A very pale thread printed with no symbol looks the same as empty fabric. Paint those
   squares in by hand.
 - Charts that run over several pages: import one page at a time for now.
