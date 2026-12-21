@@ -524,3 +524,39 @@ def test_real_chart_with_centre_rulers_matches_its_stated_count() -> None:
     by_code = {e.code: e.count_full for e in result.palette}
     # The three symbols drawn as shapes in the key.
     assert (by_code["726"], by_code["918"], by_code["3752"]) == (6, 16, 90)
+
+
+DESIGNER = Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent")) / "designer-charts"
+
+
+@pytest.mark.parametrize(
+    ("name", "size", "threads", "stitches"),
+    [
+        ("black-white-pattern-1.pdf", (180, 180), 6, 25334),
+        ("northern-light-winter-forest-bw.pdf", (200, 200), 44, 31458),
+    ],
+)
+def test_real_picture_symbol_charts_whose_stitches_start_inside_the_grid(
+    name: str, size: tuple[int, int], threads: int, stitches: int
+) -> None:
+    """Older FlossCross charts (a picture per square) where the stitches don't reach the
+    grid's edge on some pages, and a last row of pages with only a few stitches. Every
+    thread's count must equal the key's."""
+    path = DESIGNER / name
+    if not path.is_file():
+        pytest.skip("owner's chart isn't here")
+    import re
+
+    import pymupdf
+
+    from app.flosscross_pdf import detect_flosscross
+
+    result = detect_flosscross(path)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (*size, threads)
+    with pymupdf.open(path) as document:
+        text = "".join(page.get_text() for page in document)
+    key = {m[1]: int(m[2]) for m in re.finditer(r"DMC (B?\d+)\n[^\n]+\n(\d+)\n", text)}
+    counts = [result.cells.count(i) for i in range(1, threads + 1)]
+    assert sum(counts) == stitches
+    assert {e.code: counts[i] for i, e in enumerate(result.palette)} == key

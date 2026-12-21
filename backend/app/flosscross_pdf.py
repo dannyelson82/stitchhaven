@@ -304,19 +304,38 @@ def _picture_grid(
 ) -> tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]] | None:
     """A grid page drawn as one picture per square: the lattice is where they sit."""
     pictures = _square_pictures(page)
-    if len(pictures) < MIN_GRID_SYMBOLS:
+    if len(pictures) < MIN_PAGE_SYMBOLS:
         return None
     pitch = statistics.median(p["bbox"][2] - p["bbox"][0] for p in pictures)
-    x0 = min(p["bbox"][0] for p in pictures)
-    y0 = min(p["bbox"][1] for p in pictures)
-    columns = round((max(p["bbox"][2] for p in pictures) - x0) / pitch)
-    rows = round((max(p["bbox"][3] for p in pictures) - y0) / pitch)
-    grid = _GridPage(
-        number=number, x0=x0, y0=y0, pitch_x=pitch, pitch_y=pitch, columns=columns, rows=rows
-    )
     squares: list[tuple[tuple[float, ...], int | str]] = [
         (tuple(float(v) for v in p["bbox"]), fingerprints(p["xref"])) for p in pictures
     ]
+    x0 = min(p["bbox"][0] for p in pictures)
+    y0 = min(p["bbox"][1] for p in pictures)
+    x1 = max(p["bbox"][2] for p in pictures)
+    y1 = max(p["bbox"][3] for p in pictures)
+    # The drawn grid, when it holds every stitch and more: the stitches may start well
+    # inside it, and the ruler numbers sit along the grid's edge, not the stitches'.
+    # (When the stitches fill the page, they place the grid exactly by themselves.)
+    lattice = _lattice(page, number)
+    if (
+        lattice is not None
+        and abs(lattice.pitch_x - pitch) < LATTICE_TOLERANCE * pitch
+        and lattice.x0 <= x0 + pitch / 2
+        and lattice.y0 <= y0 + pitch / 2
+        and lattice.x0 + lattice.columns * lattice.pitch_x >= x1 - pitch / 2
+        and lattice.y0 + lattice.rows * lattice.pitch_y >= y1 - pitch / 2
+    ):
+        # Drawn grid lines show it's a chart page, even with few stitches on it (the
+        # chart's last rows).
+        return lattice, squares
+    if len(pictures) < MIN_GRID_SYMBOLS:
+        return None
+    columns = round((x1 - x0) / pitch)
+    rows = round((y1 - y0) / pitch)
+    grid = _GridPage(
+        number=number, x0=x0, y0=y0, pitch_x=pitch, pitch_y=pitch, columns=columns, rows=rows
+    )
     return grid, squares
 
 
@@ -862,15 +881,19 @@ def _ruler_line(where: float, lines: int) -> int:
     return round(where)
 
 
-_STATED_SIZE = re.compile(r"(\d+)\s*w\s*[xX×]\s*(\d+)\s*h")
-"""The size a chart states, e.g. "116w X 154h Stitches" (PCStitch)."""
+_STATED_SIZE = re.compile(
+    r"(\d+)\s*w\s*[xX×]\s*(\d+)\s*h|size:\s*(\d+)\s*[xX×]\s*(\d+)\s*stitches", re.IGNORECASE
+)
+"""The size a chart states: "116w X 154h Stitches" (PCStitch), "Design size: 200 x 200
+stitches" (FlossCross)."""
 
 
 def _stated_size(document: Any) -> tuple[int, int] | None:
     for page in document:
         found = _STATED_SIZE.search(page.get_text())
         if found:
-            return int(found.group(1)), int(found.group(2))
+            width, height = (g for g in found.groups() if g is not None)
+            return int(width), int(height)
     return None
 
 

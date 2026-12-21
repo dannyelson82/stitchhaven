@@ -37,6 +37,19 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## Picture-symbol charts with short pages (branch `flosscross-short-pages`)
+The owner's test run of 13 PDFs: 8 read, 5 didn't. Two of the five were older FlossCross
+charts (a picture per square), and they now read exactly, every thread's count equal
+to the key's: Black & White Pattern-1 (180 × 180, 6 threads) and Northern Light in
+Winter Forest (200 × 200, 44 threads). The cause: a page's grid was measured from its
+stitches, so on pages where the stitches start inside the grid the ruler numbers were
+ignored. Pages of the last rows, with under 100 stitches, were dropped too. Now the
+drawn grid is used when it holds every stitch, and such a page needs only 10. The
+"Design size: 200 x 200 stitches" line is read as the chart's size. All the other
+uploaded charts give the same squares as before.
+Still not read (next): Vintage Red Truck (Cross Stitch Pro Platinum), Santa Claus is
+Coming to Town (Adobe InDesign, one page) and Extraordinary Birds (MacStitch).
+
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35
 overlapping pages, 53 threads with 13 blends) now reads with every square matched and
