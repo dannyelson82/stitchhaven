@@ -15,6 +15,13 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Every fabric type and count (branch `create-25ct`, owner request)
+ADR 0028. `app/create/fabric_kinds.py`, `GET /create/fabric-kinds`; Create's
+**Fabric type**, **Count** and **Over 1 thread / Over 2 threads**; 18 more fabric
+colours; the kind on the chart and in exports. Tests: `tests/test_fabric_kinds.py`,
+`e2e/sh-create-fabric-kinds.spec.ts`. Not done: fabric type and "over two" for imported
+charts.
+
 ## Phase 0.10 part 2: subject finder and background removal (branch `phase-0.10-subject`)
 ADR 0027. `app/create/subject.py` (U²-Net on the CPU, fetched with a checksum in the
 Dockerfile and CI), Create route `/create/designs/{id}/subject`. Web: **Crop to the
