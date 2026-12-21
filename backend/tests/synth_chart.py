@@ -115,26 +115,46 @@ def draw_page(
         x = margin + i * cell
         draw.line((x, top, x, top + rows * cell), fill=(60, 60, 60), width=w)
     if legend:
-        text = ImageFont.load_default(size=20)
-        ly = top + rows * cell + 40
-        draw.text((margin, ly), "Symbol  DMC  Name", fill="black", font=text)
-        for i, (code, name, rgb) in enumerate(threads):
-            y = ly + 30 * (i + 1)
-            box = (margin, y, margin + 24, y + 24)
-            if style != "symbols":
-                draw.rectangle(box, fill=rgb, outline="black")
-            else:
-                draw.rectangle(box, outline="black")
-            draw.text(
-                (margin + 12, y + 12),
-                symbols[i],
-                fill="black",
-                font=ImageFont.truetype(str(FONT), 18),
-                anchor="mm",
-            )
-            draw.text((margin + 50, y), f"{code}  {name}", fill="black", font=text)
+        _draw_key(draw, margin, top + rows * cell + 40, threads, symbols, style)
     grid_box = (margin, top, margin + cols * cell, top + rows * cell)
     return Synth(page, chart, threads, symbols, grid_box)
+
+
+def _draw_key(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    top: int,
+    threads: list[tuple[str, str, tuple[int, int, int]]],
+    symbols: list[str],
+    style: str,
+) -> None:
+    text = ImageFont.load_default(size=20)
+    draw.text((x, top), "Symbol  DMC  Name", fill="black", font=text)
+    for i, (code, name, rgb) in enumerate(threads):
+        y = top + 30 * (i + 1)
+        box = (x, y, x + 24, y + 24)
+        if style != "symbols":
+            draw.rectangle(box, fill=rgb, outline="black")
+        else:
+            draw.rectangle(box, outline="black")
+        draw.text(
+            (x + 12, y + 12),
+            symbols[i],
+            fill="black",
+            font=ImageFont.truetype(str(FONT), 18),
+            anchor="mm",
+        )
+        draw.text((x + 50, y), f"{code}  {name}", fill="black", font=text)
+
+
+def draw_key_page(synth: Synth, style: str = "symbols") -> Image.Image:
+    """The chart's key on a page of its own (a chart whose key is on another page)."""
+    colours = len(synth.threads)
+    page = Image.new("RGB", (900, (colours + 2) * 30 + 200), "white")
+    draw = ImageDraw.Draw(page)
+    draw.text((72, 30), "Key", fill="black", font=ImageFont.load_default(size=28))
+    _draw_key(draw, 72, 100, synth.threads, synth.symbols, style)
+    return page
 
 
 def photograph(
