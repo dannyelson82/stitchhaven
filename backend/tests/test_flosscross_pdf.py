@@ -263,7 +263,7 @@ def test_older_flosscross_with_picture_symbols_is_read_exactly(tmp_path: Path) -
     assert result.palette[1].name == "Mocha - Ultra Very Light"  # no stitch count in it
     assert result.cells == [v + 1 for row in chart for v in row]
     assert result.confidence == 1.0
-    assert {w.code for w in result.warnings} == {"detection.flosscross_read"}
+    assert {w.code for w in result.warnings} == {"detection.flosscross_pictures_read"}
 
 
 DRAGON = (

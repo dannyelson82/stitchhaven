@@ -182,7 +182,11 @@ def _read(document: Any) -> TypeAResult | None:
 
     warnings.append(
         DetectionWarning(
-            code="detection.flosscross_read",
+            code=(
+                "detection.flosscross_read"
+                if symbol_font is not None
+                else "detection.flosscross_pictures_read"
+            ),
             params={"threads": len(palette), "pages": len(grid_pages)},
         )
     )

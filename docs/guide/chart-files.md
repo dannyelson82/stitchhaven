@@ -23,6 +23,11 @@ thread from the key with its DMC code and name, and the chart's own symbols. Che
 **Palette** step, then save. This works for older FlossCross charts too, where the
 symbols are small pictures.
 
+**PDF charts drawn as coloured squares** (each stitch a square in its thread's colour,
+with a key of thread numbers and colour swatches) are read too, on one page for now.
+StitchHaven matches each square to the key by colour, so check the **Palette** step:
+every thread should have its right number.
+
 Older PCStitch or Pattern Maker versions aren't read yet. In that program, save or
 export the chart as **OXS** or **PDF** and import that instead.
 

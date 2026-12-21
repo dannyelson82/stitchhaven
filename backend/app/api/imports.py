@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 
 from app.api.recipes import find_matching_recipe
 from app.codec import bytes_to_base64, encode_uint16_layer
+from app.colour_squares_pdf import detect_colour_squares  # StitchHaven (ADR 0020)
 from app.config import Settings, get_settings
 from app.db import get_session, get_session_factory
 from app.engine_d import detect_engine_d, is_scanned_pdf
@@ -425,6 +426,26 @@ def _run_auto_detection(job_id: str, source_path: Path) -> None:
                         warnings=type_e.warnings,
                         uncertain_cells=type_e.uncertain_cells,
                     )
+        if detected is None and is_pdf:
+            # StitchHaven (ADR 0020): coloured squares with a colour key, after every
+            # other PDF reader.
+            squares = detect_colour_squares(source_path)
+            if squares is not None:
+                detected = _Detected(
+                    grid_type="A",
+                    columns=squares.columns,
+                    rows=squares.rows,
+                    cells=squares.cells,
+                    palette=squares.palette,
+                    confidence=squares.confidence,
+                    warnings=squares.warnings,
+                    uncertain_cells=[],
+                    cells_half=squares.cells_half,
+                    cells_quarter=squares.cells_quarter,
+                    backstitch=squares.backstitch,
+                    french_knots=squares.french_knots,
+                    fabric_count=squares.fabric_count,
+                )
         if detected is None and (not is_pdf or is_scanned_pdf(source_path)):
             # StitchHaven (phase 0.9): photos, scans and image-only PDFs.
             engine_d = detect_engine_d(source_path, "pdf" if is_pdf else "image")

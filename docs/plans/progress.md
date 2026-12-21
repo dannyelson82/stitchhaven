@@ -37,6 +37,13 @@ Checks:
   ruff + mypy clean; frontend typecheck + build pass.
 - In progress: full backend suite, local e2e run, local image build (buildx `tower`).
 
+## PDF charts drawn as coloured squares (same branch)
+ADR 0020. The owner's Pumpkin Tower (one page, 43 × 36, 11 threads, symbol pictures on
+coloured squares, key swatches in one picture) now reads with every thread's count
+equal to its squares on the page. Tried after every other PDF reader. Tests: made-up
+chart with margin, rulers, a stated size one row short, a picture key with a white
+swatch and a backstitch key; real file with `STITCHHAVEN_TESTCHARTS`.
+
 ## Older FlossCross charts with picture symbols (branch `flosscross-pictures`)
 ADR 0019. The owner's Dragon (200 × 200, 116 threads, 13 grid pages, symbols drawn as
 pictures) now reads with every square matched and every count equal to the key; type E
