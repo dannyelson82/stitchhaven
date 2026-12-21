@@ -332,6 +332,7 @@ export const en: Record<TranslationKey, string> = {
   "sh.create.count14": "14 ct",
   "sh.create.count16": "16 ct",
   "sh.create.count18": "18 ct",
+  "sh.create.count25": "25 ct over 2",
   "sh.create.count28": "28 ct over 2",
   "sh.create.finished": "Finished size: {inches} in ({cm} cm), plus margins for framing.",
   "sh.create.inches": "{size} in",

@@ -34,6 +34,8 @@ const COUNTS: { count: number; overTwo: boolean; label: TranslationKey }[] = [
   { count: 14, overTwo: false, label: "sh.create.count14" },
   { count: 16, overTwo: false, label: "sh.create.count16" },
   { count: 18, overTwo: false, label: "sh.create.count18" },
+  // StitchHaven: 25 ct evenweave (Lugana) stitched over two threads.
+  { count: 25, overTwo: true, label: "sh.create.count25" },
   { count: 28, overTwo: true, label: "sh.create.count28" },
 ];
 

@@ -339,6 +339,7 @@ export const fr = {
   "sh.create.count14": "14 pts",
   "sh.create.count16": "16 pts",
   "sh.create.count18": "18 pts",
+  "sh.create.count25": "25 fils sur 2",
   "sh.create.count28": "28 fils sur 2",
   "sh.create.finished": "Taille finie : {inches} po ({cm} cm), plus les marges d'encadrement.",
   "sh.create.inches": "{size} po",

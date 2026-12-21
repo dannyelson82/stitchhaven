@@ -26,8 +26,8 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
    a number in **Colours (at most)**. Every version uses up to that many. A picture
    with few different colours (a snowy photo, say) may use fewer. Leave it off and
    each version picks its own number.
-3. Choose the **Stitches per inch** of your fabric (14 ct is the most common Aida; "28
-   ct over 2" is evenweave or linen stitched over two threads). The finished size
+3. Choose the **Stitches per inch** of your fabric (14 ct is the most common Aida; "25
+   ct over 2" and "28 ct over 2" are evenweave or linen stitched over two threads). The finished size
    shows below, in inches and centimetres.
 4. Pick one of the three suggested fabrics. Each says why it's suggested. A warning
    shows when much of the picture is close to the fabric colour (hard to see).
