@@ -391,3 +391,136 @@ def test_real_table_key_chart_matches_pattern_keeper() -> None:
     assert by_thread[("823", None)] == 6472
     assert by_thread[("823", "3799")] == 2956
     assert by_thread[("939", None)] == 16306
+
+
+def test_a_ruler_label_at_either_end_counts_for_the_end_line() -> None:
+    from app.flosscross_pdf import _ruler_line
+
+    assert _ruler_line(0.67, 8) == 0  # "110" pushed right to fit a narrow page
+    assert _ruler_line(7.4, 8) == 8
+    assert _ruler_line(4.98, 58) == 5
+
+
+def test_the_stated_size_is_used_only_when_every_stitch_fits() -> None:
+    from app.flosscross_pdf import _crop
+
+    cells = [1, 2, 0, 3, 4, 0, 0, 0, 0]  # 3 x 3, stitches in the top-left 2 x 2
+    assert _crop(cells, 3, 3, (2, 2)) == [1, 2, 3, 4]
+    assert _crop(cells, 3, 3, (1, 2)) is None  # a stitch would be cut off
+    assert _crop(cells, 3, 3, (4, 2)) is None  # bigger than the grid
+
+
+RUDOLPH_PDF = (
+    Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent"))
+    / "designer-charts/rudolph-ornament.pdf"
+)
+
+
+@pytest.mark.skipif(not RUDOLPH_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_table_key_chart_with_back_stitch_tables_matches_its_summary() -> None:
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(RUDOLPH_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (116, 154, 23)
+    by_thread = {(e.code, e.blend_code): e.count_full for e in result.palette}
+    # As the chart's own Usage Summary lists them.
+    assert by_thread[("310", None)] == 517
+    assert by_thread[("blanc", None)] == 2485
+    assert by_thread[("809", "blanc")] == 888
+
+
+# A chart in quarters with rulers counted from the centre and a "Symbol | No. color |
+# No. of threads" key in groups side by side, one symbol drawn as a shape (Winter Cabin's
+# layout): 20 x 6 squares on two pages of 10 x 6, no overlap.
+CENTRE_KEY = [("A", "310"), ("B", "823"), ("I", "3750"), ("C", "939")]
+
+
+def _centre_pdf(tmp_path: Path, chart: list[list[int]]) -> Path:
+    document = pymupdf.open()
+    pitch = 14.4
+    left, top = 81.6, 176.6
+    for number, first in enumerate((0, 10), start=1):
+        page = document.new_page(width=595, height=842)
+        page.insert_text((left, 156), f"Page {number}", fontsize=10)
+        for i in range(11):
+            x = left + i * pitch
+            page.draw_line((x, top), (x, top + 6 * pitch), color=(0.5, 0.5, 0.5), width=0.5)
+        for j in range(7):
+            y = top + j * pitch
+            page.draw_line((left, y), (left + 10 * pitch, y), color=(0.5, 0.5, 0.5), width=0.5)
+        page.draw_line((left, 839), (left + 10 * pitch, 839), width=0.5)  # far below
+        for j in range(6):
+            for i in range(10):
+                symbol = CENTRE_KEY[chart[j][first + i]][0]
+                page.insert_text(
+                    (left + i * pitch + 3, top + (j + 1) * pitch - 3),
+                    symbol,
+                    fontname="hebo",
+                    fontsize=10,
+                )
+        for line in (5, 10) if number == 2 else (1, 6):
+            label = str(line if number == 2 else 11 - line)  # squares from the centre
+            width = pymupdf.get_text_length(label, fontname="helv", fontsize=6)
+            page.insert_text((left + line * pitch - width, top - 3), label, fontsize=6)
+        for line in (5,):
+            page.insert_text((left - 9, top + line * pitch + 2), str(line), fontsize=6)
+    page = document.new_page(width=595, height=842)
+    page.insert_text((60, 60), "finished size: 20w x 6h stitches", fontsize=10)
+    page.insert_text((240, 128), "Full Cross Stitch.", fontsize=12)
+    for x in (53, 300):
+        page.insert_text((x, 150), "Symbol", fontsize=8)
+        page.insert_text((x + 60, 150), "No. color", fontsize=8)
+        page.insert_text((x + 124, 150), "No. of", fontsize=8)
+        page.insert_text((x + 124, 160), "threads", fontsize=8)
+    for k, (symbol, code) in enumerate(CENTRE_KEY):
+        x = 53 if k < 2 else 300
+        y = 185 + 19 * (k % 2)
+        if symbol == "I":  # drawn as a filled shape, not written
+            page.draw_polyline(
+                [(x + 7, y - 9), (x + 12, y - 9), (x + 12, y), (x + 7, y), (x + 7, y - 9)],
+                color=(0, 0, 0),
+                fill=(0, 0, 0),
+            )
+        else:
+            page.insert_text((x + 7, y), symbol, fontname="hebo", fontsize=10)
+        page.insert_text((x + 69, y), code, fontsize=8)
+        page.insert_text((x + 133, y), "2", fontsize=8)
+    path = tmp_path / "centre.pdf"
+    document.save(path)
+    return path
+
+
+def test_a_chart_with_centre_rulers_and_a_drawn_key_symbol_is_read_exactly(
+    tmp_path: Path,
+) -> None:
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    rng = random.Random(5)
+    chart = [[rng.randrange(len(CENTRE_KEY)) for _ in range(20)] for _ in range(6)]
+    result = detect_symbol_key_chart(_centre_pdf(tmp_path, chart))
+    assert result is not None
+    assert (result.columns, result.rows) == (20, 6)
+    assert [e.code for e in result.palette] == ["310", "823", "3750", "939"]
+    assert result.palette[3].name  # the key lists no names: taken from DMC's list
+    assert result.cells == [v + 1 for row in chart for v in row]
+    assert result.confidence == 1.0
+
+
+WINTER_CABIN_PDF = (
+    Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent"))
+    / "designer-charts/winter-cabin-mini-bw.pdf"
+)
+
+
+@pytest.mark.skipif(not WINTER_CABIN_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_chart_with_centre_rulers_matches_its_stated_count() -> None:
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(WINTER_CABIN_PDF)
+    assert result is not None
+    assert (result.columns, result.rows, len(result.palette)) == (60, 60, 22)
+    assert sum(e.count_full or 0 for e in result.palette) == 2837  # "total stitch count"
+    by_code = {e.code: e.count_full for e in result.palette}
+    # The three symbols drawn as shapes in the key.
+    assert (by_code["726"], by_code["918"], by_code["3752"]) == (6, 16, 90)

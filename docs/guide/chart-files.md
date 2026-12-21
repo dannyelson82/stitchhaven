@@ -26,7 +26,8 @@ symbols are small pictures.
 **PDF charts with a table key** ("Symbol, Strands, Type, Number, Color", as PCStitch
 makes them) are read too, even when the PDF was re-saved by another program. Blends
 (two threads in one needle) come across as one colour, shown as **823 + 3799** in the
-palette.
+palette. So are charts whose key reads "Symbol, No. color, No. of threads", and charts
+whose rulers count outwards from the centre.
 
 **PDF charts drawn as coloured squares** (each stitch a square in its thread's colour,
 with a key of thread numbers and colour swatches) are read too, on one page for now.

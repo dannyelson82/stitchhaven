@@ -43,6 +43,9 @@ overlapping pages, 53 threads with 13 blends) now reads with every square matche
 every thread's count equal to Pattern Keeper's. Blends go through the import to the
 saved chart. In the browser the one-step Pattern Keeper import with its progress file
 and photos finds no swaps, which is right. The reference PDFs are unaffected.
+Same branch: Rudolph (several key tables, colour swatches behind symbols, a narrow end
+strip) matches its Usage Summary; Winter Cabin (centre-counted rulers, side-by-side
+"No. color" key, symbols drawn as shapes) matches its stated 2,837 stitches.
 
 ## PDF charts drawn as coloured squares (same branch)
 ADR 0020. The owner's Pumpkin Tower (one page, 43 × 36, 11 threads, symbol pictures on
