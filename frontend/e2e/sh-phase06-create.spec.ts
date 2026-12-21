@@ -44,13 +44,11 @@ test("a picture becomes a chart in three steps", async ({ page }) => {
 
   // Step 1: picture.
   const png = await drawPicture(page);
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "Lac au couchant.png",
-      mimeType: "image/png",
-      buffer: png,
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "Lac au couchant.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
   await expect(page.locator(".sh-crop img")).toBeVisible();
   await page.getByRole("textbox", { name: "Nom" }).fill("Lac au couchant");
   await page.getByRole("button", { name: "Carré au centre" }).click();
@@ -59,7 +57,9 @@ test("a picture becomes a chart in three steps", async ({ page }) => {
 
   // Step 2: size and fabric.
   await expect(
-    page.getByRole("radiogroup", { name: "Toile" }).getByRole("radio"),
+    page
+      .getByRole("radiogroup", { name: "Toile", exact: true })
+      .getByRole("radio"),
   ).toHaveCount(3);
   await page.getByRole("slider", { name: "Largeur" }).fill("80");
   await expect(page.getByText("80 × 60 points")).toBeVisible();

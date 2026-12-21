@@ -43,7 +43,8 @@ from app.auth.deps import UserDep
 from app.codec import decode_uint16_layer, encode_uint16_layer
 from app.config import get_settings
 from app.create.backstitch import with_outlines
-from app.create.fabrics import COUNTS, Fabric, fabric, fabrics, finished_size, suggest
+from app.create.fabric_kinds import ALL_COUNTS, KINDS, allowed, kind
+from app.create.fabrics import Fabric, fabric, fabrics, finished_size, suggest
 from app.create.faces import detect_faces
 from app.create.image import (
     Crop,
@@ -129,6 +130,9 @@ class VersionsIn(SizeIn):
     fabric_id: str = "antique-white-aida"
     count: int = Field(14, description="Fabric count (stitches or threads per inch).")
     over_two: bool = False
+    fabric_kind: str | None = Field(
+        None, description="StitchHaven: Aida, evenweave, linen, ... (see /create/fabric-kinds)."
+    )
     remove_background: bool = False
     max_colours: int | None = Field(
         None,
@@ -290,6 +294,30 @@ def delete_design(
     return Response(status_code=204)
 
 
+class FabricKindOut(BaseModel):
+    id: str
+    name: str
+    counts: list[int]
+    over_two: str = Field(description="never, optional or usual.")
+    default_count: int
+
+
+@router.get(
+    "/fabric-kinds",
+    response_model=list[FabricKindOut],
+    summary="StitchHaven: every kind of fabric with its counts",
+)
+def list_fabric_kinds() -> list[FabricKindOut]:
+    return [
+        FabricKindOut(
+            id=k.id,
+            name=k.name,
+            counts=list(k.counts),
+            over_two=k.over_two,
+            default_count=k.default_count,
+        )
+        for k in KINDS
+    ]
 class SubjectOut(BaseModel):
     found: bool
     crop: CropIn | None = Field(None, description="The subject with a margin, as shares.")
@@ -499,7 +527,13 @@ def make_versions(
     chosen = fabric(body.fabric_id)
     if chosen is None:
         raise api_error(400, "fabric_unknown")
-    if body.count not in COUNTS:
+    # StitchHaven: every count sold for the chosen kind of fabric.
+    if body.fabric_kind is not None:
+        if kind(body.fabric_kind) is None:
+            raise api_error(400, "fabric_unknown")
+        if not allowed(body.fabric_kind, body.count, body.over_two):
+            raise api_error(400, "fabric_count_invalid")
+    elif body.count not in ALL_COUNTS:
         raise api_error(400, "fabric_count_invalid")
     catalogue = _catalogue(session)
     waste = _waste(session, principal.user_id)
@@ -511,6 +545,7 @@ def make_versions(
         "fabric_id": chosen.id,
         "count": body.count,
         "over_two": body.over_two,
+        "fabric_kind": body.fabric_kind,
         "remove_background": body.remove_background,
         "outlines": body.outlines,
     }
@@ -700,7 +735,7 @@ def start_version(
         raise api_error(400, "chart_file_invalid", message=str(exc)) from exc
     pattern = session.get(Pattern, pattern_id)
     if pattern is not None:
-        pattern.fabric_type = chosen.type
+        pattern.fabric_type = str(settings.get("fabric_kind") or chosen.type)
         pattern.fabric_name = chosen.name
         pattern.fabric_over_two = bool(settings.get("over_two", False))
         pattern.fabric_lab_l, pattern.fabric_lab_a, pattern.fabric_lab_b = chosen.lab

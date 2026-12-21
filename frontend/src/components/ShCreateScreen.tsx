@@ -12,6 +12,7 @@ import { base64ToBytes, decodeUint16Layer } from "../lib/codec";
 import { useNumberFormat } from "../lib/format";
 import {
   designImageUrl,
+  fetchFabricKinds,
   fetchFabrics,
   findSubject,
   fixConfetti,
@@ -22,6 +23,7 @@ import {
   type Crop,
   type Design,
   type Fabric,
+  type FabricKind,
   type FabricSuggestion,
   type Version,
 } from "../lib/shCreate";
@@ -30,13 +32,6 @@ import { SettingsIcon } from "./Icons";
 
 type Step = 1 | 2 | 3;
 const WHOLE: Crop = { x: 0, y: 0, w: 1, h: 1 };
-const COUNTS: { count: number; overTwo: boolean; label: TranslationKey }[] = [
-  { count: 11, overTwo: false, label: "sh.create.count11" },
-  { count: 14, overTwo: false, label: "sh.create.count14" },
-  { count: 16, overTwo: false, label: "sh.create.count16" },
-  { count: 18, overTwo: false, label: "sh.create.count18" },
-  { count: 28, overTwo: true, label: "sh.create.count28" },
-];
 
 function Steps({ step }: { step: Step }) {
   const t = useT();
@@ -254,6 +249,15 @@ function useFabricName(): (fabric: Fabric | undefined) => string {
   };
 }
 
+function useKindName(): (kind: FabricKind) => string {
+  const t = useT();
+  return (kind) => {
+    const key = `sh.fabricKind.${kind.id}` as TranslationKey;
+    const name = t(key);
+    return name === key ? kind.name : name;
+  };
+}
+
 export function ShCreateScreen({
   wide,
   onSettings,
@@ -287,7 +291,12 @@ export function ShCreateScreen({
   const [chosenHeight, setChosenHeight] = useState(100);
   const [chooseColours, setChooseColours] = useState(false);
   const [colours, setColours] = useState(25);
-  const [countIndex, setCountIndex] = useState(1);
+  // StitchHaven: every kind of fabric with its counts (Aida, evenweave, linen, ...).
+  const [kinds, setKinds] = useState<FabricKind[]>([]);
+  const kindName = useKindName();
+  const [kindId, setKindId] = useState("aida");
+  const [count, setCount] = useState(14);
+  const [overTwo, setOverTwo] = useState(false);
   const [fabricId, setFabricId] = useState("antique-white-aida");
   const [suggestions, setSuggestions] = useState<FabricSuggestion[]>([]);
   const [allFabrics, setAllFabrics] = useState<Fabric[]>([]);
@@ -295,13 +304,22 @@ export function ShCreateScreen({
   const [selected, setSelected] = useState<string>("classic");
   const [busy, setBusy] = useState<TranslationKey | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const count = COUNTS[countIndex] ?? COUNTS[1]!;
+  const fabricKind = kinds.find((k) => k.id === kindId);
 
   useEffect(() => {
     fetchFabrics()
       .then(setAllFabrics)
       .catch(() => undefined);
+    fetchFabricKinds()
+      .then(setKinds)
+      .catch(() => undefined);
   }, []);
+
+  const chooseKind = (next: FabricKind): void => {
+    setKindId(next.id);
+    setCount(next.default_count);
+    setOverTwo(next.over_two === "usual");
+  };
 
   useEffect(() => {
     fetchAiStatus()
@@ -332,7 +350,12 @@ export function ShCreateScreen({
 
   const fabric = allFabrics.find((f) => f.id === fabricId);
   const version = versions.find((v) => v.preset === selected) ?? versions[0];
-  const perInch = count.overTwo ? count.count / 2 : count.count;
+  const perInch = overTwo ? count / 2 : count;
+  // StitchHaven: colours made for the chosen kind of fabric come first.
+  const fabricChoices = [
+    ...allFabrics.filter((f) => f.type === kindId),
+    ...allFabrics.filter((f) => f.type !== kindId),
+  ];
   const finished = height === null ? null : [width / perInch, height / perInch];
 
   const run = async (
@@ -608,24 +631,76 @@ export function ShCreateScreen({
             </>
           )}
           <div className="text-muted" style={{ fontSize: 13 }}>
-            {t("sh.create.fabricCount")}
+            {t("sh.create.fabricKind")}
           </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {COUNTS.map((item, i) => (
+          <div
+            role="radiogroup"
+            aria-label={t("sh.create.fabricKind")}
+            style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+          >
+            {kinds.map((k) => (
               <button
-                key={item.label}
+                key={k.id}
                 type="button"
+                role="radio"
+                aria-checked={k.id === kindId}
                 className={
-                  i === countIndex ? "btn btn-primary" : "btn btn-secondary"
+                  k.id === kindId ? "btn btn-primary" : "btn btn-secondary"
                 }
                 style={{ minHeight: 44, padding: "0 12px", fontSize: 14 }}
-                aria-pressed={i === countIndex}
-                onClick={() => setCountIndex(i)}
+                onClick={() => chooseKind(k)}
               >
-                {t(item.label)}
+                {kindName(k)}
               </button>
             ))}
           </div>
+          <div className="text-muted" style={{ fontSize: 13 }}>
+            {t("sh.create.fabricCount")}
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={t("sh.create.fabricCount")}
+            style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+          >
+            {(fabricKind?.counts ?? [14]).map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={c === count}
+                className={
+                  c === count ? "btn btn-primary" : "btn btn-secondary"
+                }
+                style={{ minHeight: 44, padding: "0 12px", fontSize: 14 }}
+                onClick={() => setCount(c)}
+              >
+                {t("sh.create.countValue", { count: c })}
+              </button>
+            ))}
+          </div>
+          {fabricKind !== undefined && fabricKind.over_two !== "never" && (
+            <div
+              role="radiogroup"
+              aria-label={t("sh.create.overThreads")}
+              style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+            >
+              {[false, true].map((two) => (
+                <button
+                  key={String(two)}
+                  type="button"
+                  role="radio"
+                  aria-checked={overTwo === two}
+                  className={
+                    overTwo === two ? "btn btn-primary" : "btn btn-secondary"
+                  }
+                  style={{ minHeight: 44, padding: "0 12px", fontSize: 14 }}
+                  onClick={() => setOverTwo(two)}
+                >
+                  {t(two ? "sh.create.overTwo" : "sh.create.overOne")}
+                </button>
+              ))}
+            </div>
+          )}
           {finished !== null && (
             <p style={{ margin: 0 }}>
               {t("sh.create.finished", {
@@ -685,7 +760,7 @@ export function ShCreateScreen({
               value={fabricId}
               onChange={(event) => setFabricId(event.target.value)}
             >
-              {allFabrics.map((f) => (
+              {fabricChoices.map((f) => (
                 <option key={f.id} value={f.id}>
                   {fabricName(f)}
                 </option>
@@ -711,8 +786,9 @@ export function ShCreateScreen({
                       crop,
                       width,
                       fabric_id: fabricId,
-                      count: count.count,
-                      over_two: count.overTwo,
+                      count,
+                      over_two: overTwo,
+                      fabric_kind: kindId,
                       remove_background: removeBackground,
                       outlines,
                       height: keepShape ? null : chosenHeight,
