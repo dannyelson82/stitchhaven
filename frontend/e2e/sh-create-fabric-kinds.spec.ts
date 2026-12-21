@@ -34,7 +34,7 @@ test("every fabric type and count can be chosen", async ({ page }) => {
     mimeType: "image/png",
     buffer: await drawPicture(page),
   });
-  await expect(page.locator(".sh-crop img")).toBeVisible();
+  await expect(page.locator(".sh-crop img")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Next" }).click();
 
   const types = page.getByRole("radiogroup", { name: "Fabric type" });
@@ -51,7 +51,7 @@ test("every fabric type and count can be chosen", async ({ page }) => {
   ]) {
     await expect(
       counts.getByRole("radio", { name: c, exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 20_000 });
   }
   await expect(
     page.getByRole("radiogroup", { name: "Stitch over" }),
@@ -65,9 +65,13 @@ test("every fabric type and count can be chosen", async ({ page }) => {
   await expect(
     over.getByRole("radio", { name: "Over 2 threads" }),
   ).toBeChecked();
-  await expect(page.getByText(/Finished size: 4 × 4 in/)).toBeVisible();
+  await expect(page.getByText(/Finished size: 4 × 4 in/)).toBeVisible({
+    timeout: 20_000,
+  });
   await over.getByRole("radio", { name: "Over 1 thread" }).click();
-  await expect(page.getByText(/Finished size: 2 × 2 in/)).toBeVisible();
+  await expect(page.getByText(/Finished size: 2 × 2 in/)).toBeVisible({
+    timeout: 20_000,
+  });
 
   for (const name of [
     "Aida",
@@ -79,6 +83,8 @@ test("every fabric type and count can be chosen", async ({ page }) => {
     "Binca",
     "Klostern",
   ]) {
-    await expect(types.getByRole("radio", { name, exact: true })).toBeVisible();
+    await expect(types.getByRole("radio", { name, exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
   }
 });

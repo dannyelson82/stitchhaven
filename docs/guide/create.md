@@ -24,7 +24,9 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
    down**. While **Keep the picture's shape** is on, changing one changes the other.
    To pick both yourself (for example a square), turn **Keep the picture's shape**
    off: the picture is then trimmed evenly at two edges to fit. It is never
-   stretched.
+   stretched. A chart can be at most 500 stitches each way: if the width you
+   type would make a tall picture more than 500 stitches down, StitchHaven makes it
+   narrower to keep its shape and says so under the size.
 2. To pick how many colours to use, turn on **Choose the number of colours** and type
    a number in **Colours (at most)**. Every version uses up to that many. A picture
    with few different colours (a snowy photo, say) may use fewer. Leave it off and
@@ -62,6 +64,19 @@ colours) takes about a minute.
 - **Beginner**: big calm areas, at most 12 colours.
 - **Classic designer**: balanced detail and tidy shapes (the default).
 - **Detailed**: closest to the photo, more colours and thread changes.
+
+Each version keeps the picture's fine detail (outlines, eyes, glasses, small letters):
+the tidy-up only merges a stitch into a colour close to its own.
+
+To look closely:
+
+1. Tap **View full screen** under the versions.
+2. Zoom with **+** and **−**, by pinching, scrolling or double-clicking; drag to move
+   around. **Fit** shows the whole chart again.
+3. Tap **Beginner**, **Classic designer** or **Detailed** at the top (or press ← and →)
+   to compare the same spot in each version.
+4. Tap **Use this version** to pick the one you're looking at, or **Close** (or press
+   Esc) to go back.
 
 Tap one to see its **Quality report**: colours, lone stitches (single stitches of a
 colour, "confetti"; under 1 % is the target), average patch size, rare colours, thread

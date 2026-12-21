@@ -342,30 +342,38 @@ def list_fabrics() -> list[FabricOut]:
     return [_fabric_out(f) for f in fabrics()]
 
 
-def _sized(design: Design, body: SizeIn) -> tuple[Image.Image, int]:
-    """The cropped picture and the chart height. StitchHaven: with a chosen height, the
-    picture is trimmed to the chosen shape instead of being stretched."""
+def _sized(design: Design, body: SizeIn) -> tuple[Image.Image, int, int]:
+    """The cropped picture and the chart's width and height. StitchHaven: the picture is
+    never stretched. With a chosen height it's trimmed to the chosen shape. Keeping its
+    shape, a picture taller than :data:`MAX_SIDE` stitches gets a smaller width instead
+    of being squashed (450 across a 3 × 4 poster: 375 × 500, not 450 × 500)."""
     image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
     if body.height is not None:
-        return fit(image, body.width, body.height), body.height
-    return image, max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
+        return fit(image, body.width, body.height), body.width, body.height
+    w, h = image.size
+    height = round(body.width * h / w)
+    if height > MAX_SIDE:
+        return image, max(MIN_SIDE, round(MAX_SIDE * w / h)), MAX_SIDE
+    if height < MIN_SIDE:  # a very wide picture: trimmed rather than stretched
+        return fit(image, body.width, MIN_SIDE), body.width, MIN_SIDE
+    return image, body.width, height
 
 
 def _small_lab(
     design: Design, body: SizeIn, preset_name: str = "classic"
-) -> tuple[np.ndarray[tuple[int, ...], np.dtype[np.float64]], int]:
+) -> tuple[np.ndarray[tuple[int, ...], np.dtype[np.float64]], int, int]:
     p = PRESETS[preset_name]
-    image, height = _sized(design, body)
+    image, width, height = _sized(design, body)
     lab = prepared_lab(
         image,
-        body.width,
+        width,
         height,
         smooth=p.smooth,
         contrast=p.contrast,
         saturation=p.saturation,
         pixel_art=p.pixel_art,
     )
-    return lab, height
+    return lab, width, height
 
 
 @router.post(
@@ -378,11 +386,11 @@ def suggest_fabrics(
 ) -> SizeOut:
     design = _design(session, design_id)
     try:
-        lab, height = _small_lab(design, body)
+        lab, width, height = _small_lab(design, body)
     except ImageError as exc:
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
     return SizeOut(
-        width=body.width,
+        width=width,
         height=height,
         suggestions=[
             SuggestionOut(
@@ -560,15 +568,16 @@ def make_versions(
     }
     out = []
     try:
-        image, height = _sized(design, body)
+        image, width, height = _sized(design, body)
     except ImageError as exc:
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
+    settings["width"] = width
     # StitchHaven (ADR 0025): faces get their eyes and skin shades kept.
-    faces = detect_faces(image, body.width, height)
+    faces = detect_faces(image, width, height)
     # StitchHaven (ADR 0029): lettering is found in the full-size picture and kept.
-    text = text_areas(image, body.width, height)
+    text = text_areas(image, width, height)
     # StitchHaven (ADR 0027): the main subject counts more, and finds the background.
-    subject = subject_map(image, body.width, height)
+    subject = subject_map(image, width, height)
     # StitchHaven: the versions are made side by side (app/create/versions.py).
     names = list(dict.fromkeys(body.presets))
     jobs = []
@@ -579,7 +588,7 @@ def make_versions(
         jobs.append(
             Job(
                 image=image,
-                width=body.width,
+                width=width,
                 height=height,
                 preset=p,
                 catalogue=catalogue,
@@ -594,7 +603,7 @@ def make_versions(
     for name, result in zip(names, make_all(jobs), strict=True):
         row = _save_version(session, design, name, result, settings)
         out.append(_version_out(row, result, settings, waste))
-    design.width, design.height = body.width, height
+    design.width, design.height = width, height
     design.crop_json = json.dumps(settings["crop"])
     design.fabric_json = json.dumps(
         {"id": chosen.id, "count": body.count, "over_two": body.over_two}
@@ -661,7 +670,7 @@ def review_version(
         height=settings.get("height") if isinstance(settings.get("height"), int) else None,  # type: ignore[arg-type]
     )
     try:
-        image, _ = _sized(design, size)
+        image, _, _ = _sized(design, size)
     except ImageError as exc:
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
     h, w = conversion.grid.shape
