@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import os
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -94,8 +98,42 @@ def delta_e_2000(lab1: Array, lab2: Array) -> Array:
     return np.asarray(np.sqrt(dl**2 + dc**2 + dhh**2 + r_t * dc * dhh), dtype=np.float64)
 
 
-def nearest(colours: Array, palette: Array) -> tuple[NDArray[np.intp], Array]:
-    """For each colour (N, 3), the index of the nearest palette colour (K, 3) by ΔE2000."""
+CHUNK = 8192
+"""StitchHaven: colours are matched in pieces of this many, spread over all CPU cores
+(numpy's sums run in parallel threads). Same answer as all at once."""
+
+
+def _workers() -> int:
+    configured = os.environ.get("STITCHHAVEN_COLOUR_THREADS")
+    if configured and configured.isdigit():
+        return max(1, int(configured))
+    return max(1, min(8, os.cpu_count() or 1))
+
+
+@lru_cache(maxsize=1)
+def _pool() -> ThreadPoolExecutor:
+    return ThreadPoolExecutor(max_workers=_workers(), thread_name_prefix="stitchhaven-colour")
+
+
+def _nearest_part(colours: Array, palette: Array) -> tuple[NDArray[np.intp], Array]:
     distances = delta_e_2000(colours[:, None, :], palette[None, :, :])
     index = np.argmin(distances, axis=1)
     return index, distances[np.arange(len(colours)), index]
+
+
+def nearest(colours: Array, palette: Array) -> tuple[NDArray[np.intp], Array]:
+    """For each colour (N, 3), the index of the nearest palette colour (K, 3) by ΔE2000."""
+    colours = np.asarray(colours, dtype=np.float64)
+    palette = np.asarray(palette, dtype=np.float64)
+    if len(colours) * len(palette) <= CHUNK * 64 or _workers() == 1:
+        return _nearest_part(colours, palette)
+    parts = list(
+        _pool().map(
+            lambda start: _nearest_part(colours[start : start + CHUNK], palette),
+            range(0, len(colours), CHUNK),
+        )
+    )
+    return (
+        np.concatenate([p[0] for p in parts]),
+        np.concatenate([p[1] for p in parts]),
+    )

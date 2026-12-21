@@ -15,6 +15,13 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Create: readable lettering and faster versions (branch `create-text`, owner request)
+ADR 0029. `app/create/text.py` (lettering), `app/create/versions.py` (versions side by
+side), faster colour matching and patch merging. Report notes **Lettering kept sharp**
+and **Some lettering is too small to read clearly**. The owner's poster at 450 × 500,
+100 colours: about 8 minutes → 49 s; "WHO YOU GONNA CALL?" and the building labels now
+read. Tests: `tests/test_create_text.py`, `tests/test_create_speed.py`.
+
 ## Every fabric type and count (branch `create-25ct`, owner request)
 ADR 0028. `app/create/fabric_kinds.py`, `GET /create/fabric-kinds`; Create's
 **Fabric type**, **Count** and **Over 1 thread / Over 2 threads**; 18 more fabric

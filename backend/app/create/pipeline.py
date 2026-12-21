@@ -66,6 +66,10 @@ class Conversion:
     """Faces found in the picture (eye rules applied to the big enough ones)."""
     small_faces: int = 0
     """Faces too narrow in stitches for their eyes to show."""
+    text_lines: int = 0
+    """StitchHaven (ADR 0029): lines of lettering found and kept readable."""
+    text_readable_width: int | None = None
+    """A chart width that would make the smallest lettering easy to read, if it isn't."""
 
 
 # --- stage 6 (partly): eye highlights -----------------------------------------------
@@ -331,8 +335,14 @@ def merge_small_patches(
         if len(small) == 0:
             break
         changed = False
+        # StitchHaven: every patch's stitches in one pass (was a full-chart search each).
+        flat = labels.ravel()
+        order = np.argsort(flat, kind="stable")
+        starts = np.searchsorted(flat[order], np.arange(len(sizes) + 1))
         for label in small:
-            ys, xs = np.nonzero(labels == label)
+            at = int(label)
+            cells = order[int(starts[at]) : int(starts[at + 1])]
+            ys, xs = np.divmod(cells, w)
             if protect[ys, xs].any() or _is_line(ys, xs):
                 continue
             colour = int(grid[ys[0], xs[0]])
@@ -472,6 +482,7 @@ def convert(
     background: NDArray[np.bool_] | None = None,
     faces: Sequence[Face] = (),
     subject: NDArray[np.float64] | None = None,
+    keep: NDArray[np.bool_] | None = None,
 ) -> Conversion:
     """Stages 3–6: palette, map, merge, clean up (with eye highlights protected).
 
@@ -493,6 +504,8 @@ def convert(
         protect = (
             highlight_mask(lab) | feature_mask(lab, in_face) | eye_windows(faces, h, w)
         ) & stitched
+        if keep is not None:  # StitchHaven (ADR 0029): lettering is kept as found.
+            protect |= keep & stitched
         weight = importance(in_face)
         if subject is not None:  # StitchHaven (ADR 0027): the main subject counts more.
             weight = weight * subject
@@ -538,4 +551,6 @@ def fix_confetti(conversion: Conversion, preset: Preset) -> Conversion:
         backstitch_colour=outline,
         faces=conversion.faces,
         small_faces=conversion.small_faces,
+        text_lines=conversion.text_lines,
+        text_readable_width=conversion.text_readable_width,
     )

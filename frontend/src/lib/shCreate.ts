@@ -71,6 +71,10 @@ export interface Version {
   backstitch_colour: number;
   faces: number;
   small_faces: number;
+  /** StitchHaven (ADR 0029): lines of lettering kept readable. */
+  text_lines: number;
+  /** A width that would make the smallest lettering clear; null when it already is. */
+  text_readable_width: number | null;
 }
 
 export interface VersionRequest {
