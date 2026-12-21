@@ -18,12 +18,18 @@ class Preset:
     lone_passes: int  # passes that remove stitches with no same-colour neighbour
     merge_delta_e: float = 5.0
     pixel_art: bool = False
+    blend_patch: int = 0
+    """Patches up to this size that are within ΔE :data:`BLEND_DELTA_E` of the colour
+    around them join it (addendum §4.1 stage 3: neighbouring areas differ by ΔE 8 or
+    merge). Keeps skin and sky from turning into blotches of near-identical shades."""
 
 
 PRESETS: dict[str, Preset] = {
-    "beginner": Preset("beginner", 12, 3, 0.3, 0.06, 3, 8, 30, 4),
-    "classic": Preset("classic", 25, 2, 0.3, 0.06, 2, 4, 30, 4),
-    "detailed": Preset("detailed", 50, 1, 0.2, 0.04, 1, 2, 10, 1, merge_delta_e=3.0),
+    "beginner": Preset("beginner", 12, 3, 0.3, 0.06, 3, 8, 30, 4, blend_patch=60),
+    "classic": Preset("classic", 25, 2, 0.3, 0.06, 2, 4, 30, 4, blend_patch=30),
+    "detailed": Preset(
+        "detailed", 50, 1, 0.2, 0.04, 1, 2, 10, 1, merge_delta_e=3.0, blend_patch=12
+    ),
     "pixel": Preset("pixel", 255, 0, 0.0, 0.0, 0, 0, 0, 0, merge_delta_e=0.0, pixel_art=True),
 }
 

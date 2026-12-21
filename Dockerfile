@@ -48,6 +48,12 @@ subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-cache-dir',
 
 COPY backend/ /app/
 COPY --from=frontend /build/dist /app/frontend-dist
+# StitchHaven (ADR 0025): the face finder for Create mode — OpenCV Zoo's YuNet (MIT),
+# fetched at build time and checked against its known hash; never stored in git.
+# The app works without it (no face rules).
+ADD --checksum=sha256:8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4 \
+    https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx \
+    /app/models/face_detection_yunet_2023mar.onnx
 
 # The application runs unprivileged. The container still starts as root: the
 # entrypoint first makes the data directory writable (whoever owns it on the

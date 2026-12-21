@@ -86,7 +86,7 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | What | Folder | Needed for |
 |---|---|---|
 | DMC colour card with real thread samples (physical) | — | Phase 0.5 calibration check |
-| 4 test photos: a pet, a face, a cartoon or logo, a landscape with sky | `photos/` | Phase 0.6 "Done when" (**pending**: Create mode passes on made-up pictures; real photos are the real test) |
+| 4 test photos: a pet, a face, a cartoon or logo, a landscape with sky | `photos/` | Phase 0.6 "Done when" (**received 21 Dec**: 7 pictures, results in progress.md. Still welcome: a real photo of a pet, for fur and pet eyes) |
 | 5–10 designer PDF charts you own | `designer-charts/` | Phases 0.6–0.7, 0.9 |
 | An Android phone or tablet with Pattern Keeper | — | Phases 0.7–0.8 |
 | A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | No longer needed: one of the inherited test PDFs is that export, and its header names are used |

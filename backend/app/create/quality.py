@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 
 import numpy as np
+from numpy.typing import NDArray
 
 from app.create.regions import Grid, components, lone_mask
 from app.shopping import skeins_for, whole
@@ -30,6 +31,10 @@ class QualityReport:
     busy_rows: int  # rows with many short colour runs
     scattered_colours: int  # colours used mostly in tiny spots
     grade: str  # very_easy / good / fair / challenging
+    kept_spots: int = 0
+    """StitchHaven (ADR 0025): lone stitches kept on purpose (eye highlights, small
+    bright spots such as lights or snowflakes). Not in ``lone_stitches``: Fix confetti
+    leaves them, so they would only make the report look worse than it is."""
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -79,11 +84,16 @@ def report(
     over_two: bool = False,
     strands: int = 2,
     waste_percent: float = 20,
+    kept: NDArray[np.bool_] | None = None,
 ) -> QualityReport:
+    """``kept``: stitches protected on purpose; lone ones among them are counted in
+    ``kept_spots`` instead of ``lone_stitches``."""
     stitched = int(np.count_nonzero(grid))
     counts = np.bincount(grid.ravel())[1:]
     used = counts[counts > 0]
-    lone = int(lone_mask(grid).sum())
+    alone = lone_mask(grid)
+    kept_spots = int((alone & kept).sum()) if kept is not None else 0
+    lone = int(alone.sum()) - kept_spots
     labels, sizes = components(grid)
     scattered = 0
     for colour in (np.nonzero(counts)[0] + 1).tolist():
@@ -119,4 +129,5 @@ def report(
         busy_rows=_busy_rows(grid),
         scattered_colours=scattered,
         grade=grade(lone_percent, average_patch, int(len(used))),
+        kept_spots=kept_spots,
     )

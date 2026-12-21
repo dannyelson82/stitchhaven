@@ -79,3 +79,32 @@ def test_bad_input_is_refused(client: TestClient) -> None:
     )
     assert client.delete(f"/api/create/designs/{design}").status_code == 204
     assert client.get(f"/api/create/designs/{design}/image").status_code == 404
+
+
+def test_outlines_and_faces_reach_the_chart(client: TestClient) -> None:
+    """StitchHaven (ADR 0025): ink outlines come back as backstitch and land in the
+    pattern made by Start stitching."""
+    response = client.post(
+        "/api/create/designs",
+        files={"file": ("shapes.png", create_images.cartoon(), "image/png")},
+        data={"name": "Shapes"},
+    )
+    design = response.json()["id"]
+    versions = client.post(
+        f"/api/create/designs/{design}/versions",
+        # At 50 stitches the cartoon's outlines are thinner than a stitch (at 80 they
+        # are a stitch wide and get stitched in full instead).
+        json={"width": 50, "outlines": True, "presets": ["classic"]},
+    ).json()
+    classic = versions[0]
+    assert classic["backstitch"] and classic["backstitch_colour"] >= 1
+    assert classic["faces"] == 0
+    plain = client.post(
+        f"/api/create/designs/{design}/versions", json={"width": 50, "presets": ["classic"]}
+    ).json()[0]
+    assert plain["backstitch"] == [] and plain["backstitch_colour"] == 0
+    started = client.post(
+        f"/api/create/designs/{design}/versions/{classic['id']}/start", json={}
+    ).json()
+    grid = client.get(f"/api/patterns/{started['pattern_id']}/grid").json()
+    assert len(grid["backstitch"]) == len(classic["backstitch"])

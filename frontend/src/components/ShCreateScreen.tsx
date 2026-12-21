@@ -129,11 +129,18 @@ function Preview({
     const canvas = ref.current;
     if (canvas === null) return;
     const cells = decodeUint16Layer(base64ToBytes(version.grid));
-    canvas.width = version.width;
-    canvas.height = version.height;
+    // StitchHaven (ADR 0025): drawn 4× so backstitch outlines fit between stitches.
+    const scale = version.backstitch.length > 0 ? 4 : 1;
+    canvas.width = version.width * scale;
+    canvas.height = version.height * scale;
     const g = canvas.getContext("2d");
     if (g === null) return;
-    const image = g.createImageData(version.width, version.height);
+    const flat = document.createElement("canvas");
+    flat.width = version.width;
+    flat.height = version.height;
+    const f = flat.getContext("2d");
+    if (f === null) return;
+    const image = f.createImageData(version.width, version.height);
     const rgb = (hex: string): number[] =>
       [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     const colours = [rgb(fabricHex), ...version.palette.map((p) => rgb(p.hex))];
@@ -141,7 +148,21 @@ function Preview({
       const [r, gg, b] = colours[value] ?? [255, 0, 255];
       image.data.set([r ?? 0, gg ?? 0, b ?? 0, 255], i * 4);
     });
-    g.putImageData(image, 0, 0);
+    f.putImageData(image, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(flat, 0, 0, canvas.width, canvas.height);
+    const outline = version.palette[version.backstitch_colour - 1];
+    if (outline !== undefined) {
+      g.strokeStyle = outline.hex;
+      g.lineWidth = 1.5;
+      g.lineCap = "round";
+      g.beginPath();
+      for (const [x1, y1, x2, y2] of version.backstitch) {
+        g.moveTo(x1 * scale, y1 * scale);
+        g.lineTo(x2 * scale, y2 * scale);
+      }
+      g.stroke();
+    }
   }, [version, fabricHex]);
   return <canvas ref={ref} className="sh-version-preview" aria-hidden="true" />;
 }
@@ -206,6 +227,7 @@ export function ShCreateScreen({
   const [name, setName] = useState("");
   const [crop, setCrop] = useState<Crop>(WHOLE);
   const [removeBackground, setRemoveBackground] = useState(false);
+  const [outlines, setOutlines] = useState(false);
   const [width, setWidth] = useState(120);
   const [height, setHeight] = useState<number | null>(null);
   const [countIndex, setCountIndex] = useState(1);
@@ -387,6 +409,21 @@ export function ShCreateScreen({
                   }
                 />
               </label>
+              <label className="sh-create-switch">
+                <span>
+                  {t("sh.create.outlines")}
+                  <br />
+                  <span className="text-muted" style={{ fontSize: 13 }}>
+                    {t("sh.create.outlinesHint")}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={outlines}
+                  onChange={(event) => setOutlines(event.target.checked)}
+                />
+              </label>
               <button
                 type="button"
                 className="btn btn-primary sh-create-next"
@@ -528,6 +565,7 @@ export function ShCreateScreen({
                       count: count.count,
                       over_two: count.overTwo,
                       remove_background: removeBackground,
+                      outlines,
                     }),
                   );
                   setSelected("classic");
@@ -666,6 +704,36 @@ export function ShCreateScreen({
                 {t("sh.create.stitchability", {
                   rows: version.report.busy_rows,
                   colours: version.report.scattered_colours,
+                })}
+              </p>
+            )}
+            {version.report.kept_spots > 0 && (
+              <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+                {t("sh.create.keptSpots", { count: version.report.kept_spots })}
+              </p>
+            )}
+            {version.faces > 0 && (
+              <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+                {t("sh.create.faces", { count: version.faces })}
+              </p>
+            )}
+            {version.small_faces > 0 && (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 13,
+                  color: "var(--color-warning, #7a3e0e)",
+                }}
+              >
+                {t("sh.create.smallFaces", { count: version.small_faces })}
+              </p>
+            )}
+            {version.backstitch.length > 0 && (
+              <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+                {t("sh.create.outlineCount", {
+                  count: version.backstitch.length,
+                  code:
+                    version.palette[version.backstitch_colour - 1]?.code ?? "",
                 })}
               </p>
             )}

@@ -34,7 +34,9 @@ from app.api.threads import _ensure_catalogue
 from app.auth.deps import UserDep
 from app.codec import decode_uint16_layer, encode_uint16_layer
 from app.config import get_settings
+from app.create.backstitch import with_outlines
 from app.create.fabrics import COUNTS, Fabric, fabric, fabrics, finished_size, suggest
+from app.create.faces import detect_faces
 from app.create.image import Crop, ImageError, background_mask, crop, load_rgb, prepared_lab
 from app.create.lab import delta_e_2000
 from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, convert, fix_confetti
@@ -101,6 +103,9 @@ class VersionsIn(SizeIn):
     count: int = Field(14, description="Fabric count (stitches or threads per inch).")
     over_two: bool = False
     remove_background: bool = False
+    outlines: bool = Field(
+        False, description="StitchHaven (ADR 0025): backstitch the picture's ink outlines."
+    )
     presets: list[PresetName] = ["beginner", "classic", "detailed"]
 
 
@@ -121,6 +126,12 @@ class VersionOut(BaseModel):
     palette: list[PaletteOut]
     report: dict[str, object]
     finished_inches: tuple[float, float]
+    backstitch: list[tuple[int, int, int, int]] = Field(
+        default_factory=list, description="Outlines x1, y1, x2, y2 between grid corners."
+    )
+    backstitch_colour: int = Field(0, description="1-based palette index of the outlines.")
+    faces: int = Field(0, description="Faces found (their eyes are kept).")
+    small_faces: int = Field(0, description="Faces too small in stitches for clear eyes.")
 
 
 class StartIn(BaseModel):
@@ -336,6 +347,11 @@ def _save_version(
                 "height": h,
                 "protect": base64.b64encode(np.packbits(result.protect.ravel()).tobytes()).decode(),
                 "settings": settings,
+                # StitchHaven (ADR 0025)
+                "backstitch": result.backstitch,
+                "backstitch_colour": result.backstitch_colour,
+                "faces": result.faces,
+                "small_faces": result.small_faces,
             }
         ),
         palette_json=json.dumps([asdict(c) for c in result.palette]),
@@ -358,7 +374,15 @@ def _load_version(row: DesignVersion) -> tuple[Conversion, dict[str, object]]:
         for c in json.loads(row.palette_json)
     ]
     conversion = Conversion(
-        grid=grid, palette=palette, protect=protect[: w * h].reshape(h, w).astype(bool)
+        grid=grid,
+        palette=palette,
+        protect=protect[: w * h].reshape(h, w).astype(bool),
+        backstitch=[
+            (int(a), int(b), int(c), int(d)) for a, b, c, d in layers.get("backstitch", [])
+        ],
+        backstitch_colour=int(layers.get("backstitch_colour", 0)),
+        faces=int(layers.get("faces", 0)),
+        small_faces=int(layers.get("small_faces", 0)),
     )
     return conversion, dict(layers.get("settings", {}))
 
@@ -387,9 +411,17 @@ def _version_out(
             for c in conversion.palette
         ],
         report=report(
-            conversion.grid, fabric_count=count, over_two=over_two, waste_percent=waste
+            conversion.grid,
+            fabric_count=count,
+            over_two=over_two,
+            waste_percent=waste,
+            kept=conversion.protect,  # StitchHaven (ADR 0025)
         ).as_dict(),
         finished_inches=finished_size(w, h, count, over_two),
+        backstitch=conversion.backstitch,
+        backstitch_colour=conversion.backstitch_colour,
+        faces=conversion.faces,
+        small_faces=conversion.small_faces,
     )
 
 
@@ -419,6 +451,7 @@ def make_versions(
         "count": body.count,
         "over_two": body.over_two,
         "remove_background": body.remove_background,
+        "outlines": body.outlines,
     }
     out = []
     try:
@@ -426,6 +459,8 @@ def make_versions(
     except ImageError as exc:
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
     height = max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
+    # StitchHaven (ADR 0025): faces get their eyes and skin shades kept.
+    faces = detect_faces(image, body.width, height)
     for name in dict.fromkeys(body.presets):
         p = PRESETS[name]
         lab = prepared_lab(
@@ -438,7 +473,16 @@ def make_versions(
             pixel_art=p.pixel_art,
         )
         background = background_mask(lab) if body.remove_background else None
-        result = convert(lab, catalogue, p, fabric_lab=chosen.lab, background=background)
+        result = convert(
+            lab,
+            catalogue,
+            p,
+            fabric_lab=chosen.lab,
+            background=background,
+            faces=() if p.pixel_art else faces,
+        )
+        if body.outlines and not p.pixel_art:
+            result = with_outlines(result, image, catalogue)
         row = _save_version(session, design, name, result, settings)
         out.append(_version_out(row, result, settings, waste))
     design.width, design.height = body.width, height
@@ -502,6 +546,13 @@ def start_version(
         palette=[Thread(code=c.code, name=c.name, rgb_hex=c.hex) for c in conversion.palette],
         full=conversion.grid.ravel().tolist(),
         fabric_count=int(settings.get("count", 14)),  # type: ignore[call-overload]
+        # StitchHaven (ADR 0025): the outlines, if any.
+        backstitch=[
+            {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "palette_index": conversion.backstitch_colour}
+            for x1, y1, x2, y2 in conversion.backstitch
+        ]
+        if conversion.backstitch_colour
+        else [],
     )
     # StitchHaven (phase 0.7): StitchHaven symbols, honouring "remember my symbols".
     for thread, symbol in zip(

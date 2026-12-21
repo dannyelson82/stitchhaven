@@ -47,6 +47,8 @@ export interface QualityReport {
   busy_rows: number;
   scattered_colours: number;
   grade: "very_easy" | "good" | "fair" | "challenging";
+  /** StitchHaven (ADR 0025): lone stitches kept on purpose, not in lone_stitches. */
+  kept_spots: number;
 }
 
 export interface Version {
@@ -64,6 +66,11 @@ export interface Version {
   }[];
   report: QualityReport;
   finished_inches: [number, number];
+  /** StitchHaven (ADR 0025): outlines x1, y1, x2, y2 between grid corners. */
+  backstitch: [number, number, number, number][];
+  backstitch_colour: number;
+  faces: number;
+  small_faces: number;
 }
 
 export interface VersionRequest {
@@ -73,6 +80,7 @@ export interface VersionRequest {
   count: number;
   over_two: boolean;
   remove_background: boolean;
+  outlines: boolean;
 }
 
 export async function uploadDesign(file: File): Promise<Design> {
