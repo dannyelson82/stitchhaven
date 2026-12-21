@@ -18,7 +18,15 @@ from test_progress_import_pk import _pk_file
 
 from app.db import get_session_factory
 from app.models import ProgressEvent
-from app.progress_import.pk_threads import AppRow, Word, match_threads, read_words, thread_rows
+from app.progress_import.pk_threads import (
+    AppRow,
+    Word,
+    match_threads,
+    merge_rows,
+    read_words,
+    thread_rows,
+)
+from app.threads import shipped
 
 SYMBOL_FONT = (
     Path(__file__).resolve().parents[1] / "app" / "data" / "fonts" / "StitchHavenSymbols.ttf"
@@ -93,6 +101,57 @@ def test_two_threads_with_the_same_count_left_are_not_guessed() -> None:
     chart = [("310", 50), ("321", 50)]
     rows = [AppRow("817", 50), AppRow("3371", 50)]
     assert {m.status for m in match_threads(chart, rows)} == {"missing"}
+
+
+def test_a_symbol_read_into_the_number_is_dropped() -> None:
+    dmc = frozenset(t.code for t in shipped("DMC"))
+    words = [
+        _w("Z3752", 40, 100, 200),
+        _w("(383)", 560, 100, 680),
+        _w("83811", 40, 200, 200),
+        _w("(196)", 560, 200, 680),
+        _w("03750", 40, 300, 200),
+        _w("(6835)", 560, 300, 700),
+    ]
+    assert [(r.code, r.left) for r in thread_rows(words, dmc)] == [
+        ("3752", 383),
+        ("3811", 196),
+        ("3750", 6835),
+    ]
+
+
+def test_blends_listed_under_the_same_number_are_all_kept() -> None:
+    # A blend is listed under its first thread: 823 alone and 823 + 3799 are two rows.
+    # Scrolling repeats the 801 row on both screenshots: it's one row.
+    first = [AppRow("801", 73), AppRow("823", 6472), AppRow("823", 2956)]
+    second = [AppRow("801", 73), AppRow("823", 2956), AppRow("902", 49), AppRow("902", None)]
+    rows = merge_rows([first, second])
+    assert sorted((r.code, r.left) for r in rows) == [
+        ("801", 73),
+        ("823", 2956),
+        ("823", 6472),
+        ("902", 49),
+    ]
+    chart = [("823", 6472), ("823", 2956), ("801", 73), ("820", 49)]
+    result = [(m.chart_code, m.app_code, m.status) for m in match_threads(chart, rows)]
+    assert result == [
+        ("823", "823", "same"),
+        ("823", "823", "same"),
+        ("801", "801", "same"),
+        ("820", "902", "swap"),
+    ]
+
+
+def test_a_phone_photo_stored_sideways_is_turned_upright() -> None:
+    # Phones often save the picture on its side with a tag saying which way is up.
+    upright = Image.open(io.BytesIO(_thread_list([("A", "310", 450), ("B", "817", 120)])))
+    sideways = upright.rotate(90, expand=True)
+    exif = Image.Exif()
+    exif[0x0112] = 6  # orientation: turn 90° clockwise to view
+    buffer = io.BytesIO()
+    sideways.save(buffer, format="JPEG", quality=92, exif=exif)
+    rows = thread_rows(read_words(buffer.getvalue()))
+    assert [(r.code, r.left) for r in rows] == [("310", 450), ("817", 120)]
 
 
 def test_the_text_reader_reads_a_drawn_thread_list() -> None:
@@ -234,3 +293,24 @@ def test_real_chart_progress_and_screenshots_find_all_ten_swaps(client: TestClie
         "823": "820", "939": "3371", "3608": "603", "3842": "825", "3866": "951",
     }  # fmt: skip
     assert {t["status"] for t in response.json()["threads"]} <= {"same", "swap", "check"}
+
+
+KRAKEN = (
+    Path(os.environ.get("STITCHHAVEN_TESTCHARTS", "/nonexistent"))
+    / "progress-samples/pattern-keeper/the-kraken"
+)
+
+
+@pytest.mark.skipif(not KRAKEN.is_dir(), reason="owner's Kraken photos aren't here")
+def test_real_photos_of_a_thread_list_with_blends() -> None:
+    # Five phone photos of the screen, overlapping. 53 rows (blends listed under their
+    # first thread), and the counts add up to the whole 350 x 350 chart.
+    dmc = frozenset(t.code for t in shipped("DMC"))
+    shots = [
+        thread_rows(read_words(photo.read_bytes()), dmc)
+        for photo in sorted(KRAKEN.glob("thread-counts-photo-*.jpg"))
+    ]
+    rows = merge_rows(shots)
+    assert len(rows) == 53
+    assert sum(r.left or 0 for r in rows) == 350 * 350
+    assert Counter(r.code for r in rows)["823"] == 3

@@ -21,7 +21,9 @@ your stitches, and the threads you swapped in Pattern Keeper.
 
 1. In Pattern Keeper, export the chart's progress (a `.pk_progress` file). Then open the
    chart's thread list and take screenshots, scrolling so every thread is in at least
-   one. Send the PDF, the progress file and the screenshots to the device you use
+   one. Use the list that shows the stitches left in brackets, like **(432)**. Photos
+   of the screen taken with another phone work too: hold it straight and keep the
+   whole list in the picture. Send the PDF, the progress file and the screenshots to the device you use
    StitchHaven on.
 2. In StitchHaven, tap **Import** and choose the chart's PDF (the one you gave Pattern
    Keeper). Tap **Continue**.
@@ -35,6 +37,8 @@ your stitches, and the threads you swapped in Pattern Keeper.
      it's right.
    - **Keep 823** goes back to the chart's own thread for that one.
    - Threads not found in the screenshots are listed: add a screenshot that shows them.
+   - A blend (two threads in one needle) is listed in Pattern Keeper under its first
+     thread's number, so the same number can be there more than once. That's fine.
 6. Tap **Continue**, name the chart and save. It opens with your stitches marked.
 
 ## From a Pattern Keeper progress file
