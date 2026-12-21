@@ -1066,3 +1066,13 @@ button.sh-editor-swatch { flex: none; padding: 0; cursor: pointer; }
 .sh-pk-import-result { display: flex; flex-direction: column; gap: 6px; }
 .sh-pk-import-swaps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .sh-pk-import-swaps li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+
+/* StitchHaven (ADR 0024): the map of a chart joined from several photos. */
+.sh-parts-map { width: 100%; max-width: 520px; max-height: 360px; background: var(--surface-2, #f4f1ec); border-radius: 8px; }
+.sh-parts-map-chart { fill: none; stroke: var(--text-muted, #888); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.sh-parts-map-photo { fill: none; stroke: var(--accent, #2f6fdf); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.sh-parts-map-apart { stroke: #c0392b; stroke-dasharray: 6 4; }
+.sh-parts-map-selected { stroke-width: 3px; }
+.sh-parts-map-label { fill: var(--text, #222); font-weight: 700; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #fff; stroke-width: 0.6; }
+.sh-parts-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sh-parts-arrows { display: flex; gap: 4px; }

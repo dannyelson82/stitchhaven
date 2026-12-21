@@ -14,6 +14,23 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
   CI runs. Once pushing works: push `main`, then each phase branch, open PRs in order.
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
+
+## Phase 0.9: one chart from several photos (branch `photo-multipage`)
+ADR 0024, owner request of 20 Dec 2026. Each photo is straightened on its own; all
+squares are grouped together; `app/engine_d/join.py` places photos by their
+overlapping squares (refusing unclear joins), and merges them with the best view of
+each square winning. `app/engine_d/parts.py` reads the photos and builds the joined
+picture, which the key, symbol pictures and gallery use unchanged.
+`app/api/photo_parts.py`: add photos, see the layout, move a photo. Screen: **Is the
+chart in more than one photo?** on the Palette step, with a map of the photos. Tests:
+`tests/test_engine_d_join.py` (offsets, noisy overlaps, repeating patterns, four
+photos in any order, best view, unsure), `tests/test_engine_d_parts.py` (four photos
+at different angles for symbol and colour charts with every square right, a steep
+photo, pages that don't overlap, a photo with no grid, and the API including moving a
+photo), and the browser test `e2e/sh-phase09-photo-parts.spec.ts`. Not done yet:
+placing non-overlapping pages by their ruler numbers; testing with the owner's own
+photo sets (OWNER-TODO 7).
+
 ## Phase 0.1 — Fork, foundation and chart storage (branch `phase-0.1`)
 
 Done (commits on `phase-0.1`):

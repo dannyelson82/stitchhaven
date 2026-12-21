@@ -33,15 +33,27 @@ and nothing leaves your server.
    another photo?**, then **Choose photos of the key**, pick the photo (or several), and
    tap **Read the key**. The symbols that had no number get one; numbers you already
    typed stay as they are.
-6. Check the groups: tap **Check the symbol groups** at the top of **Palette**. Each row
+6. If the chart is in more than one photo (a big chart in close-ups, or one photo per
+   page): at the top of **Palette**, tap **Is the chart in more than one photo?**, then
+   **Choose photos of the other parts**, pick the other photos, and tap **Join the
+   photos**. For a scanned PDF with several pages, just tap **Join the pages**.
+   - A small map shows where each photo sits in the chart. Check the seams.
+   - If a photo is off by a square, choose it under **Photo** and move it with the
+     arrow buttons.
+   - A photo with a dashed red outline didn't overlap another clearly. Choose it, type
+     the chart **Row** and **Column** where its top-left square goes, and tap
+     **Place**.
+   - Do this before step 7: moving photos after merging or splitting groups isn't
+     possible.
+7. Check the groups: tap **Check the symbol groups** at the top of **Palette**. Each row
    shows a strip of squares from your photo that were read as the same symbol.
    - If a row mixes two different symbols, tap **Split in two**. The second symbol gets
      a row of its own; type its DMC code in **Code**.
    - If two rows are the same symbol, open **Merge into…** on one of them, choose the
      other row, and tap **Merge**.
-7. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
+8. Squares StitchHaven isn't sure about are marked. Step through them and fix any that
    are wrong, using the original picture next to the grid.
-8. Tap **Continue**, check the summary, and save.
+9. Tap **Continue**, check the summary, and save.
 
 Good to know:
 - On colour charts, colours in a photo are only approximate. The thread numbers come
@@ -50,4 +62,7 @@ Good to know:
   symbols look too alike in the photo, it leaves both for you rather than guess.
 - A very pale thread printed with no symbol looks the same as empty fabric. Paint those
   squares in by hand.
-- Charts that run over several pages: import one page at a time for now.
+- For a chart in several photos: take every photo the same way up, and let neighbouring
+  photos overlap by a few rows or columns. Then they join by themselves. Where photos
+  overlap, the sharpest, closest view of each square is used. Squares two photos read
+  differently are marked so you can check them.
