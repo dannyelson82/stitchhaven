@@ -15,6 +15,15 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Create: details kept, shape kept, full-screen view (branch `create-fullscreen`, owner request)
+ADR 0030. The tidy-up only changes a stitch to a close shade (`Preset.detail_delta_e`),
+so outlines, pupils, glasses and badge letters survive; letters the fabric's colour
+are protected too; with **Keep the picture's shape**, a picture taller than 500
+stitches gets a narrower chart (the owner's poster: 375 × 500, was squashed to
+450 × 500). **View full screen** under the versions (`ShVersionViewer.tsx`): zoom,
+drag, arrow keys, **Use this version**. Tests: `test_create_shape.py`, new cases in
+`test_create_pipeline.py` and `test_create_text.py`, e2e `sh-create-fullscreen.spec.ts`.
+
 ## Create: readable lettering and faster versions (branch `create-text`, owner request)
 ADR 0029. `app/create/text.py` (lettering), `app/create/versions.py` (versions side by
 side), faster colour matching and patch merging. Report notes **Lettering kept sharp**

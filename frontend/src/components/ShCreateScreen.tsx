@@ -8,7 +8,6 @@ import { translateApiError } from "../lib/api";
 import { type AiReview, fetchAiStatus, reviewVersion } from "../lib/shAi";
 import { ShAiSuggestions } from "./ShAiSuggestions";
 import type { TranslationKey } from "../i18n/fr";
-import { base64ToBytes, decodeUint16Layer } from "../lib/codec";
 import { useNumberFormat } from "../lib/format";
 import {
   designImageUrl,
@@ -28,6 +27,7 @@ import {
   type Version,
 } from "../lib/shCreate";
 import { HelpButton } from "./ShHelp";
+import { drawVersion, ShVersionViewer } from "./ShVersionViewer";
 import { SettingsIcon } from "./Icons";
 
 type Step = 1 | 2 | 3;
@@ -164,43 +164,7 @@ function Preview({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = ref.current;
-    if (canvas === null) return;
-    const cells = decodeUint16Layer(base64ToBytes(version.grid));
-    // StitchHaven (ADR 0025): drawn 4× so backstitch outlines fit between stitches.
-    const scale = version.backstitch.length > 0 ? 4 : 1;
-    canvas.width = version.width * scale;
-    canvas.height = version.height * scale;
-    const g = canvas.getContext("2d");
-    if (g === null) return;
-    const flat = document.createElement("canvas");
-    flat.width = version.width;
-    flat.height = version.height;
-    const f = flat.getContext("2d");
-    if (f === null) return;
-    const image = f.createImageData(version.width, version.height);
-    const rgb = (hex: string): number[] =>
-      [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const colours = [rgb(fabricHex), ...version.palette.map((p) => rgb(p.hex))];
-    cells.forEach((value, i) => {
-      const [r, gg, b] = colours[value] ?? [255, 0, 255];
-      image.data.set([r ?? 0, gg ?? 0, b ?? 0, 255], i * 4);
-    });
-    f.putImageData(image, 0, 0);
-    g.imageSmoothingEnabled = false;
-    g.drawImage(flat, 0, 0, canvas.width, canvas.height);
-    const outline = version.palette[version.backstitch_colour - 1];
-    if (outline !== undefined) {
-      g.strokeStyle = outline.hex;
-      g.lineWidth = 1.5;
-      g.lineCap = "round";
-      g.beginPath();
-      for (const [x1, y1, x2, y2] of version.backstitch) {
-        g.moveTo(x1 * scale, y1 * scale);
-        g.lineTo(x2 * scale, y2 * scale);
-      }
-      g.stroke();
-    }
+    if (ref.current !== null) drawVersion(ref.current, version, fabricHex);
   }, [version, fabricHex]);
   return <canvas ref={ref} className="sh-version-preview" aria-hidden="true" />;
 }
@@ -285,6 +249,8 @@ export function ShCreateScreen({
   const [aiOn, setAiOn] = useState(false);
   const [reviews, setReviews] = useState<Record<string, AiReview>>({});
   const [width, setWidth] = useState(120);
+  // StitchHaven: the width asked for when the 500-stitch height limit made it smaller.
+  const [limitedFrom, setLimitedFrom] = useState<number | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   // StitchHaven: a chosen size and number of colours.
   const [keepShape, setKeepShape] = useState(true);
@@ -302,6 +268,8 @@ export function ShCreateScreen({
   const [allFabrics, setAllFabrics] = useState<Fabric[]>([]);
   const [versions, setVersions] = useState<Version[]>([]);
   const [selected, setSelected] = useState<string>("classic");
+  // StitchHaven: the version shown in "View full screen" (null: closed).
+  const [viewing, setViewing] = useState<string | null>(null);
   const [busy, setBusy] = useState<TranslationKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fabricKind = kinds.find((k) => k.id === kindId);
@@ -334,6 +302,11 @@ export function ShCreateScreen({
       suggestFabrics(design.id, crop, width, keepShape ? null : chosenHeight)
         .then((out) => {
           setHeight(out.height);
+          // StitchHaven: never squashed; too tall at this width → a narrower chart.
+          if (out.width !== width) {
+            setLimitedFrom(width);
+            setWidth(out.width);
+          }
           setSuggestions(out.suggestions);
           if (
             out.suggestions[0] &&
@@ -555,7 +528,10 @@ export function ShCreateScreen({
               step={2}
               value={Math.min(300, Math.max(40, width))}
               aria-label={t("sh.create.width")}
-              onChange={(event) => setWidth(Number(event.target.value))}
+              onChange={(event) => {
+                setLimitedFrom(null);
+                setWidth(Number(event.target.value));
+              }}
             />
           </label>
           <div className="sh-create-size">
@@ -564,7 +540,10 @@ export function ShCreateScreen({
               value={width}
               min={MIN_SIDE}
               max={MAX_SIDE}
-              onChange={setWidth}
+              onChange={(value) => {
+                setLimitedFrom(null);
+                setWidth(value);
+              }}
             />
             <span aria-hidden="true">×</span>
             <NumberBox
@@ -589,6 +568,15 @@ export function ShCreateScreen({
               }}
             />
           </div>
+          {limitedFrom !== null && (
+            <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+              {t("sh.create.heightLimit", {
+                asked: limitedFrom,
+                width,
+                max: MAX_SIDE,
+              })}
+            </p>
+          )}
           <label className="sh-create-switch">
             {t("sh.create.keepShape")}
             <input
@@ -852,6 +840,28 @@ export function ShCreateScreen({
               </button>
             ))}
           </div>
+          <div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setViewing(version.preset)}
+            >
+              {t("sh.create.viewFullScreen")}
+            </button>
+          </div>
+          {viewing !== null && (
+            <ShVersionViewer
+              versions={versions}
+              current={viewing}
+              fabricHex={fabric?.hex ?? "#f4ecdc"}
+              names={(preset) =>
+                PRESET_NAME[preset] ?? "sh.create.preset.classic"
+              }
+              onShow={setViewing}
+              onPick={setSelected}
+              onClose={() => setViewing(null)}
+            />
+          )}
           <div
             className="card sh-report"
             aria-label={t("sh.create.reportTitle", {

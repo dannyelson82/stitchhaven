@@ -153,3 +153,25 @@ def test_fabric_suggestions_have_reasons() -> None:
     assert picks[0].unstitched_percent > 30
     assert finished_size(160, 128, 14, False) == (11.4, 9.1)
     assert finished_size(160, 128, 28, True) == (11.4, 9.1)
+
+
+def test_the_tidy_up_keeps_high_contrast_detail() -> None:
+    """StitchHaven (ADR 0030): a lone dark stitch (a pupil) on skin stays; a lone stitch
+    of a close shade (confetti) still merges."""
+    import numpy as np
+
+    from app.create.pipeline import majority_filter, merge_small_patches, remove_lone
+
+    palette = np.array([[75.0, 15.0, 20.0], [72.0, 16.0, 21.0], [15.0, 0.0, 0.0]])
+    grid = np.full((7, 7), 1, dtype=np.int32)
+    grid[2, 2] = 3  # a dark pupil
+    grid[4, 4] = 2  # a near-identical shade
+    protect = np.zeros_like(grid, dtype=bool)
+    for out in (
+        remove_lone(grid.copy(), palette, protect, 1, 18.0),
+        merge_small_patches(grid.copy(), palette, protect, 4, 18.0),
+        majority_filter(grid.copy(), protect, 1, palette, 18.0),
+    ):
+        assert out[2, 2] == 3
+        assert out[4, 4] == 1
+    assert remove_lone(grid.copy(), palette, protect, 1)[2, 2] == 1  # no limit: lost

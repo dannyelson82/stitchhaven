@@ -82,3 +82,28 @@ def test_create_keeps_the_lettering(client: TestClient) -> None:
         assert version["text_lines"] == 1
         assert version["text_readable_width"] is not None
         assert version["text_readable_width"] > 120
+
+
+def test_letters_the_colour_of_the_fabric_are_kept() -> None:
+    """Cream letters on cream fabric stay bare fabric: the tidy-up mustn't fill thin
+    strokes in with the background colour."""
+    from app.create.pipeline import CatalogueThread, convert
+    from app.create.presets import PRESETS
+    from app.threads import shipped
+
+    catalogue = [
+        CatalogueThread(t.code, t.name, (t.lab[0], t.lab[1], t.lab[2])) for t in shipped("DMC")
+    ]
+    fabric = (93.0, 1.0, 6.0)
+    lab = np.zeros((12, 20, 3))
+    lab[...] = (15.0, 0.0, -12.0)  # navy band
+    lab[5, 2:18] = fabric  # a one-stitch bar of letter, the fabric's colour
+    keep = np.zeros((12, 20), dtype=bool)
+    keep[3:9, :] = True
+    from dataclasses import replace
+
+    old = replace(PRESETS["beginner"], detail_delta_e=None)  # the tidy-up with no limit
+    without = convert(lab, catalogue, old, fabric_lab=fabric)
+    kept = convert(lab, catalogue, old, fabric_lab=fabric, keep=keep)
+    assert (without.grid[5, 2:18] != 0).any()  # the tidy-up eats the bar...
+    assert (kept.grid[5, 2:18] == 0).all()  # ...unless it's lettering

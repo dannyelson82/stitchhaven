@@ -295,8 +295,15 @@ def _neighbour_colours(grid: Grid) -> NDArray[np.int32]:
     )
 
 
-def majority_filter(grid: Grid, protect: NDArray[np.bool_], passes: int) -> Grid:
-    """3×3 majority: a stitch takes the colour of at least 5 of its 8 neighbours."""
+def majority_filter(
+    grid: Grid,
+    protect: NDArray[np.bool_],
+    passes: int,
+    palette_lab: Array | None = None,
+    max_jump: float | None = None,
+) -> Grid:
+    """3×3 majority: a stitch takes the colour of at least 5 of its 8 neighbours.
+    StitchHaven (ADR 0030): with ``max_jump``, only when that colour is that close."""
     for _ in range(passes):
         neighbours = _neighbour_colours(grid)
         best = np.zeros_like(grid)
@@ -307,6 +314,10 @@ def majority_filter(grid: Grid, protect: NDArray[np.bool_], passes: int) -> Grid
             best[better] = colour
             best_count[better] = count[better]
         change = (best_count >= 5) & (best != grid) & ~protect
+        if max_jump is not None and palette_lab is not None and change.any():
+            colours = np.vstack([[[100.0, 0.0, 0.0]], palette_lab])
+            jump = delta_e_2000(colours[grid], colours[best])
+            change &= (jump <= max_jump) & (grid > 0) & (best > 0)
         if not change.any():
             break
         grid = np.where(change, best, grid).astype(np.int32)
@@ -322,10 +333,19 @@ def _is_line(cells_y: NDArray[np.intp], cells_x: NDArray[np.intp]) -> bool:
 
 
 def merge_small_patches(
-    grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], min_patch: int
+    grid: Grid,
+    palette_lab: Array,
+    protect: NDArray[np.bool_],
+    min_patch: int,
+    max_jump: float | None = None,
 ) -> Grid:
     """Patches under ``min_patch`` stitches join the neighbour colour they share the
-    longest border with (closest colour breaks ties). Lines and protected stitches stay."""
+    longest border with (closest colour breaks ties). Lines and protected stitches stay.
+
+    StitchHaven (ADR 0030): with ``max_jump``, a patch only joins a neighbour colour
+    within that ΔE2000 of its own. Confetti (a slightly different shade) still merges;
+    detail (a dark outline, a glasses rim, a badge letter) has no close neighbour and
+    stays."""
     if min_patch <= 1:
         return grid
     h, w = grid.shape
@@ -352,6 +372,14 @@ def merge_small_patches(
                     if 0 <= ny < h and 0 <= nx < w and labels[ny, nx] != label:
                         other = int(grid[ny, nx])
                         border[other] = border.get(other, 0) + 1
+            if max_jump is not None and colour > 0 and border:
+                own = palette_lab[colour - 1][None, :]
+                border = {
+                    c: n
+                    for c, n in border.items()
+                    if c > 0
+                    and float(delta_e_2000(own, palette_lab[c - 1][None, :])[0]) <= max_jump
+                }
             if not border:
                 continue
             longest = max(border.values())
@@ -407,8 +435,25 @@ def blend_close_patches(
     return grid
 
 
-def remove_lone(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], passes: int) -> Grid:
-    """Stitches with no same-colour neighbour take their most common neighbour colour."""
+def _close(palette_lab: Array, colour: int, other: int, max_jump: float | None) -> bool:
+    """StitchHaven (ADR 0030): may a stitch of ``colour`` become ``other``?"""
+    if max_jump is None or colour <= 0:
+        return True
+    if other <= 0:
+        return False
+    return float(delta_e_2000(palette_lab[colour - 1], palette_lab[other - 1])) <= max_jump
+
+
+def remove_lone(
+    grid: Grid,
+    palette_lab: Array,
+    protect: NDArray[np.bool_],
+    passes: int,
+    max_jump: float | None = None,
+) -> Grid:
+    """Stitches with no same-colour neighbour take their most common neighbour colour.
+    StitchHaven (ADR 0030): with ``max_jump``, only a neighbour colour that close; a lone
+    stitch of real contrast (a pupil, a star, a badge letter) stays."""
     for _ in range(passes):
         lone = lone_mask(grid) & ~protect
         if not lone.any():
@@ -418,6 +463,9 @@ def remove_lone(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], pass
         for y, x in zip(ys, xs, strict=True):
             values = neighbours[:, y, x]
             values = values[values >= 0]
+            if max_jump is not None:
+                here = int(grid[y, x])
+                values = values[[_close(palette_lab, here, int(v), max_jump) for v in values]]
             if values.size == 0:
                 continue
             counts = np.bincount(values)
@@ -436,10 +484,12 @@ def remove_lone(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], pass
 
 
 def clean_up(grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], preset: Preset) -> Grid:
-    grid = majority_filter(grid, protect, preset.majority_passes)
-    grid = merge_small_patches(grid, palette_lab, protect, preset.min_patch)
+    # StitchHaven (ADR 0030): only confetti (a close shade) is tidied, not detail.
+    jump = preset.detail_delta_e
+    grid = majority_filter(grid, protect, preset.majority_passes, palette_lab, jump)
+    grid = merge_small_patches(grid, palette_lab, protect, preset.min_patch, jump)
     grid = blend_close_patches(grid, palette_lab, protect, preset.blend_patch)
-    return remove_lone(grid, palette_lab, protect, preset.lone_passes)
+    return remove_lone(grid, palette_lab, protect, preset.lone_passes, jump)
 
 
 # --- the whole conversion ---------------------------------------------------------------------
@@ -504,8 +554,9 @@ def convert(
         protect = (
             highlight_mask(lab) | feature_mask(lab, in_face) | eye_windows(faces, h, w)
         ) & stitched
-        if keep is not None:  # StitchHaven (ADR 0029): lettering is kept as found.
-            protect |= keep & stitched
+        if keep is not None:  # StitchHaven (ADR 0029): lettering is kept as found,
+            # bare-fabric letters too (cream letters on cream fabric stay unstitched).
+            protect |= keep
         weight = importance(in_face)
         if subject is not None:  # StitchHaven (ADR 0027): the main subject counts more.
             weight = weight * subject
