@@ -8,6 +8,7 @@ data/
 __pycache__/
 *.pyc
 .venv/
+.venv
 venv/
 *.egg-info/
 .pytest_cache/
@@ -16,6 +17,8 @@ venv/
 
 # Node / frontend
 node_modules/
+# StitchHaven: also a link to a shared copy (worktrees), which the line above misses.
+node_modules
 dist/
 .vite/
 coverage/
