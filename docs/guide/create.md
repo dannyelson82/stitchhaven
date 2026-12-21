@@ -55,7 +55,9 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
 
 ## 3. Pick a version
 
-You get three versions of the same picture:
+You get three versions of the same picture. StitchHaven makes all three at the same
+time, using every core of your server's processor: a big chart (450 × 500 stitches, 100
+colours) takes about a minute.
 
 - **Beginner**: big calm areas, at most 12 colours.
 - **Classic designer**: balanced detail and tidy shapes (the default).
@@ -74,6 +76,12 @@ Under the numbers, the report may also say:
   as lights or snowflakes. They are not counted as lone stitches.
 - **Outlines**: how many backstitch lines were added, and in which thread. The lines
   show on the picture of each version.
+- **Lettering kept sharp**: words in the picture (a sign, a title, a mug) were found.
+  Each letter is stitched in the letter colour and the background in one other colour,
+  with no in-between shades, so even thin letters stay readable.
+- **Some lettering is too small to read clearly**: letters shorter than about 5
+  stitches can't be read when stitched. It says how many **Stitches across** would make
+  them clear: go **Back** and make the chart that wide, or crop closer to the words.
 
 - **Fix confetti** merges lone stitches into the colour around them. Eye highlights
   and spots kept on purpose stay.

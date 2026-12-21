@@ -955,6 +955,26 @@ export function ShCreateScreen({
                 {t("sh.create.smallFaces", { count: version.small_faces })}
               </p>
             )}
+            {version.text_lines > 0 && (
+              <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+                {t("sh.create.textLines", { count: version.text_lines })}
+              </p>
+            )}
+            {version.text_readable_width !== null && (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 13,
+                  color: "var(--color-warning, #7a3e0e)",
+                }}
+              >
+                {version.text_readable_width <= MAX_SIDE
+                  ? t("sh.create.textSmall", {
+                      width: version.text_readable_width,
+                    })
+                  : t("sh.create.textTooSmall", { max: MAX_SIDE })}
+              </p>
+            )}
             {version.backstitch.length > 0 && (
               <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
                 {t("sh.create.outlineCount", {

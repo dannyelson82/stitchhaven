@@ -42,26 +42,24 @@ from app.api.threads import _ensure_catalogue
 from app.auth.deps import UserDep
 from app.codec import decode_uint16_layer, encode_uint16_layer
 from app.config import get_settings
-from app.create.backstitch import with_outlines
 from app.create.fabric_kinds import ALL_COUNTS, KINDS, allowed, kind
 from app.create.fabrics import Fabric, fabric, fabrics, finished_size, suggest
 from app.create.faces import detect_faces
 from app.create.image import (
     Crop,
     ImageError,
-    background_mask,
     crop,
     fit,
     load_rgb,
     prepared_lab,
 )
 from app.create.lab import delta_e_2000
-from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, convert, fix_confetti
+from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, fix_confetti
 from app.create.presets import PRESETS, stronger
 from app.create.quality import report
-from app.create.subject import background as subject_background
 from app.create.subject import subject_box, subject_map
-from app.create.subject import weight as subject_weight
+from app.create.text import text_areas
+from app.create.versions import Job, make_all
 from app.db import get_session
 from app.exports.common import choose_symbols
 from app.formats.chart import ChartData, ChartError, Thread, persist_chart
@@ -170,6 +168,10 @@ class VersionOut(BaseModel):
     backstitch_colour: int = Field(0, description="1-based palette index of the outlines.")
     faces: int = Field(0, description="Faces found (their eyes are kept).")
     small_faces: int = Field(0, description="Faces too small in stitches for clear eyes.")
+    text_lines: int = Field(0, description="StitchHaven: lines of lettering kept readable.")
+    text_readable_width: int | None = Field(
+        None, description="A width that would make the smallest lettering easy to read."
+    )
 
 
 class StartIn(BaseModel):
@@ -439,6 +441,9 @@ def _save_version(
                 "backstitch_colour": result.backstitch_colour,
                 "faces": result.faces,
                 "small_faces": result.small_faces,
+                # StitchHaven (ADR 0029)
+                "text_lines": result.text_lines,
+                "text_readable_width": result.text_readable_width,
             }
         ),
         palette_json=json.dumps([asdict(c) for c in result.palette]),
@@ -470,6 +475,8 @@ def _load_version(row: DesignVersion) -> tuple[Conversion, dict[str, object]]:
         backstitch_colour=int(layers.get("backstitch_colour", 0)),
         faces=int(layers.get("faces", 0)),
         small_faces=int(layers.get("small_faces", 0)),
+        text_lines=int(layers.get("text_lines", 0)),
+        text_readable_width=layers.get("text_readable_width"),
     )
     return conversion, dict(layers.get("settings", {}))
 
@@ -509,6 +516,8 @@ def _version_out(
         backstitch_colour=conversion.backstitch_colour,
         faces=conversion.faces,
         small_faces=conversion.small_faces,
+        text_lines=conversion.text_lines,
+        text_readable_width=conversion.text_readable_width,
     )
 
 
@@ -556,37 +565,33 @@ def make_versions(
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
     # StitchHaven (ADR 0025): faces get their eyes and skin shades kept.
     faces = detect_faces(image, body.width, height)
+    # StitchHaven (ADR 0029): lettering is found in the full-size picture and kept.
+    text = text_areas(image, body.width, height)
     # StitchHaven (ADR 0027): the main subject counts more, and finds the background.
     subject = subject_map(image, body.width, height)
-    for name in dict.fromkeys(body.presets):
+    # StitchHaven: the versions are made side by side (app/create/versions.py).
+    names = list(dict.fromkeys(body.presets))
+    jobs = []
+    for name in names:
         p = PRESETS[name]
         if body.max_colours is not None and not p.pixel_art:
             p = replace(p, max_colours=body.max_colours)  # StitchHaven: chosen colours
-        lab = prepared_lab(
-            image,
-            body.width,
-            height,
-            smooth=p.smooth,
-            contrast=p.contrast,
-            saturation=p.saturation,
-            pixel_art=p.pixel_art,
-        )
-        background = None
-        if body.remove_background:
-            background = (
-                subject_background(subject) if subject is not None else background_mask(lab)
+        jobs.append(
+            Job(
+                image=image,
+                width=body.width,
+                height=height,
+                preset=p,
+                catalogue=catalogue,
+                fabric_lab=chosen.lab,
+                remove_background=body.remove_background,
+                outlines=body.outlines,
+                faces=faces,
+                subject=subject,
+                text=text,
             )
-        result = convert(
-            lab,
-            catalogue,
-            p,
-            fabric_lab=chosen.lab,
-            background=background,
-            faces=() if p.pixel_art else faces,
-            subject=None if p.pixel_art else subject_weight(subject),
         )
-        if body.outlines and not p.pixel_art:
-            result = with_outlines(result, image, catalogue)
+    for name, result in zip(names, make_all(jobs), strict=True):
         row = _save_version(session, design, name, result, settings)
         out.append(_version_out(row, result, settings, waste))
     design.width, design.height = body.width, height
