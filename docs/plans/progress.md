@@ -47,8 +47,13 @@ ignored. Pages of the last rows, with under 100 stitches, were dropped too. Now 
 drawn grid is used when it holds every stitch, and such a page needs only 10. The
 "Design size: 200 x 200 stitches" line is read as the chart's size. All the other
 uploaded charts give the same squares as before.
-Still not read (next): Vintage Red Truck (Cross Stitch Pro Platinum), Santa Claus is
-Coming to Town (Adobe InDesign, one page) and Extraordinary Birds (MacStitch).
+Vintage Red Truck (Cross Stitch Pro Platinum) now reads too: 60 × 60, 28 threads,
+2837 stitches, as its first page states. Each square has a filled colour shape behind
+its symbol, whose edges were taken for grid lines (filled shapes are now skipped), and
+one symbol ("#") is in a second font (a font counts as a second symbol font when it is
+in the key and on the chart, with no spaces and not only digits).
+Still not read (next): Santa Claus is Coming to Town (Adobe InDesign, one page) and
+Extraordinary Birds (MacStitch).
 
 ## Table-key charts and blends (branch `kraken-key`, after `flosscross-pictures`)
 ADR 0021. The owner's Kraken (PCStitch, re-saved by text recognition, 350 × 350 on 35

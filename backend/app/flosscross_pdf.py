@@ -59,6 +59,22 @@ _WHITE = {"blank": "blanc", "white": "blanc"}
 """DMC's white is "blanc"; FlossCross has written it "BLANK", others "White"."""
 
 
+@dataclass(frozen=True)
+class _SymbolFonts:
+    """The chart's symbol font, and any other font used only for single symbols (a
+    chart can write one symbol in a second font: Cross Stitch Pro's "#")."""
+
+    main: str
+    others: frozenset[str] = frozenset()
+
+    def __contains__(self, font: object) -> bool:
+        return font == self.main or font in self.others
+
+    def glyph(self, font: str, code: int) -> int | str:
+        """A symbol's identity: its glyph id, with the font's name in any other font."""
+        return code if font == self.main else f"{font}:{code}"
+
+
 @dataclass
 class _KeyRow:
     glyph: int | str
@@ -118,8 +134,13 @@ def detect_symbol_key_chart(pdf_path: Path) -> TypeAResult | None:
 
 def _read(document: Any) -> TypeAResult | None:
     traces = [page.get_texttrace() for page in document]
-    symbol_font = _symbol_font(traces)
+    main_font = _symbol_font(traces)
     key_pages = [i for i, page in enumerate(document) if _is_key_page(page)]
+    symbol_font = (
+        _SymbolFonts(main_font, _other_symbol_fonts(traces, main_font, key_pages))
+        if main_font
+        else None
+    )
     # Each grid page with its squares: (box, symbol).
     grid_pages: list[tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]]] = []
     key_rows: list[_KeyRow] = []
@@ -139,9 +160,9 @@ def _read(document: Any) -> TypeAResult | None:
             # One square per character: FlossCross writes one per piece of text, a PDF
             # re-saved by text recognition writes runs of them.
             squares: list[tuple[tuple[float, ...], int | str]] = [
-                (tuple(float(v) for v in char[3]), int(char[1]))
+                (tuple(float(v) for v in char[3]), symbol_font.glyph(span["font"], int(char[1])))
                 for span in traces[i]
-                if span["font"] == symbol_font
+                if span["font"] in symbol_font
                 for char in span["chars"]
                 if char[0] != 32
             ]
@@ -386,6 +407,26 @@ def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
     return rows
 
 
+def _other_symbol_fonts(
+    traces: list[list[dict[str, Any]]], main: str, key_pages: list[int]
+) -> frozenset[str]:
+    """Other fonts that look like symbols: used both in the key and on the chart, with
+    no space anywhere in their text (sentences and page headings have them) and not only
+    digits (ruler numbers). A chart's label written without spaces ("centralline") isn't
+    in the key."""
+    rejected: set[str] = set()
+    in_key: set[str] = set()
+    on_chart: set[str] = set()
+    for number, trace in enumerate(traces):
+        for span in trace:
+            codes = [c[0] for c in span["chars"]]
+            if 32 in codes or all(48 <= c <= 57 for c in codes):
+                rejected.add(span["font"])
+            else:
+                (in_key if number in key_pages else on_chart).add(span["font"])
+    return frozenset((in_key & on_chart) - rejected - {main})
+
+
 def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
     """The font of the squares: the one with the most characters in pieces of text
     without spaces (one symbol each in FlossCross, runs of them in a PDF re-saved by
@@ -431,7 +472,9 @@ _OTHER_STITCHES = {"Back", "Straight", "French", "Bead", "Beads", "Knot", "Knots
 """Words in the title of a key table for stitches other than full crosses."""
 
 
-def _table_key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[_KeyRow]:
+def _table_key_rows(
+    page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts
+) -> list[_KeyRow]:
     """Rows of a table key, "Symbol | Strands | Type | Number | Color" (PCStitch's
     layout) or "Symbol | No. color | No. of threads". A page can have several tables,
     each under its own heading ("Floss Used for Full Stitches:", "Back Stitch."): only
@@ -501,7 +544,7 @@ def _table_section_rows(
     page: Any,
     words: list[Any],
     trace: list[dict[str, Any]],
-    symbol_font: str,
+    symbol_font: _SymbolFonts,
     heads: dict[str, Any],
     bottom: float,
     span_x: tuple[float, float] = (0.0, float("inf")),
@@ -516,9 +559,12 @@ def _table_section_rows(
     type_head = heads.get("Type")
     symbol_right = number_x - 2
     written: list[tuple[tuple[float, ...], int | str]] = [
-        (tuple(float(v) for v in span["bbox"]), span["chars"][0][1])
+        (
+            tuple(float(v) for v in span["bbox"]),
+            symbol_font.glyph(span["font"], span["chars"][0][1]),
+        )
         for span in trace
-        if span["font"] == symbol_font
+        if span["font"] in symbol_font
         and len(span["chars"]) == 1
         and heads["Symbol"][3] < span["bbox"][1] < bottom
         and span_x[0] <= span["bbox"][0] < min(span_x[1], symbol_right)
@@ -574,19 +620,19 @@ def _table_section_rows(
     return rows
 
 
-def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[_KeyRow]:
+def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts) -> list[_KeyRow]:
     """Each key row: a symbol of the chart's font, then on the same line (to its right)
     the thread number ("DMC 310") and its name."""
     lines: list[tuple[tuple[float, float, float, float], str]] = []
     for block in page.get_text("dict")["blocks"]:
         for line in block.get("lines", []):
-            spans = [s for s in line["spans"] if s["font"] != symbol_font and s["text"].strip()]
+            spans = [s for s in line["spans"] if s["font"] not in symbol_font and s["text"].strip()]
             if spans:
                 text = " ".join(s["text"].strip() for s in spans)
                 lines.append((tuple(line["bbox"]), text))
     rows = []
     for span in trace:
-        if span["font"] != symbol_font or len(span["chars"]) != 1:
+        if span["font"] not in symbol_font or len(span["chars"]) != 1:
             continue
         x0, y0, x1, y1 = (float(v) for v in span["bbox"])
         middle = (y0 + y1) / 2
@@ -604,7 +650,7 @@ def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[
         brand = canonical_brand(match.group(1) or "DMC") or (match.group(1) or "")
         rows.append(
             _KeyRow(
-                glyph=span["chars"][0][1],
+                glyph=symbol_font.glyph(span["font"], span["chars"][0][1]),
                 brand=brand,
                 code=_WHITE.get(match.group(2).lower(), match.group(2)),
                 name=" ".join(t for _, t in same_row[1:]),
@@ -694,6 +740,10 @@ def _lattice(page: Any, number: int) -> _GridPage | None:
     horizontal: Counter[float] = Counter()
     width, height = page.rect.width, page.rect.height
     for drawing in page.get_drawings():
+        if "s" not in (drawing.get("type") or "s"):
+            # A filled shape's edges (a coloured square behind a symbol) aren't grid
+            # lines: grid lines are drawn as strokes.
+            continue
         for item in drawing["items"]:
             if item[0] != "l":
                 continue

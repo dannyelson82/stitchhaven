@@ -560,3 +560,34 @@ def test_real_picture_symbol_charts_whose_stitches_start_inside_the_grid(
     counts = [result.cells.count(i) for i in range(1, threads + 1)]
     assert sum(counts) == stitches
     assert {e.code: counts[i] for i, e in enumerate(result.palette)} == key
+
+
+def test_a_second_symbol_font_counts_only_if_it_is_in_the_key_and_on_the_chart() -> None:
+    from app.flosscross_pdf import _other_symbol_fonts
+
+    def span(font: str, text: str) -> dict[str, object]:
+        return {"font": font, "chars": [(ord(c), 0, (0, 0), (0, 0, 1, 1)) for c in text]}
+
+    traces = [
+        [span("Times", "Thread key"), span("Main", "A"), span("Extra", "#")],  # the key
+        # The chart: symbols, ruler numbers, and a label written without spaces.
+        [span("Main", "AB"), span("Extra", "##"), span("Arial", "10"), span("Label", "midline")],
+    ]
+    assert _other_symbol_fonts(traces, "Main", key_pages=[0]) == frozenset({"Extra"})
+
+
+TRUCK_PDF = DESIGNER / "vintage-red-truck-mini-bw.pdf"
+
+
+@pytest.mark.skipif(not TRUCK_PDF.is_file(), reason="owner's chart isn't here")
+def test_real_chart_with_coloured_squares_and_a_second_symbol_font() -> None:
+    """Cross Stitch Pro Platinum: each square has a filled colour shape behind its
+    symbol (not grid lines), and one symbol ("#") is written in another font."""
+    from app.flosscross_pdf import detect_symbol_key_chart
+
+    result = detect_symbol_key_chart(TRUCK_PDF)
+    assert result is not None
+    # "finished size: 60w x 60h", "DMC colors: 28", "total stitch count: 2837".
+    assert (result.columns, result.rows, len(result.palette)) == (60, 60, 28)
+    assert sum(e.count_full or 0 for e in result.palette) == 2837
+    assert {e.code: e.count_full for e in result.palette}["3787"] == 15
