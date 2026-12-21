@@ -26,13 +26,28 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
    a number in **Colours (at most)**. Every version uses up to that many. A picture
    with few different colours (a snowy photo, say) may use fewer. Leave it off and
    each version picks its own number.
-3. Choose the **Stitches per inch** of your fabric (14 ct is the most common Aida; "25
-   ct over 2" and "28 ct over 2" are evenweave or linen stitched over two threads; "25
-   ct over 1" is the same 25-count fabric stitched over one thread, for fine detail). The finished size
-   shows below, in inches and centimetres.
+3. Choose your fabric under **Fabric type**, then its **Count** (how many holes or
+   threads it has per inch; 14 ct is the most common Aida). Every count sold is there:
+
+   | Fabric type | Counts |
+   |---|---|
+   | Aida (including Extra Fine, Rustico, Vintage and Fiddler's Cloth) | 6, 8, 11, 14, 16, 18, 20 |
+   | Hardanger | 22 |
+   | Evenweave (Lugana, Linda, Jobelan, Brittney, Murano) | 20, 25, 27, 28, 30, 32, 36 |
+   | Linen (Dublin, Cashel, Belfast, Edinburgh, Newcastle) | 25, 28, 30, 32, 35, 36, 40, 46 |
+   | Plastic canvas | 7, 10, 14 |
+   | Perforated paper | 14, 18 |
+   | Waste canvas | 10, 14, 16 |
+   | Binca | 6 |
+   | Klostern | 7 |
+
+   For Evenweave, Linen and Hardanger, also pick **Over 2 threads** (the usual way: 28
+   ct over 2 is the same size as 14 ct Aida) or **Over 1 thread** (fine detail). The
+   finished size shows below, in inches and centimetres.
 4. Pick one of the three suggested fabrics. Each says why it's suggested. A warning
    shows when much of the picture is close to the fabric colour (hard to see).
-   **Or choose another fabric** lists every fabric.
+   **Or choose another fabric** lists every fabric colour, with the colours made for
+   your fabric type first.
 5. Tap **Make 3 versions**. It takes a few seconds.
 
 ## 3. Pick a version

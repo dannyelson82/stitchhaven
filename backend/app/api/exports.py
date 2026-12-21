@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import UserDep
+from app.create.fabric_kinds import describe
 from app.db import get_session
 from app.exports.chart_pdf import PdfOptions, chart_pdf
 from app.exports.common import thread_rows
@@ -51,8 +52,9 @@ def _waste(session: Session, owner_id: str) -> float:
 def _fabric(pattern: Pattern) -> str | None:
     parts = [p for p in (pattern.fabric_name,) if p]
     if pattern.fabric_count:
+        # StitchHaven: say the kind of fabric too ("28 count evenweave over two").
         parts.insert(
-            0, f"{pattern.fabric_count} count" + (" over two" if pattern.fabric_over_two else "")
+            0, describe(pattern.fabric_type, pattern.fabric_count, pattern.fabric_over_two)
         )
     return ", ".join(parts) or None
 

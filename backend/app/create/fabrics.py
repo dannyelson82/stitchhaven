@@ -16,7 +16,6 @@ import numpy as np
 from app.create.lab import Array, delta_e_2000, srgb8_to_lab
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "fabrics.csv"
-COUNTS = (11, 14, 16, 18, 22, 25, 28, 32)
 
 
 @dataclass(frozen=True)

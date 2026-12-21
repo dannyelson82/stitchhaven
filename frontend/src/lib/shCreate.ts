@@ -79,6 +79,8 @@ export interface VersionRequest {
   fabric_id: string;
   count: number;
   over_two: boolean;
+  /** StitchHaven: the kind of fabric (see fetchFabricKinds). */
+  fabric_kind?: string;
   remove_background: boolean;
   outlines: boolean;
   /** StitchHaven: a chosen height (the picture is trimmed to fit); null: its shape. */
@@ -143,3 +145,15 @@ export const startStitching = (
     method: "POST",
     body: JSON.stringify({ name }),
   });
+
+/** StitchHaven: a kind of fabric (Aida, evenweave, linen, ...) and its counts. */
+export interface FabricKind {
+  id: string;
+  name: string;
+  counts: number[];
+  over_two: "never" | "optional" | "usual";
+  default_count: number;
+}
+
+export const fetchFabricKinds = (): Promise<FabricKind[]> =>
+  json("/create/fabric-kinds");
