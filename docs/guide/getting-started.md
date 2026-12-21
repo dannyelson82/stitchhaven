@@ -43,7 +43,7 @@ first, longer each time). Wait for the time shown, then try again.
 ## Language
 
 StitchHaven is in English. To use it in French: **Settings** → **Language**, then tap
-French. Each device remembers its own choice.
+**Français**. Each device remembers its own choice.
 
 ## More people
 
