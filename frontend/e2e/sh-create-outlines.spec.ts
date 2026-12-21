@@ -63,3 +63,54 @@ test("a drawing's outlines become backstitch", async ({ page }) => {
     fullPage: true,
   });
 });
+
+test("stitches across, down and the number of colours can be chosen", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Create" })
+    .or(page.getByRole("navigation").getByRole("link", { name: "Create" }))
+    .first()
+    .click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "Shapes.png",
+    mimeType: "image/png",
+    buffer: await drawCartoon(page), // 400 × 300
+  });
+  await expect(page.locator(".sh-crop img")).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // Keeping the shape: 100 down makes 133 across.
+  await page.getByRole("spinbutton", { name: "Stitches down" }).fill("100");
+  await expect(page.getByText("133 × 100 stitches")).toBeVisible();
+
+  // Any size: the picture is trimmed, never stretched.
+  await page
+    .getByRole("switch", { name: "Keep the picture's shape" })
+    .uncheck();
+  await page.getByRole("spinbutton", { name: "Stitches across" }).fill("80");
+  await page.getByRole("spinbutton", { name: "Stitches down" }).fill("80");
+  await expect(page.getByText("80 × 80 stitches")).toBeVisible();
+  await expect(page.getByText(/trimmed evenly at two edges/)).toBeVisible();
+
+  await page
+    .getByRole("switch", { name: "Choose the number of colours" })
+    .check();
+  await page.getByRole("spinbutton", { name: "Colours (at most)" }).fill("3");
+  await page.screenshot({
+    path: "test-results/sh-create-size-colours.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Make 3 versions" }).click();
+  const versions = page
+    .getByRole("radiogroup", { name: "Pick a version" })
+    .getByRole("radio");
+  await expect(versions).toHaveCount(3, { timeout: 60_000 });
+  await expect(page.getByText(/· 80 × 80 stitches ·/)).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await expect(versions.nth(i)).toContainText(/[23] colours/);
+  }
+});

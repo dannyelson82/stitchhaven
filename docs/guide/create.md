@@ -17,14 +17,22 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
 
 ## 2. Size and fabric
 
-1. Move the **Width** slider. The chart size in stitches shows next to it.
-2. Choose the **Stitches per inch** of your fabric (14 ct is the most common Aida; "28
+1. Move the **Width** slider, or type the size in **Stitches across** and **Stitches
+   down**. While **Keep the picture's shape** is on, changing one changes the other.
+   To pick both yourself (for example a square), turn **Keep the picture's shape**
+   off: the picture is then trimmed evenly at two edges to fit. It is never
+   stretched.
+2. To pick how many colours to use, turn on **Choose the number of colours** and type
+   a number in **Colours (at most)**. Every version uses up to that many. A picture
+   with few different colours (a snowy photo, say) may use fewer. Leave it off and
+   each version picks its own number.
+3. Choose the **Stitches per inch** of your fabric (14 ct is the most common Aida; "28
    ct over 2" is evenweave or linen stitched over two threads). The finished size
    shows below, in inches and centimetres.
-3. Pick one of the three suggested fabrics. Each says why it's suggested. A warning
+4. Pick one of the three suggested fabrics. Each says why it's suggested. A warning
    shows when much of the picture is close to the fabric colour (hard to see).
    **Or choose another fabric** lists every fabric.
-4. Tap **Make 3 versions**. It takes a few seconds.
+5. Tap **Make 3 versions**. It takes a few seconds.
 
 ## 3. Pick a version
 

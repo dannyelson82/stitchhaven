@@ -202,3 +202,13 @@ def test_spots_kept_on_purpose_are_not_counted_as_confetti() -> None:
     r = report(grid, kept=kept)
     assert (r.lone_stitches, r.kept_spots) == (1, 2)
     assert report(grid).lone_stitches == 3
+
+
+def test_fit_trims_evenly_and_never_stretches() -> None:
+    from app.create.image import fit
+
+    image = Image.new("RGB", (400, 200))
+    assert fit(image, 100, 100).size == (200, 200)
+    assert fit(image, 100, 200).size == (100, 200)
+    assert fit(image, 200, 50).size == (400, 100)
+    assert fit(image, 120, 60) is image

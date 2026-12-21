@@ -24,7 +24,10 @@ join their surroundings (ΔE 8 rule); faces found with YuNet on the CPU
 protected features and matched pupils; optional **Add outlines (backstitch)**
 (`app/create/backstitch.py`); lone stitches kept on purpose are reported apart. Tests:
 `tests/test_create_polish.py`, `tests/test_create_api.py`,
-`e2e/sh-create-outlines.spec.ts`.
+`e2e/sh-create-outlines.spec.ts`. Owner's follow-up the same day: the size step now
+takes **Stitches across** and **Stitches down** (with **Keep the picture's shape** off,
+the picture is trimmed to fit, never stretched; `image.fit`) and **Choose the number of
+colours** (every version up to that many; `max_colours`).
 
 Classic, owner's pictures (lone % counting kept spots, faces found):
 | Picture | Size | Colours | Lone % | Faces |

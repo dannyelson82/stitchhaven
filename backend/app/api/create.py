@@ -18,7 +18,7 @@ import io
 import json
 import shutil
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Annotated, Literal
 
 import numpy as np
@@ -37,7 +37,15 @@ from app.config import get_settings
 from app.create.backstitch import with_outlines
 from app.create.fabrics import COUNTS, Fabric, fabric, fabrics, finished_size, suggest
 from app.create.faces import detect_faces
-from app.create.image import Crop, ImageError, background_mask, crop, load_rgb, prepared_lab
+from app.create.image import (
+    Crop,
+    ImageError,
+    background_mask,
+    crop,
+    fit,
+    load_rgb,
+    prepared_lab,
+)
 from app.create.lab import delta_e_2000
 from app.create.pipeline import CatalogueThread, Conversion, PaletteColour, convert, fix_confetti
 from app.create.presets import PRESETS, stronger
@@ -56,6 +64,7 @@ router = APIRouter(prefix="/create", tags=["create"])
 
 PresetName = Literal["beginner", "classic", "detailed", "pixel"]
 MIN_SIDE, MAX_SIDE = 20, 500
+MIN_COLOURS, MAX_COLOURS = 2, 100
 
 
 class DesignOut(BaseModel):
@@ -76,6 +85,13 @@ class CropIn(BaseModel):
 class SizeIn(BaseModel):
     crop: CropIn = CropIn(x=0, y=0, w=1, h=1)
     width: int = Field(100, ge=MIN_SIDE, le=MAX_SIDE)
+    height: int | None = Field(
+        None,
+        ge=MIN_SIDE,
+        le=MAX_SIDE,
+        description="StitchHaven: a chosen height; the picture is trimmed to fit. "
+        "Left out: the picture's own shape.",
+    )
 
 
 class FabricOut(BaseModel):
@@ -103,6 +119,13 @@ class VersionsIn(SizeIn):
     count: int = Field(14, description="Fabric count (stitches or threads per inch).")
     over_two: bool = False
     remove_background: bool = False
+    max_colours: int | None = Field(
+        None,
+        ge=MIN_COLOURS,
+        le=MAX_COLOURS,
+        description="StitchHaven: at most this many colours in every version. "
+        "Left out: each version's own number.",
+    )
     outlines: bool = Field(
         False, description="StitchHaven (ADR 0025): backstitch the picture's ink outlines."
     )
@@ -261,12 +284,20 @@ def list_fabrics() -> list[FabricOut]:
     return [_fabric_out(f) for f in fabrics()]
 
 
+def _sized(design: Design, body: SizeIn) -> tuple[Image.Image, int]:
+    """The cropped picture and the chart height. StitchHaven: with a chosen height, the
+    picture is trimmed to the chosen shape instead of being stretched."""
+    image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
+    if body.height is not None:
+        return fit(image, body.width, body.height), body.height
+    return image, max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
+
+
 def _small_lab(
     design: Design, body: SizeIn, preset_name: str = "classic"
 ) -> tuple[np.ndarray[tuple[int, ...], np.dtype[np.float64]], int]:
     p = PRESETS[preset_name]
-    image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
-    height = max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
+    image, height = _sized(design, body)
     lab = prepared_lab(
         image,
         body.width,
@@ -447,6 +478,8 @@ def make_versions(
     settings: dict[str, object] = {
         "crop": body.crop.model_dump(),
         "width": body.width,
+        "height": body.height,
+        "max_colours": body.max_colours,
         "fabric_id": chosen.id,
         "count": body.count,
         "over_two": body.over_two,
@@ -455,14 +488,15 @@ def make_versions(
     }
     out = []
     try:
-        image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
+        image, height = _sized(design, body)
     except ImageError as exc:
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
-    height = max(MIN_SIDE, min(MAX_SIDE, round(body.width * image.size[1] / image.size[0])))
     # StitchHaven (ADR 0025): faces get their eyes and skin shades kept.
     faces = detect_faces(image, body.width, height)
     for name in dict.fromkeys(body.presets):
         p = PRESETS[name]
+        if body.max_colours is not None and not p.pixel_art:
+            p = replace(p, max_colours=body.max_colours)  # StitchHaven: chosen colours
         lab = prepared_lab(
             image,
             body.width,

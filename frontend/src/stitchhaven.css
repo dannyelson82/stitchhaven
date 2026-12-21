@@ -649,6 +649,15 @@
   gap: 6px;
   font-size: 14px;
 }
+.sh-create-size {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 8px;
+}
+.sh-create-size > span {
+  padding-bottom: 12px;
+}
 .sh-create-switch {
   display: flex;
   align-items: center;

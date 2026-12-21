@@ -108,3 +108,24 @@ def test_outlines_and_faces_reach_the_chart(client: TestClient) -> None:
     ).json()
     grid = client.get(f"/api/patterns/{started['pattern_id']}/grid").json()
     assert len(grid["backstitch"]) == len(classic["backstitch"])
+
+
+def test_a_chosen_size_and_number_of_colours(client: TestClient) -> None:
+    """StitchHaven: stitches across and down can both be chosen (the picture is trimmed,
+    never stretched), and so can the number of colours."""
+    design = _upload(client)  # 640 × 512
+    size = client.post(
+        f"/api/create/designs/{design}/fabrics", json={"width": 60, "height": 60}
+    ).json()
+    assert (size["width"], size["height"]) == (60, 60)
+    versions = client.post(
+        f"/api/create/designs/{design}/versions",
+        json={"width": 60, "height": 90, "max_colours": 4},
+    ).json()
+    assert all((v["width"], v["height"]) == (60, 90) for v in versions)
+    assert all(v["report"]["colours"] <= 4 for v in versions)
+    assert max(v["report"]["colours"] for v in versions) == 4
+    refused = client.post(
+        f"/api/create/designs/{design}/versions", json={"width": 60, "max_colours": 1}
+    )
+    assert refused.status_code == 422

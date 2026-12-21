@@ -61,6 +61,45 @@ function Steps({ step }: { step: Step }) {
   );
 }
 
+/** StitchHaven: a whole-number box that only passes on values in range, so typing
+ * "1" on the way to "120" doesn't resize the chart. */
+function NumberBox({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  return (
+    <label className="sh-create-field">
+      {label}
+      <input
+        className="input num"
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          const next = Number(event.target.value);
+          if (Number.isInteger(next) && next >= min && next <= max)
+            onChange(next);
+        }}
+        onBlur={() => setDraft(String(value))}
+      />
+    </label>
+  );
+}
+
 /** Step 1: drag on the picture to crop it. */
 function CropBox({
   src,
@@ -167,6 +206,10 @@ function Preview({
   return <canvas ref={ref} className="sh-version-preview" aria-hidden="true" />;
 }
 
+// The server's limits (MIN_SIDE, MAX_SIDE in backend/app/api/create.py).
+const MIN_SIDE = 20;
+const MAX_SIDE = 500;
+
 const PRESET_NAME: Record<string, TranslationKey> = {
   beginner: "sh.create.preset.beginner",
   classic: "sh.create.preset.classic",
@@ -230,6 +273,11 @@ export function ShCreateScreen({
   const [outlines, setOutlines] = useState(false);
   const [width, setWidth] = useState(120);
   const [height, setHeight] = useState<number | null>(null);
+  // StitchHaven: a chosen size and number of colours.
+  const [keepShape, setKeepShape] = useState(true);
+  const [chosenHeight, setChosenHeight] = useState(100);
+  const [chooseColours, setChooseColours] = useState(false);
+  const [colours, setColours] = useState(25);
   const [countIndex, setCountIndex] = useState(1);
   const [fabricId, setFabricId] = useState("antique-white-aida");
   const [suggestions, setSuggestions] = useState<FabricSuggestion[]>([]);
@@ -250,7 +298,7 @@ export function ShCreateScreen({
   useEffect(() => {
     if (step !== 2 || design === null) return;
     const id = window.setTimeout(() => {
-      suggestFabrics(design.id, crop, width)
+      suggestFabrics(design.id, crop, width, keepShape ? null : chosenHeight)
         .then((out) => {
           setHeight(out.height);
           setSuggestions(out.suggestions);
@@ -265,7 +313,7 @@ export function ShCreateScreen({
     }, 300);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, design, crop, width]);
+  }, [step, design, crop, width, keepShape, chosenHeight]);
 
   const fabric = allFabrics.find((f) => f.id === fabricId);
   const version = versions.find((v) => v.preset === selected) ?? versions[0];
@@ -453,11 +501,83 @@ export function ShCreateScreen({
               min={40}
               max={300}
               step={2}
-              value={width}
+              value={Math.min(300, Math.max(40, width))}
               aria-label={t("sh.create.width")}
               onChange={(event) => setWidth(Number(event.target.value))}
             />
           </label>
+          <div className="sh-create-size">
+            <NumberBox
+              label={t("sh.create.across")}
+              value={width}
+              min={MIN_SIDE}
+              max={MAX_SIDE}
+              onChange={setWidth}
+            />
+            <span aria-hidden="true">×</span>
+            <NumberBox
+              label={t("sh.create.down")}
+              value={keepShape ? (height ?? 0) : chosenHeight}
+              min={MIN_SIDE}
+              max={MAX_SIDE}
+              onChange={(value) => {
+                if (keepShape) {
+                  const shape =
+                    (crop.w * design.image_width) /
+                    (crop.h * design.image_height);
+                  setWidth(
+                    Math.min(
+                      MAX_SIDE,
+                      Math.max(MIN_SIDE, Math.round(value * shape)),
+                    ),
+                  );
+                } else {
+                  setChosenHeight(value);
+                }
+              }}
+            />
+          </div>
+          <label className="sh-create-switch">
+            {t("sh.create.keepShape")}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={keepShape}
+              onChange={(event) => {
+                setKeepShape(event.target.checked);
+                if (!event.target.checked && height !== null)
+                  setChosenHeight(height);
+              }}
+            />
+          </label>
+          {!keepShape && (
+            <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+              {t("sh.create.trimmed")}
+            </p>
+          )}
+          <label className="sh-create-switch">
+            {t("sh.create.chooseColours")}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={chooseColours}
+              onChange={(event) => setChooseColours(event.target.checked)}
+            />
+          </label>
+          {chooseColours && (
+            <>
+              <NumberBox
+                label={t("sh.create.colours")}
+                value={colours}
+                min={2}
+                max={100}
+                onChange={setColours}
+              />
+              <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
+                {t("sh.create.coloursHint")}
+              </p>
+            </>
+          )}
           <div className="text-muted" style={{ fontSize: 13 }}>
             {t("sh.create.fabricCount")}
           </div>
@@ -566,6 +686,8 @@ export function ShCreateScreen({
                       over_two: count.overTwo,
                       remove_background: removeBackground,
                       outlines,
+                      height: keepShape ? null : chosenHeight,
+                      max_colours: chooseColours ? colours : null,
                     }),
                   );
                   setSelected("classic");
