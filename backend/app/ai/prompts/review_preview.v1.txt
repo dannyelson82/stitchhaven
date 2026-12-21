@@ -1,0 +1,14 @@
+The first image is a picture. The second image is a cross-stitch chart made from it: each small square is one stitch. Squares in the fabric colour are left unstitched.
+
+Chart facts: {width} × {height} stitches, {colours} thread colours, on {fabric} ({count} count), finished size {inches}. Faces found: {faces}. Backstitch outlines: {outlines}.
+
+Compare the chart with the picture as an experienced cross-stitch designer would. Give up to 5 short, practical suggestions for making the chart look more like the picture or easier to stitch. Only mention real problems you can see, such as:
+- a colour that looks clearly wrong (say which part and which way it should go: lighter, darker, warmer, cooler);
+- a detail that is lost (eyes, a mouth, outlines, a small important shape);
+- an area that is noisy with scattered single stitches;
+- background that distracts from the subject;
+- the subject being too small to read. Only suggest a bigger size when the main subject is less than about 40 stitches across, and then name a width in stitches.
+
+Do not suggest fonts, effects, glitter or anything a stitcher cannot do with whole cross stitches and backstitch. If the chart already looks good, give fewer suggestions or none.
+
+For "area", use the part of the picture the suggestion is about. Write "suggestion" in {language}, in plain words, at most 30 words.

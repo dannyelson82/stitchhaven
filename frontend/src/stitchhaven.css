@@ -1085,3 +1085,41 @@ button.sh-editor-swatch { flex: none; padding: 0; cursor: pointer; }
 .sh-parts-map-label { fill: var(--text, #222); font-weight: 700; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #fff; stroke-width: 0.6; }
 .sh-parts-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .sh-parts-arrows { display: flex; gap: 4px; }
+
+/* StitchHaven (ADR 0026): AI suggestions. */
+.sh-ai-suggestions {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--color-border, #c9c3b6);
+}
+.sh-ai-suggestions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.sh-ai-suggestions li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+.sh-ai-area {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 8px);
+  gap: 2px;
+  margin-top: 3px;
+}
+.sh-ai-area > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--color-border, #d8d2c4);
+}
+.sh-ai-area > span[data-on="true"] {
+  background: var(--color-accent, #10776d);
+}

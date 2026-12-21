@@ -20,6 +20,8 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 
+from app.api.ai import admin_router as ai_admin_router  # StitchHaven (ADR 0026)
+from app.api.ai import router as ai_router  # StitchHaven (ADR 0026)
 from app.api.auth import router as auth_router
 from app.api.backup import router as backup_router
 from app.api.comfort import router as comfort_router
@@ -187,6 +189,8 @@ def create_app() -> FastAPI:
     app.include_router(photo_key_router, prefix="/api", dependencies=protected)
     app.include_router(photo_groups_router, prefix="/api", dependencies=protected)
     app.include_router(photo_parts_router, prefix="/api", dependencies=protected)
+    app.include_router(ai_router, prefix="/api", dependencies=protected)
+    app.include_router(ai_admin_router, prefix="/api", dependencies=[Depends(require_admin)])
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

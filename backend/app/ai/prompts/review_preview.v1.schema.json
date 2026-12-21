@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "suggestions": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {"type": "string", "enum": ["colour", "detail", "noise", "background", "size", "outline", "other"]},
+          "area": {"type": "string", "enum": ["whole", "top_left", "top", "top_right", "left", "centre", "right", "bottom_left", "bottom", "bottom_right"]},
+          "suggestion": {"type": "string"}
+        },
+        "required": ["kind", "area", "suggestion"]
+      }
+    }
+  },
+  "required": ["suggestions"]
+}
