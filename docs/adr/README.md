@@ -23,6 +23,7 @@
 | [0019](0019-flosscross-picture-symbols.md) | Older FlossCross charts with picture symbols |
 | [0020](0020-colour-squares-pdf.md) | PDF charts drawn as coloured squares with a colour key |
 | [0021](0021-table-key-charts-and-blends.md) | Charts with a table key, blends in the import |
+| [0022](0022-reading-the-key-in-photos.md) | Reading the chart's key in photos and scans |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.

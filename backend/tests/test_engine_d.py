@@ -34,6 +34,16 @@ def _wrong(truth: NDArray[np.int64], found: NDArray[np.int64]) -> int:
     return int((predicted != truth).sum())
 
 
+def _codes(truth: NDArray[np.int64], found: NDArray[np.int64], result: Any) -> dict[str, int]:
+    """How many palette entries got the right thread number from the key."""
+    tally = {"right": 0, "wrong": 0, "empty": 0}
+    for index, entry in enumerate(result.palette, start=1):
+        values, counts = np.unique(truth[found == index], return_counts=True)
+        real = THREADS[int(values[np.argmax(counts)]) - 1][0]
+        tally["empty" if not entry.code else "right" if entry.code == real else "wrong"] += 1
+    return tally
+
+
 def _read(synth: Synth) -> tuple[Any, NDArray[np.int64]]:
     result = detect_engine_d_image(np.asarray(synth.image, dtype=np.uint8))
     assert result is not None
@@ -52,9 +62,13 @@ def test_symbol_and_colour_charts_are_read_exactly(style: str, photo: bool) -> N
     assert (result.rows, result.columns) == chart.shape
     assert len(result.palette) == 10
     assert _wrong(chart, found) == 0
-    assert all(entry.code == "" and entry.symbol_svg for entry in result.palette)
+    assert all(entry.symbol_svg for entry in result.palette)
+    # The page's key gives every group its thread (ADR 0022).
+    assert _codes(chart, found, result) == {"right": 10, "wrong": 0, "empty": 0}
     codes = {w.code for w in result.warnings}
     assert ("detection.d_page_straightened" in codes) == photo
+    assert "detection.d_key_read" in codes
+    assert "detection.d_symbols_need_threads" not in codes
 
 
 def test_a_different_photo_and_chart_size() -> None:
