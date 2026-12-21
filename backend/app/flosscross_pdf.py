@@ -43,6 +43,8 @@ from app.type_a import (
 
 MIN_GRID_SYMBOLS = 100
 MIN_PAGE_SYMBOLS = 10
+MIN_KEY_PAGE_GRID = 20
+"""A key page holds a whole chart too only with a grid at least this many squares."""
 """A grid page of a chart in the symbol font can be a narrow strip (the last columns):
 fewer symbols, but it still needs a lattice and ruler numbers."""
 """A page with fewer squares of the symbol font isn't a grid page."""
@@ -57,6 +59,22 @@ _NUMBER_RE = re.compile(
 )
 _WHITE = {"blank": "blanc", "white": "blanc"}
 """DMC's white is "blanc"; FlossCross has written it "BLANK", others "White"."""
+
+
+@dataclass(frozen=True)
+class _SymbolFonts:
+    """The chart's symbol font, and any other font used only for single symbols (a
+    chart can write one symbol in a second font: Cross Stitch Pro's "#")."""
+
+    main: str
+    others: frozenset[str] = frozenset()
+
+    def __contains__(self, font: object) -> bool:
+        return font == self.main or font in self.others
+
+    def glyph(self, font: str, code: int) -> int | str:
+        """A symbol's identity: its glyph id, with the font's name in any other font."""
+        return code if font == self.main else f"{font}:{code}"
 
 
 @dataclass
@@ -118,8 +136,22 @@ def detect_symbol_key_chart(pdf_path: Path) -> TypeAResult | None:
 
 def _read(document: Any) -> TypeAResult | None:
     traces = [page.get_texttrace() for page in document]
-    symbol_font = _symbol_font(traces)
+    main_font = _symbol_font(traces)
     key_pages = [i for i, page in enumerate(document) if _is_key_page(page)]
+    # A key running onto the next page, without its headings there.
+    for i in list(key_pages):
+        if i + 1 < len(document) and i + 1 not in key_pages:
+            following = document[i + 1]
+            if (
+                sum(w[4] == "DMC" for w in following.get_text("words")) >= 2
+                and _lattice(following, i + 2) is None
+            ):
+                key_pages.append(i + 1)
+    symbol_font = (
+        _SymbolFonts(main_font, _other_symbol_fonts(traces, main_font, key_pages))
+        if main_font
+        else None
+    )
     # Each grid page with its squares: (box, symbol).
     grid_pages: list[tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]]] = []
     key_rows: list[_KeyRow] = []
@@ -133,21 +165,36 @@ def _read(document: Any) -> TypeAResult | None:
                 else _key_rows(document[i], traces[i], symbol_font)
             )
         ]
+        if not key_rows:
+            key_rows = [row for page in document for row in _picture_column_rows(page)]
         for i, page in enumerate(document):
-            if i in key_pages:
-                continue
+            # A key page is a chart page too when it also holds a whole grid of symbols
+            # (a one-page chart with its key beside it).
+            whole_grid = i in key_pages or any(
+                row.location.page_number == i + 1 for row in key_rows
+            )
             # One square per character: FlossCross writes one per piece of text, a PDF
             # re-saved by text recognition writes runs of them.
             squares: list[tuple[tuple[float, ...], int | str]] = [
-                (tuple(float(v) for v in char[3]), int(char[1]))
+                (tuple(float(v) for v in char[3]), symbol_font.glyph(span["font"], int(char[1])))
                 for span in traces[i]
-                if span["font"] == symbol_font
+                if span["font"] in symbol_font
                 for char in span["chars"]
                 if char[0] != 32
             ]
-            if len(squares) < MIN_PAGE_SYMBOLS:
+            if len(squares) < (MIN_GRID_SYMBOLS if whole_grid else MIN_PAGE_SYMBOLS):
                 continue
             grid = _lattice(page, i + 1)
+            if grid is not None and whole_grid:
+                if min(grid.columns, grid.rows) < MIN_KEY_PAGE_GRID:
+                    continue
+                # Only the squares on the grid: not the key's own symbols beside it.
+                squares = [
+                    (box, glyph)
+                    for box, glyph in squares
+                    if grid.x0 <= (box[0] + box[2]) / 2 <= grid.x0 + grid.columns * grid.pitch_x
+                    and grid.y0 <= (box[1] + box[3]) / 2 <= grid.y0 + grid.rows * grid.pitch_y
+                ]
             if grid is not None:
                 _cover(grid, squares)
                 grid_pages.append((grid, squares))
@@ -304,20 +351,86 @@ def _picture_grid(
 ) -> tuple[_GridPage, list[tuple[tuple[float, ...], int | str]]] | None:
     """A grid page drawn as one picture per square: the lattice is where they sit."""
     pictures = _square_pictures(page)
-    if len(pictures) < MIN_GRID_SYMBOLS:
+    if len(pictures) < MIN_PAGE_SYMBOLS:
         return None
     pitch = statistics.median(p["bbox"][2] - p["bbox"][0] for p in pictures)
-    x0 = min(p["bbox"][0] for p in pictures)
-    y0 = min(p["bbox"][1] for p in pictures)
-    columns = round((max(p["bbox"][2] for p in pictures) - x0) / pitch)
-    rows = round((max(p["bbox"][3] for p in pictures) - y0) / pitch)
-    grid = _GridPage(
-        number=number, x0=x0, y0=y0, pitch_x=pitch, pitch_y=pitch, columns=columns, rows=rows
-    )
     squares: list[tuple[tuple[float, ...], int | str]] = [
         (tuple(float(v) for v in p["bbox"]), fingerprints(p["xref"])) for p in pictures
     ]
+    x0 = min(p["bbox"][0] for p in pictures)
+    y0 = min(p["bbox"][1] for p in pictures)
+    x1 = max(p["bbox"][2] for p in pictures)
+    y1 = max(p["bbox"][3] for p in pictures)
+    # The drawn grid, when it holds every stitch and more: the stitches may start well
+    # inside it, and the ruler numbers sit along the grid's edge, not the stitches'.
+    # (When the stitches fill the page, they place the grid exactly by themselves.)
+    lattice = _lattice(page, number)
+    if (
+        lattice is not None
+        and abs(lattice.pitch_x - pitch) < LATTICE_TOLERANCE * pitch
+        and lattice.x0 <= x0 + pitch / 2
+        and lattice.y0 <= y0 + pitch / 2
+        and lattice.x0 + lattice.columns * lattice.pitch_x >= x1 - pitch / 2
+        and lattice.y0 + lattice.rows * lattice.pitch_y >= y1 - pitch / 2
+    ):
+        # Drawn grid lines show it's a chart page, even with few stitches on it (the
+        # chart's last rows).
+        return lattice, squares
+    if len(pictures) < MIN_GRID_SYMBOLS:
+        return None
+    columns = round((x1 - x0) / pitch)
+    rows = round((y1 - y0) / pitch)
+    grid = _GridPage(
+        number=number, x0=x0, y0=y0, pitch_x=pitch, pitch_y=pitch, columns=columns, rows=rows
+    )
     return grid, squares
+
+
+def _picture_column_rows(page: Any) -> list[_KeyRow]:
+    """A key headed "DMC | Anchor | Stitch Count" (no "Symbol" heading), each row's
+    symbol shown as a small picture left of its DMC number. The pictures are paired
+    with the chart's symbols by how they look (`_match_shapes`)."""
+    words = page.get_text("words")
+    heads = [w for w in words if w[4] == "DMC"]
+    others = {w[4] for w in words}
+    if not heads or not ({"Anchor", "Count"} & others):
+        return []
+    pictures = [
+        info
+        for info in page.get_image_info()
+        if 6 < info["bbox"][2] - info["bbox"][0] < 30 and 6 < info["bbox"][3] - info["bbox"][1] < 30
+    ]
+    rows: list[_KeyRow] = []
+    for head in heads:
+        if not any(
+            abs(w[1] - head[1]) < 2 and w[4] in ("Anchor", "Stitch", "Count") for w in words
+        ):
+            continue  # "DMC" in a sentence, not a column heading.
+        column = [w for w in words if abs(w[0] - head[0]) < 12 and w[1] > head[3]]
+        for info in pictures:
+            x0, y0, x1, y1 = (float(v) for v in info["bbox"])
+            if not (x1 <= head[0] and head[0] - x1 < 40 and y0 > head[3]):
+                continue
+            middle = (y0 + y1) / 2
+            number = next(
+                (w[4] for w in column if abs((w[1] + w[3]) / 2 - middle) < (y1 - y0) / 2), None
+            )
+            if number is None or _NUMBER_RE.match(number) is None:
+                continue
+            code = _WHITE.get(number.lower(), number)
+            rows.append(
+                _KeyRow(
+                    glyph=f"picture:{page.number}:{x0:.1f}:{y0:.1f}",
+                    brand="DMC",
+                    code=code,
+                    name=_thread_name("DMC", code),
+                    location=SymbolGlyphLocation(
+                        page_number=page.number + 1, bbox=(x0, y0, x1, y1)
+                    ),
+                )
+            )
+    rows.sort(key=lambda row: row.location.bbox[1])
+    return rows
 
 
 def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
@@ -367,15 +480,50 @@ def _picture_key_rows(page: Any, fingerprints: _Fingerprints) -> list[_KeyRow]:
     return rows
 
 
+def _symbol_like(span: dict[str, Any]) -> bool:
+    """A piece of text that can be symbols: no spaces (one symbol each in FlossCross,
+    runs of them in a PDF re-saved by text recognition), or single characters with
+    spaces between them (MacStitch's "c c I c"). Sentences have words."""
+    codes = [char[0] for char in span["chars"]]
+    if 32 not in codes:
+        return True
+    return all(len(word) == 1 for word in "".join(map(chr, codes)).split())
+
+
+def _other_symbol_fonts(
+    traces: list[list[dict[str, Any]]], main: str, key_pages: list[int]
+) -> frozenset[str]:
+    """Other fonts that look like symbols: used both in the key and on the chart, only
+    in text that can be symbols (`_symbol_like`; sentences and page headings aren't),
+    and not a ruler's font (several of 10, 20, 30, …). A chart's label written without
+    spaces ("centralline") isn't in the key."""
+    rejected: set[str] = set()
+    tens: dict[str, set[int]] = {}
+    in_key: set[str] = set()
+    on_chart: set[str] = set()
+    for number, trace in enumerate(traces):
+        for span in trace:
+            text = "".join(chr(c[0]) for c in span["chars"] if c[0] != 32)
+            if not text:
+                continue
+            if not _symbol_like(span):
+                rejected.add(span["font"])
+                continue
+            if text.isascii() and text.isdigit() and int(text) >= 10 and int(text) % 10 == 0:
+                tens.setdefault(span["font"], set()).add(int(text))
+            (in_key if number in key_pages else on_chart).add(span["font"])
+    rulers = {font for font, values in tens.items() if len(values) >= 3}
+    return frozenset((in_key & on_chart) - rejected - rulers - {main})
+
+
 def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
     """The font of the squares: the one with the most characters in pieces of text
-    without spaces (one symbol each in FlossCross, runs of them in a PDF re-saved by
-    text recognition; sentences have spaces)."""
+    that look like symbols (`_symbol_like`)."""
     counts: Counter[str] = Counter()
     for trace in traces:
         for span in trace:
-            if all(char[0] != 32 for char in span["chars"]):
-                counts[span["font"]] += len(span["chars"])
+            if _symbol_like(span):
+                counts[span["font"]] += sum(1 for char in span["chars"] if char[0] != 32)
     if not counts:
         return None
     font, count = counts.most_common(1)[0]
@@ -384,8 +532,11 @@ def _symbol_font(traces: list[list[dict[str, Any]]]) -> str | None:
 
 def _is_key_page(page: Any) -> bool:
     words = {w[4] for w in page.get_text("words")}
-    return ({"Symbol", "Number"} <= words and bool({"Name", "Color"} & words)) or _is_no_color_key(
-        words
+    return (
+        ({"Symbol", "Number"} <= words and bool({"Name", "Color"} & words))
+        or _is_no_color_key(words)
+        # MacStitch: "Number | Name", the symbol column without a heading.
+        or ({"Number", "Name", "DMC"} <= words and "Symbol" not in words)
     )
 
 
@@ -412,7 +563,9 @@ _OTHER_STITCHES = {"Back", "Straight", "French", "Bead", "Beads", "Knot", "Knots
 """Words in the title of a key table for stitches other than full crosses."""
 
 
-def _table_key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[_KeyRow]:
+def _table_key_rows(
+    page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts
+) -> list[_KeyRow]:
     """Rows of a table key, "Symbol | Strands | Type | Number | Color" (PCStitch's
     layout) or "Symbol | No. color | No. of threads". A page can have several tables,
     each under its own heading ("Floss Used for Full Stitches:", "Back Stitch."): only
@@ -482,7 +635,7 @@ def _table_section_rows(
     page: Any,
     words: list[Any],
     trace: list[dict[str, Any]],
-    symbol_font: str,
+    symbol_font: _SymbolFonts,
     heads: dict[str, Any],
     bottom: float,
     span_x: tuple[float, float] = (0.0, float("inf")),
@@ -497,9 +650,12 @@ def _table_section_rows(
     type_head = heads.get("Type")
     symbol_right = number_x - 2
     written: list[tuple[tuple[float, ...], int | str]] = [
-        (tuple(float(v) for v in span["bbox"]), span["chars"][0][1])
+        (
+            tuple(float(v) for v in span["bbox"]),
+            symbol_font.glyph(span["font"], span["chars"][0][1]),
+        )
         for span in trace
-        if span["font"] == symbol_font
+        if span["font"] in symbol_font
         and len(span["chars"]) == 1
         and heads["Symbol"][3] < span["bbox"][1] < bottom
         and span_x[0] <= span["bbox"][0] < min(span_x[1], symbol_right)
@@ -555,19 +711,19 @@ def _table_section_rows(
     return rows
 
 
-def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[_KeyRow]:
+def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts) -> list[_KeyRow]:
     """Each key row: a symbol of the chart's font, then on the same line (to its right)
     the thread number ("DMC 310") and its name."""
     lines: list[tuple[tuple[float, float, float, float], str]] = []
     for block in page.get_text("dict")["blocks"]:
         for line in block.get("lines", []):
-            spans = [s for s in line["spans"] if s["font"] != symbol_font and s["text"].strip()]
+            spans = [s for s in line["spans"] if s["font"] not in symbol_font and s["text"].strip()]
             if spans:
                 text = " ".join(s["text"].strip() for s in spans)
                 lines.append((tuple(line["bbox"]), text))
     rows = []
     for span in trace:
-        if span["font"] != symbol_font or len(span["chars"]) != 1:
+        if span["font"] not in symbol_font or len(span["chars"]) != 1:
             continue
         x0, y0, x1, y1 = (float(v) for v in span["bbox"])
         middle = (y0 + y1) / 2
@@ -579,16 +735,21 @@ def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: str) -> list[
         same_row.sort(key=lambda item: item[0][0])
         if len(same_row) < 2:
             continue
-        match = _NUMBER_RE.match(same_row[0][1])
+        texts = [t for _, t in same_row]
+        match = _NUMBER_RE.match(texts[0])
+        if match is None and len(texts) > 2:
+            # The brand and the number in columns of their own ("DMC" | "310").
+            texts = [f"{texts[0]} {texts[1]}", *texts[2:]]
+            match = _NUMBER_RE.match(texts[0])
         if match is None:
             continue
         brand = canonical_brand(match.group(1) or "DMC") or (match.group(1) or "")
         rows.append(
             _KeyRow(
-                glyph=span["chars"][0][1],
+                glyph=symbol_font.glyph(span["font"], span["chars"][0][1]),
                 brand=brand,
                 code=_WHITE.get(match.group(2).lower(), match.group(2)),
-                name=" ".join(t for _, t in same_row[1:]),
+                name=" ".join(texts[1:]),
                 location=SymbolGlyphLocation(page_number=page.number + 1, bbox=(x0, y0, x1, y1)),
             )
         )
@@ -675,6 +836,10 @@ def _lattice(page: Any, number: int) -> _GridPage | None:
     horizontal: Counter[float] = Counter()
     width, height = page.rect.width, page.rect.height
     for drawing in page.get_drawings():
+        if "s" not in (drawing.get("type") or "s"):
+            # A filled shape's edges (a coloured square behind a symbol) aren't grid
+            # lines: grid lines are drawn as strokes.
+            continue
         for item in drawing["items"]:
             if item[0] != "l":
                 continue
@@ -797,26 +962,58 @@ def _match_shapes(
     shapes = [row for row in key_rows if isinstance(row.glyph, str) and row.glyph in by_glyph]
     if not shapes:
         return
+    on_colour = any(str(row.glyph).startswith("picture:") for row in shapes)
     seen: dict[int | str, list[tuple[int, tuple[float, ...]]]] = {}
     for grid, squares in grid_pages:
         for box, glyph in squares:
             if glyph not in by_glyph and len(seen.setdefault(glyph, [])) < 5:
-                seen[glyph].append((grid.number - 1, box))
+                # On a coloured chart the whole square counts (its colour is a clue).
+                seen[glyph].append((grid.number - 1, _square_of(grid, box) if on_colour else box))
     if not seen:
         return
-    looks = {
-        row.glyph: _look(document[row.location.page_number - 1], row.location.bbox)
-        for row in shapes
-    }
-    candidates = {
-        glyph: [_look(document[page], box) for page, box in places]
-        for glyph, places in seen.items()
-    }
-    pairs = sorted(
-        (min(_difference(looks[row.glyph], other) for other in candidates[glyph]), row.glyph, glyph)
-        for row in shapes
-        for glyph in candidates
-    )
+    # Symbols shown as pictures sit on their thread's colour (so do the grid's): ink is
+    # what stands out from that background, and the background colour must agree too.
+    pairs: list[tuple[float, int | str, int | str]]
+    if on_colour:
+        coloured = {
+            row.glyph: _contrast_look(document[row.location.page_number - 1], row.location.bbox)
+            for row in shapes
+        }
+        grid_looks = {
+            glyph: [_contrast_look(document[page], box) for page, box in places]
+            for glyph, places in seen.items()
+        }
+        pairs = sorted(
+            (
+                min(
+                    _difference(coloured[row.glyph][0], other)
+                    + _colour_distance(coloured[row.glyph][1], colour) / COLOUR_WEIGHT
+                    for other, colour in grid_looks[glyph]
+                ),
+                row.glyph,
+                glyph,
+            )
+            for row in shapes
+            for glyph in grid_looks
+        )
+    else:
+        looks = {
+            row.glyph: _look(document[row.location.page_number - 1], row.location.bbox)
+            for row in shapes
+        }
+        candidates = {
+            glyph: [_look(document[page], box) for page, box in places]
+            for glyph, places in seen.items()
+        }
+        pairs = sorted(
+            (
+                min(_difference(looks[row.glyph], other) for other in candidates[glyph]),
+                row.glyph,
+                glyph,
+            )
+            for row in shapes
+            for glyph in candidates
+        )
     used_shapes: set[int | str] = set()
     used_glyphs: set[int | str] = set()
     for difference, shape, glyph in pairs:
@@ -825,6 +1022,11 @@ def _match_shapes(
         by_glyph[glyph] = by_glyph[shape]
         used_shapes.add(shape)
         used_glyphs.add(glyph)
+    # One key symbol and one grid symbol left over: they can only go together.
+    left_shapes = [row.glyph for row in shapes if row.glyph not in used_shapes]
+    left_glyphs = [glyph for glyph in seen if glyph not in used_glyphs]
+    if len(left_shapes) == 1 and len(left_glyphs) == 1:
+        by_glyph[left_glyphs[0]] = by_glyph[left_shapes[0]]
 
 
 MAX_SHAPE_DIFFERENCE = 0.25
@@ -848,6 +1050,57 @@ def _look(page: Any, box: tuple[float, ...]) -> list[bool]:
     return [v >= 128 for v in small.tobytes()]
 
 
+def _square_of(grid: _GridPage, box: tuple[float, ...]) -> tuple[float, ...]:
+    """The grid square a symbol sits in."""
+    column = ((box[0] + box[2]) / 2 - grid.x0) // grid.pitch_x
+    row = ((box[1] + box[3]) / 2 - grid.y0) // grid.pitch_y
+    x0, y0 = grid.x0 + column * grid.pitch_x, grid.y0 + row * grid.pitch_y
+    return (x0, y0, x0 + grid.pitch_x, y0 + grid.pitch_y)
+
+
+def _colour_distance(a: tuple[int, ...], b: tuple[int, ...]) -> float:
+    return float(sum((x - y) ** 2 for x, y in zip(a, b, strict=True)) ** 0.5)
+
+
+def _contrast_look(page: Any, box: tuple[float, ...]) -> tuple[list[bool], tuple[int, ...]]:
+    """Like `_look`, for a symbol on a coloured square: ink is what differs clearly
+    from the square's own background (the colour around its edge)."""
+    from PIL import Image, ImageChops
+
+    clip = pymupdf.Rect(*box)  # type: ignore[no-untyped-call]
+    scale = pymupdf.Matrix(8, 8)  # type: ignore[no-untyped-call]
+    pixmap = page.get_pixmap(matrix=scale, clip=clip, colorspace=pymupdf.csRGB)
+    image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+    width, height = image.size
+    inset = max(1, min(width, height) // 6)  # past the grid line on the edge
+    ring = [
+        image.getpixel((x, y))
+        for x in range(inset, width - inset)
+        for y in (inset, height - 1 - inset)
+    ] + [
+        image.getpixel((x, y))
+        for y in range(inset, height - inset)
+        for x in (inset, width - 1 - inset)
+    ]
+    if not ring:
+        return [False] * (_LOOK_SIZE * _LOOK_SIZE), (255, 255, 255)
+    background = tuple(sorted(channel)[len(channel) // 2] for channel in zip(*ring, strict=True))
+    inner = image.crop((inset, inset, width - inset, height - inset))
+    distance = ImageChops.difference(inner, Image.new("RGB", inner.size, background)).convert("L")
+    ink = distance.point(lambda v: 255 if v > CONTRAST else 0)
+    outline = ink.getbbox()
+    if outline is None:
+        return [False] * (_LOOK_SIZE * _LOOK_SIZE), background
+    small = ink.crop(outline).resize((_LOOK_SIZE, _LOOK_SIZE), Image.Resampling.BILINEAR)
+    return [v >= 128 for v in small.tobytes()], background
+
+
+CONTRAST = 60
+"""How far (grey levels) a pixel must be from a square's background to be ink."""
+COLOUR_WEIGHT = 400.0
+"""A colour difference this large (RGB distance) counts like a wholly different shape."""
+
+
 def _difference(a: list[bool], b: list[bool]) -> float:
     return sum(x != y for x, y in zip(a, b, strict=True)) / len(a)
 
@@ -862,28 +1115,41 @@ def _ruler_line(where: float, lines: int) -> int:
     return round(where)
 
 
-_STATED_SIZE = re.compile(r"(\d+)\s*w\s*[xX×]\s*(\d+)\s*h")
-"""The size a chart states, e.g. "116w X 154h Stitches" (PCStitch)."""
+_STATED_SIZE = re.compile(
+    r"(\d+)\s*w\s*[xX×]\s*(\d+)\s*h|(\d+)\s*[xX×]\s*(\d+)\s*stitches", re.IGNORECASE
+)
+"""The size a chart states: "116w X 154h Stitches" (PCStitch), "Design size: 200 x 200
+stitches" (FlossCross), "14 ct 181x225 Stitches" (MacStitch)."""
 
 
 def _stated_size(document: Any) -> tuple[int, int] | None:
     for page in document:
         found = _STATED_SIZE.search(page.get_text())
         if found:
-            return int(found.group(1)), int(found.group(2))
+            width, height = (g for g in found.groups() if g is not None)
+            return int(width), int(height)
     return None
 
 
 def _crop(cells: list[int], columns: int, rows: int, size: tuple[int, int]) -> list[int] | None:
-    """The cells cut to the stated size, or None if any stitch lies outside it (then
-    the stated size is wrong and the grid's own size stands)."""
+    """The cells cut to the stated size, or None if the stitches don't fit in it (then
+    the stated size is wrong and the grid's own size stands). The cut starts at the
+    top left, moved only as far as needed to hold every stitch (a design can count a
+    blank margin of its own in its size)."""
     width, height = size
     if width > columns or height > rows:
         return None
-    for index, value in enumerate(cells):
-        if value and (index % columns >= width or index // columns >= height):
-            return None
-    return [cells[r * columns + c] for r in range(height) for c in range(width)]
+    stitched = [index for index, value in enumerate(cells) if value]
+    if not stitched:
+        return None
+    left = min(index % columns for index in stitched)
+    right = max(index % columns for index in stitched)
+    top = min(index // columns for index in stitched)
+    bottom = max(index // columns for index in stitched)
+    if right - left + 1 > width or bottom - top + 1 > height:
+        return None
+    x, y = max(0, right - width + 1), max(0, bottom - height + 1)
+    return [cells[(y + r) * columns + x + c] for r in range(height) for c in range(width)]
 
 
 def _most_trusted(offsets: list[tuple[int, bool]]) -> int:
