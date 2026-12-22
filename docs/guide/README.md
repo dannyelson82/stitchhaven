@@ -18,8 +18,8 @@ app's help.
   printed page or a scan.
 - [Importing progress](importing-progress.md): copy finished stitches from a screenshot
   of another app or a photo of a highlighted paper chart.
-- [AI agents and scripts](agents.md): your own API key, so an assistant can work with
-  your charts.
+- [AI agents and scripts](agents.md): your own API key, and connecting an assistant
+  (MCP) that can make and edit charts.
 - [AI (optional)](ai.md): connect your own local AI server for suggestions; AI never
   changes a chart by itself.
 - [Threads](threads.md): shopping list, stash, checking colours against your threads,
