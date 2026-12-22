@@ -329,4 +329,4 @@ class ImportJob(Base):
 
 
 # StitchHaven: register the new tables on Base.metadata (kept in their own modules).
-from app import models_auth, models_stitch  # noqa: E402, F401
+from app import models_auth, models_stitch, models_watch  # noqa: E402, F401

@@ -1191,3 +1191,10 @@ button.sh-editor-swatch { flex: none; padding: 0; cursor: pointer; }
   color: #f4f4f4;
   border-color: #5a5a5e;
 }
+
+/* StitchHaven (ADR 0033): watch folder list on the Import screen. */
+.sh-watch { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.sh-watch-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sh-watch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sh-watch-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sh-watch-file { flex: 1; min-width: 12ch; overflow-wrap: anywhere; }

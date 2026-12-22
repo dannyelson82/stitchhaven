@@ -15,6 +15,16 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Phase 0.11 part 1: watch folder (branch `phase-0.11-watch`)
+ADR 0033. `app/watch_folder.py` (looks in `/charts` at startup and every 5 minutes;
+each file once, by SHA-256; new files wait 60 s), `app/models_watch.py` + migration
+0009, `app/api/watch_folder.py` (state, **Look now** for admins, **Remove**). Import jobs
+are made by `register_job`, shared with uploads. Web: **From your watch folder** on the
+Import screen (`ShWatchFolder.tsx`). Guide: docs/guide/watch-folder.md. Tests:
+`tests/test_watch_folder.py` (8). Checked in the app: a drawn chart and a fixture PDF
+dropped in, **Look now** found and read both, **Check and import** opened the wizard
+with grid and key filled in.
+
 ## Phase 0.10 part 3b: doubtful squares and DINOv2 measured (branch `phase-0.10-doubtful`)
 ADR 0032. On drawn charts (6 charts, 12,000 squares) scans and phone photos give 0
 wrong squares, so neither an AI judge nor DINOv2 has anything to fix. Heavily blurred

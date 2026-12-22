@@ -71,6 +71,15 @@ class Settings(BaseSettings):
     only the tests disable it, so as not to run a background loop in each of
     them."""
 
+    # StitchHaven: watch folder (ADR 0033).
+    watch_dir: Path | None = Path("/charts")
+    """A folder (read-only) where chart PDFs and pictures are dropped to be imported.
+    Ignored when it doesn't exist."""
+    watch_interval_minutes: float = 5.0
+    run_watch_loop: bool = True
+    """Look in :attr:`watch_dir` every :attr:`watch_interval_minutes` (tests turn it
+    off, like the backup loop)."""
+
     # StitchHaven: login settings (ADR 0002).
     session_idle_days: int = 30
     """A login lasts this many days after the last visit."""

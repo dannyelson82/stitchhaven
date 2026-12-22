@@ -41,6 +41,7 @@ import { ShPhotoGroups } from "../components/ShPhotoGroups"; // StitchHaven (ADR
 import { ShPhotoKeyImport } from "../components/ShPhotoKeyImport"; // StitchHaven (ADR 0022)
 import { ShPhotoParts } from "../components/ShPhotoParts"; // StitchHaven (ADR 0024)
 import { ShPatternKeeperImport } from "../components/ShPatternKeeperImport"; // StitchHaven (ADR 0018)
+import { ShWatchFolder } from "../components/ShWatchFolder"; // StitchHaven (ADR 0033)
 import { useImportPainter } from "../state/useImportPainter";
 
 type Edge = "left" | "top" | "right" | "bottom";
@@ -169,18 +170,32 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
         return;
       }
       const created = await createImport(file);
-      manualEditRef.current = false;
-      manualFabricEditRef.current = false;
-      setJob(created);
-      applyConfig(created.config);
-      setDetection(created.detection);
-      setName(file.name.replace(/\.(pdf|png|jpe?g)$/i, ""));
-      setPage(1);
-      setStep(2);
+      startJob(created, file.name);
     } catch (error) {
       setUploadError(translateApiError(t, error));
     } finally {
       setUploading(false);
+    }
+  };
+
+  // StitchHaven (ADR 0033): an upload and a chart from the watch folder start alike.
+  const startJob = (created: ApiImportJob, fileName: string): void => {
+    manualEditRef.current = false;
+    manualFabricEditRef.current = false;
+    setJob(created);
+    applyConfig(created.config);
+    setDetection(created.detection);
+    setName((fileName.split("/").pop() ?? fileName).replace(/\.(pdf|png|jpe?g)$/i, ""));
+    setPage(1);
+    setStep(2);
+  };
+
+  const openWatched = async (jobId: string, fileName: string): Promise<void> => {
+    setUploadError(null);
+    try {
+      startJob(await fetchImport(jobId), fileName);
+    } catch (error) {
+      setUploadError(translateApiError(t, error));
     }
   };
 
@@ -541,6 +556,7 @@ export function ImportScreen({ onCancel, onFinish }: ImportScreenProps) {
                 {t("import.drop.error", { message: uploadError })}
               </p>
             )}
+            <ShWatchFolder onOpen={(jobId, file) => void openWatched(jobId, file)} />
           </div>
         )}
 
