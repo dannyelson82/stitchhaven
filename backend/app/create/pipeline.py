@@ -349,6 +349,7 @@ def merge_small_patches(
     if min_patch <= 1:
         return grid
     h, w = grid.shape
+    table = _distances(palette_lab) if max_jump is not None else None
     for _ in range(4):
         labels, sizes = components(grid)
         small = np.nonzero(sizes < min_patch)[0]
@@ -372,13 +373,11 @@ def merge_small_patches(
                     if 0 <= ny < h and 0 <= nx < w and labels[ny, nx] != label:
                         other = int(grid[ny, nx])
                         border[other] = border.get(other, 0) + 1
-            if max_jump is not None and colour > 0 and border:
-                own = palette_lab[colour - 1][None, :]
+            if table is not None and max_jump is not None and colour > 0 and border:
                 border = {
                     c: n
                     for c, n in border.items()
-                    if c > 0
-                    and float(delta_e_2000(own, palette_lab[c - 1][None, :])[0]) <= max_jump
+                    if c > 0 and float(table[colour - 1, c - 1]) <= max_jump
                 }
             if not border:
                 continue
@@ -399,6 +398,29 @@ def merge_small_patches(
 BLEND_DELTA_E = 8.0
 
 
+def _distances(palette_lab: Array) -> NDArray[np.float64]:
+    """StitchHaven: ΔE2000 between every two palette colours, worked out once (index
+    ``c - 1`` for colour ``c``) instead of once per patch or stitch."""
+    p = np.asarray(palette_lab, dtype=np.float64)
+    n = len(p)
+    if n == 0:
+        return np.zeros((0, 0))
+    a = np.repeat(p, n, axis=0)
+    b = np.tile(p, (n, 1))
+    return np.asarray(delta_e_2000(a, b), dtype=np.float64).reshape(n, n)
+
+
+def _cells_by_label(
+    labels: NDArray[np.integer], count: int
+) -> tuple[NDArray[np.intp], NDArray[np.intp]]:
+    """StitchHaven: every patch's stitches from one sort (``order[starts[l]:starts[l+1]]``
+    are patch ``l``'s flat indices, in reading order)."""
+    flat = labels.ravel()
+    order = np.argsort(flat, kind="stable")
+    starts = np.searchsorted(flat[order], np.arange(count + 1))
+    return order, starts
+
+
 def blend_close_patches(
     grid: Grid, palette_lab: Array, protect: NDArray[np.bool_], max_size: int
 ) -> Grid:
@@ -411,10 +433,13 @@ def blend_close_patches(
     h, w = grid.shape
     labels, sizes = components(grid)
     order = np.argsort(sizes)
+    cells_of, starts = _cells_by_label(labels, len(sizes))  # StitchHaven: one pass
+    table = _distances(palette_lab)
     for label in order:
         if sizes[label] > max_size:
             break
-        ys, xs = np.nonzero(labels == label)
+        at = int(label)
+        ys, xs = np.divmod(cells_of[int(starts[at]) : int(starts[at + 1])], w)
         colour = int(grid[ys[0], xs[0]])
         if colour == 0 or protect[ys, xs].any():
             continue
@@ -429,19 +454,10 @@ def blend_close_patches(
         other = max(border, key=lambda c: border[c])
         if other == 0:
             continue
-        distance = float(delta_e_2000(palette_lab[colour - 1], palette_lab[other - 1]))
+        distance = float(table[colour - 1, other - 1])
         if distance < BLEND_DELTA_E:
             grid[ys, xs] = other
     return grid
-
-
-def _close(palette_lab: Array, colour: int, other: int, max_jump: float | None) -> bool:
-    """StitchHaven (ADR 0030): may a stitch of ``colour`` become ``other``?"""
-    if max_jump is None or colour <= 0:
-        return True
-    if other <= 0:
-        return False
-    return float(delta_e_2000(palette_lab[colour - 1], palette_lab[other - 1])) <= max_jump
 
 
 def remove_lone(
@@ -454,6 +470,7 @@ def remove_lone(
     """Stitches with no same-colour neighbour take their most common neighbour colour.
     StitchHaven (ADR 0030): with ``max_jump``, only a neighbour colour that close; a lone
     stitch of real contrast (a pupil, a star, a badge letter) stays."""
+    table = _distances(palette_lab) if max_jump is not None else None
     for _ in range(passes):
         lone = lone_mask(grid) & ~protect
         if not lone.any():
@@ -463,9 +480,12 @@ def remove_lone(
         for y, x in zip(ys, xs, strict=True):
             values = neighbours[:, y, x]
             values = values[values >= 0]
-            if max_jump is not None:
+            if table is not None and max_jump is not None:
                 here = int(grid[y, x])
-                values = values[[_close(palette_lab, here, int(v), max_jump) for v in values]]
+                if here > 0:
+                    near = values > 0
+                    near[near] = table[here - 1, values[near] - 1] <= max_jump
+                    values = values[near]
             if values.size == 0:
                 continue
             counts = np.bincount(values)
