@@ -24,8 +24,8 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
    down**. While **Keep the picture's shape** is on, changing one changes the other.
    To pick both yourself (for example a square), turn **Keep the picture's shape**
    off: the picture is then trimmed evenly at two edges to fit. It is never
-   stretched. A chart can be at most 500 stitches each way: if the width you
-   type would make a tall picture more than 500 stitches down, StitchHaven makes it
+   stretched. A chart can be at most 1000 stitches each way: if the width you
+   type would make a tall picture more than 1000 stitches down, StitchHaven makes it
    narrower to keep its shape and says so under the size.
 2. To pick how many colours to use, turn on **Choose the number of colours** and type
    a number in **Colours (at most)**. Every version uses up to that many. A picture
@@ -59,7 +59,8 @@ Tap **Create** in the bottom bar (on iPad and computers, in the side bar).
 
 You get three versions of the same picture. StitchHaven makes all three at the same
 time, using every core of your server's processor: a big chart (450 × 500 stitches, 100
-colours) takes about a minute.
+colours) takes about a minute; the biggest (1000 stitches each way) takes several
+minutes.
 
 - **Beginner**: big calm areas, at most 12 colours.
 - **Classic designer**: balanced detail and tidy shapes (the default).

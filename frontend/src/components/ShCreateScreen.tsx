@@ -171,7 +171,7 @@ function Preview({
 
 // The server's limits (MIN_SIDE, MAX_SIDE in backend/app/api/create.py).
 const MIN_SIDE = 20;
-const MAX_SIDE = 500;
+const MAX_SIDE = 1000;
 
 const PRESET_NAME: Record<string, TranslationKey> = {
   beginner: "sh.create.preset.beginner",
@@ -249,7 +249,7 @@ export function ShCreateScreen({
   const [aiOn, setAiOn] = useState(false);
   const [reviews, setReviews] = useState<Record<string, AiReview>>({});
   const [width, setWidth] = useState(120);
-  // StitchHaven: the width asked for when the 500-stitch height limit made it smaller.
+  // StitchHaven: the width asked for when the 1000-stitch height limit made it smaller.
   const [limitedFrom, setLimitedFrom] = useState<number | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   // StitchHaven: a chosen size and number of colours.
@@ -524,9 +524,9 @@ export function ShCreateScreen({
             <input
               type="range"
               min={40}
-              max={300}
+              max={MAX_SIDE}
               step={2}
-              value={Math.min(300, Math.max(40, width))}
+              value={Math.min(MAX_SIDE, Math.max(40, width))}
               aria-label={t("sh.create.width")}
               onChange={(event) => {
                 setLimitedFrom(null);

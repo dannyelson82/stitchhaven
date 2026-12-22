@@ -21,13 +21,13 @@ def _design(client: TestClient, size: tuple[int, int]) -> str:
 
 def test_a_tall_poster_gets_narrower_not_squashed(client: TestClient) -> None:
     design = _design(client, (768, 1024))  # 3 × 4
-    sized = client.post(f"/api/create/designs/{design}/fabrics", json={"width": 450}).json()
-    assert (sized["width"], sized["height"]) == (375, 500)
+    sized = client.post(f"/api/create/designs/{design}/fabrics", json={"width": 900}).json()
+    assert (sized["width"], sized["height"]) == (750, 1000)
     versions = client.post(
         f"/api/create/designs/{design}/versions",
-        json={"width": 450, "presets": ["beginner"]},
+        json={"width": 900, "presets": ["beginner"]},
     ).json()
-    assert (versions[0]["width"], versions[0]["height"]) == (375, 500)
+    assert (versions[0]["width"], versions[0]["height"]) == (750, 1000)
 
 
 def test_a_shape_that_fits_is_kept(client: TestClient) -> None:
