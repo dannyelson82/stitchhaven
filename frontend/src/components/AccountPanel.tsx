@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useT } from "../i18n";
 import { AUTH_CHANGED_EVENT, translateApiError } from "../lib/api";
 import { fetchAuthState, signOut, signOutEverywhere } from "../lib/auth";
+import { ShApiKeyPanel } from "./ShApiKeyPanel"; // StitchHaven (ADR 0034)
 import { ShPeoplePanel } from "./ShPeoplePanel";
 
 export function AccountPanel() {
@@ -57,6 +58,8 @@ export function AccountPanel() {
       </div>
       {error !== null && <p className="auth-error" role="alert">{error}</p>}
     </section>
+    {/* StitchHaven (ADR 0034): your own key for AI agents and scripts. */}
+    {name !== null && <ShApiKeyPanel />}
     {/* StitchHaven (ADR 0011): admins manage accounts and invite links. */}
     {isAdmin && name !== null && <ShPeoplePanel me={name} />}
     </>

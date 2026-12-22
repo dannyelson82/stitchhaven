@@ -15,6 +15,15 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Phase 0.11 part 2a: personal API keys (branch `phase-0.11-keys`)
+ADR 0034. Security fix before the MCP endpoint: the single server-wide API key acted as
+the first admin and any signed-in person could create it. Now `api_keys` (migration
+0010) holds one key per person; a key acts as its owner only, stops with a disabled
+account, and is accepted as `Authorization: Bearer` too. The old key moves to the first
+admin. Web: Settings → **API key for AI agents** (`ShApiKeyPanel.tsx`). Guide:
+docs/guide/agents.md. Tests: `test_auth.py` (3 new), `test_migrations_stitch.py`,
+e2e `sh-api-key.spec.ts`.
+
 ## Phase 0.11 part 1: watch folder (branch `phase-0.11-watch`)
 ADR 0033. `app/watch_folder.py` (looks in `/charts` at startup and every 5 minutes;
 each file once, by SHA-256; new files wait 60 s), `app/models_watch.py` + migration
