@@ -48,6 +48,19 @@ SAME_HUE = 6.0
 """Most two colours' a/b (hue and strength) can differ to be one thread in light and shadow."""
 _GLUED = re.compile(r"(?<![A-Za-z0-9])(B?\d{1,4})(?=[A-Za-z]{2})")
 """A thread number with its name stuck on ("310Black", "B5200Snow")."""
+_FABRIC_WORDS = ("aida", "evenweave", "linen", "fabric", "count:", "on")
+"""Words just before a fabric count ("Aida 14", "Fabric: 14")."""
+
+
+def _fabric_count(tokens: list[str], index: int) -> bool:
+    """StitchHaven: is the number at ``index`` a fabric count, not a thread number? The
+    key page's size notes ("14 ct: 3.1 in", "16 Count, 18.41w", "Aida 14, Antique
+    White") were read as DMC 14, 16 and 18 on 4 of 15 test charts."""
+    after = tokens[index + 1].lower().strip(".,:;()") if index + 1 < len(tokens) else ""
+    before = tokens[index - 1].lower().strip(".,;()") if index > 0 else ""
+    return after in ("ct", "count", "counts") or before.rstrip(":") in _FABRIC_WORDS
+
+
 RULER_SQUARES = 3
 """Text this close to the grid (in squares) is ruler numbers, not the key."""
 
@@ -269,6 +282,8 @@ def read_key(rgb: NDArray[np.uint8], grid: Grid | None) -> list[KeyRow]:
             continue
         if len(tokens[index]) <= 2 and index + 1 >= len(tokens):
             continue  # DMC 1-35 exist, but a lone short number is more likely a stray mark
+        if _fabric_count(tokens, index):
+            continue  # StitchHaven: "14 ct", "16 Count", "Aida 14" are fabric, not thread
         code, catalogue_name = known[tokens[index].upper()]
         if code.upper() in seen:
             continue

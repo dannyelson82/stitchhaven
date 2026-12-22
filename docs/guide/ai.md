@@ -43,7 +43,7 @@ The AI can be wrong. It may ask for things cross stitch can't do, or miss proble
 |---|---|---|---|---|
 | Picture model | `qwen3-vl:4b-instruct` | 3.3 GB | Apache 2.0 | Default. 4–9 s per review on a 12 GB graphics card. |
 | Picture model | `qwen3-vl:8b-instruct` | about 6 GB | Apache 2.0 | Needs more graphics memory. |
-| Text-reading model | `glm-ocr` | about 2.5 GB | MIT | For reading chart keys (coming in a later version). |
+| Text-reading model | `glm-ocr` | about 2.5 GB | MIT | Not used. We tested it for reading chart keys and StitchHaven's built-in reader did better, so you don't need to download it. |
 
 Use the **instruct** editions. The plain `qwen3-vl:4b` is a "thinking" edition: it is
 much slower and StitchHaven can't use its answers.
