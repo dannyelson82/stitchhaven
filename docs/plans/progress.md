@@ -15,6 +15,13 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Phase 0.10 part 3b: doubtful squares and DINOv2 measured (branch `phase-0.10-doubtful`)
+ADR 0032. On drawn charts (6 charts, 12,000 squares) scans and phone photos give 0
+wrong squares, so neither an AI judge nor DINOv2 has anything to fix. Heavily blurred
+pictures fail at the grid instead; a faint-line second try was tested and dropped.
+Waiting for the owner's real chart photos (OWNER-TODO 7) before building either.
+**Phase 0.10 done** apart from that.
+
 ## Phase 0.10 part 3a: AI key reading measured (branch `phase-0.10-ocr`)
 ADR 0031. `glm-ocr` against the bundled reader on the owner's 15 designer key pages
 (367 numbers) as scans, photos and hard photos: the bundled reader wins (90 % vs 85 %
@@ -22,7 +29,7 @@ on hard photos), so AI key reading isn't added. Fixed: fabric counts on the key 
 ("14 ct", "16 Count", "Aida 14") were read as DMC 14/16/18; now 0 wrong numbers.
 Test: `test_fabric_counts_on_the_key_page_are_not_threads`.
 
-Still to do in 0.10: doubtful squares (picture model) and DINOv2, each measured first.
+(Doubtful squares and DINOv2: measured in part 3b, ADR 0032.)
 
 ## Create: details kept, shape kept, full-screen view (branch `create-fullscreen`, owner request)
 ADR 0030. The tidy-up only changes a stitch to a close shade (`Preset.detail_delta_e`),

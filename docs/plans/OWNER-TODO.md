@@ -91,7 +91,7 @@ Mac: `~/Code/stitchhaven-testcharts`). They never go into the repo.
 | An Android phone or tablet with Pattern Keeper | — | Phases 0.7–0.8 |
 | A WinStitch/MacStitch "Export to PDF for Pattern Keeper" sample | `pk-exports/` | No longer needed: one of the inherited test PDFs is that export, and its header names are used |
 | A FlossCross "Pattern Keeper" PDF export | `pk-exports/` | **Done 20 Dec 2026**: received, reads with every square right. More FlossCross charts, especially one with half stitches or backstitch, or over several pages, would still help |
-| 3–5 phone photos of single printed chart pages (symbol and colour charts; one at an angle, one in poor light) | `chart-photos/` | Phase 0.9 photo import: checks on real pictures |
+| 3–5 phone photos of single printed chart pages (symbol and colour charts; one at an angle, one in poor light, one slightly out of focus) | `chart-photos/` | Phase 0.9 photo import: checks on real pictures. **Also decides two AI features** (ADR 0032): they are only added if your real photos show squares read wrong |
 | 1–2 scans of a chart page (image or PDF) | `chart-photos/` | Phase 0.9 scan import |
 | One chart photographed in overlapping parts from different angles, including one steep shot | `photo-sets/<chart name>/` | Joining several photos into one chart |
 | A chart over several pages, one photo per page | `photo-sets/<chart name>/` | Multi-page photo import |
