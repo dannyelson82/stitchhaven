@@ -15,6 +15,16 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Phase 0.11 part 2b: MCP endpoint (branch `phase-0.11-mcp`)
+ADR 0035. `POST /mcp` (`app/api/mcp.py`): JSON-RPC, `initialize` / `ping` /
+`tools/list` / `tools/call`, signed in with your own API key. 16 `stitchhaven_` tools
+(`app/mcp/tools.py`): reading (charts, progress, stats, import status, picture of a
+chart or part, exact squares, threads), Create from a picture (same functions as the
+Create screen) and the editor (`edit_chart` runs operations from `app/mcp/edits.py`,
+saved through the editor's save; stops before clearing marked stitches unless allowed).
+Tried on a running server: picture → 3 versions → chart → backstitch and knots saved.
+Guide: docs/guide/agents.md. Tests: `test_mcp_edits.py` (11), `test_mcp.py` (8).
+
 ## Phase 0.11 part 2a: personal API keys (branch `phase-0.11-keys`)
 ADR 0034. Security fix before the MCP endpoint: the single server-wide API key acted as
 the first admin and any signed-in person could create it. Now `api_keys` (migration

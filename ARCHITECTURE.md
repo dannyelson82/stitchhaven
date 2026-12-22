@@ -33,6 +33,7 @@ StitchHaven container
 | `backend/app/models_stitch.py` | Chart storage additions (ADR 0004) |
 | `backend/app/auth/` | Passwords, tokens, sessions, throttle, request dependencies |
 | `backend/app/api/auth.py` | Setup, login, logout, password, API key routes |
+| `backend/app/api/mcp.py`, `backend/app/mcp/` | MCP endpoint for AI agents: Create and editor tools (ADR 0035) |
 | `backend/app/slots.py` | Quarter-slot constants and helpers |
 | `backend/app/security_headers.py` | CSP and other headers |
 | `backend/alembic/versions/` | Migrations; 0001–0005 upstream, 0006+ StitchHaven |

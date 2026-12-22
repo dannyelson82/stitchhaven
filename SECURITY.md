@@ -42,6 +42,10 @@ Out of scope: an attacker who already has root on the server.
   API keys or sessions, and stops working when the account is disabled. (Before ADR
   0034 there was one key for the whole server that acted as the first admin, and any
   signed-in person could create it.)
+- `/mcp` (ADR 0035) uses the same keys as `Authorization: Bearer` and the same
+  `require_user` check; requests with another site's `Origin` are refused. Agent edits
+  are audited like the editor's and never clear marked stitches without
+  `allow_progress_loss`.
 - Client IP comes from the socket; `X-Forwarded-For`/`X-Forwarded-Proto` are believed
   only from addresses in `STITCHHAVEN_TRUSTED_PROXIES`.
 - No local-network login bypass and no two-factor login for now (ADR 0002).

@@ -31,6 +31,7 @@ from app.api.exports import router as exports_router
 from app.api.formats import router as formats_router
 from app.api.health import router as health_router
 from app.api.imports import router as imports_router
+from app.api.mcp import router as mcp_router  # StitchHaven (ADR 0035)
 from app.api.patterns import router as patterns_router
 from app.api.people import admin_router as people_admin_router
 from app.api.people import invite_router, share_router
@@ -201,6 +202,7 @@ def create_app() -> FastAPI:
     app.include_router(ai_router, prefix="/api", dependencies=protected)
     app.include_router(ai_admin_router, prefix="/api", dependencies=[Depends(require_admin)])
     app.include_router(watch_folder_router, prefix="/api", dependencies=protected)
+    app.include_router(mcp_router, dependencies=protected)  # StitchHaven: /mcp (ADR 0035)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 
