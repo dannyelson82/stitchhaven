@@ -4,7 +4,7 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 
 ## Current state (2026-12-19, overnight autonomous run)
 
-- **Current phase (20 Dec):** 0.8 part 1 (branch `phase-0.8`); 0.1–0.7 and 0.6b merged into `main` (PRs #1–#10). The notes below this list are from the 19 Dec start.
+- **Current state (22 Dec):** phases 0.1–0.11 built and merged (PRs up to #38); see "Phase 0.11 done" below. The notes below this list are from the 19 Dec start.
 - **Repo:** `/vibe-code/stitchhaven`. Remotes: `upstream` = CrossStitchHelper,
   `origin` = github.com/dannyelson82/stitchhaven (created empty 19 Dec; nothing pushed yet).
 - **Push blocker:** the GitHub login on this machine lacks the `workflow` scope, and the
@@ -14,6 +14,16 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
   CI runs. Once pushing works: push `main`, then each phase branch, open PRs in order.
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
+
+## Phase 0.11 done (22 Dec 2026)
+- Watch folder (PR #36), personal API keys (PR #37) and the MCP endpoint (PR #38) merged.
+- Upstream sync pass: CrossStitchHelper has no new commits since the fork point
+  (recorded in docs/upstream-sync.md).
+- "Multi-user progress if wanted": not built; waiting on the owner's decision
+  (OWNER-TODO 13).
+- Every roadmap phase 0.1–0.11 is now built. What's left is the owner's device checks
+  and decisions (OWNER-TODO), draft PR #33 (speed, waits for the owner's test) and the
+  open PRs #7, #8 (dependency updates) and #11 (phase 0.12 idea).
 
 ## Phase 0.11 part 2b: MCP endpoint (branch `phase-0.11-mcp`)
 ADR 0035. `POST /mcp` (`app/api/mcp.py`): JSON-RPC, `initialize` / `ping` /

@@ -186,3 +186,14 @@ About 20 minutes, plus printing.
    how many of your marked stitches change; everything else stays marked.
 
 Tell Claude what happened, and which symbols (if any) you circled.
+
+## 13. Decide about shared progress on one chart (phase 0.11, optional)
+
+**Why:** the plan lists "multi-user progress if wanted". Today each person has their own
+charts and their own marks; a chart shared with someone (**Share**) is their own copy.
+Shared progress would let two people mark stitches on the same chart and see each
+other's marks.
+
+**Steps:** tell Claude "yes, shared progress" or "no shared progress". Nothing else to
+do. If yes, it becomes its own piece of work after you say so.
+
