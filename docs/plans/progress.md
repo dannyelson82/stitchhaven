@@ -24,6 +24,16 @@ Test: `test_fabric_counts_on_the_key_page_are_not_threads`.
 
 Still to do in 0.10: doubtful squares (picture model) and DINOv2, each measured first.
 
+## Phase 0.11 part 1: watch folder (branch `phase-0.11-watch`)
+ADR 0033. `app/watch_folder.py` (looks in `/charts` at startup and every 5 minutes;
+each file once, by SHA-256; new files wait 60 s), `app/models_watch.py` + migration
+0009, `app/api/watch_folder.py` (state, **Look now** for admins, **Remove**). Import jobs
+are made by `register_job`, shared with uploads. Web: **From your watch folder** on the
+Import screen (`ShWatchFolder.tsx`). Guide: docs/guide/watch-folder.md. Tests:
+`tests/test_watch_folder.py` (8). Checked in the app: a drawn chart and a fixture PDF
+dropped in, **Look now** found and read both, **Check and import** opened the wizard
+with grid and key filled in.
+
 ## Create: details kept, shape kept, full-screen view (branch `create-fullscreen`, owner request)
 ADR 0030. The tidy-up only changes a stitch to a close shade (`Preset.detail_delta_e`),
 so outlines, pupils, glasses and badge letters survive; letters the fabric's colour

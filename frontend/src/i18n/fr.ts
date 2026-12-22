@@ -659,6 +659,17 @@ export const fr = {
   "error.backup_unexpected_format": "Format de sauvegarde inattendu : {got} (attendu {expected}).",
   "error.backup_unsupported_version":
     "Version de sauvegarde non prise en charge : {got} (cette instance sait lire la version {expected}).",
+  "sh.watch.title": "Depuis votre dossier surveillé",
+  "sh.watch.hint": "Les grilles que vous déposez dans le dossier surveillé apparaissent ici. StitchHaven regarde toutes les {minutes} minutes et ne modifie jamais vos fichiers.",
+  "sh.watch.none": "Rien en attente. Les nouvelles grilles du dossier apparaîtront ici.",
+  "sh.watch.lookNow": "Regarder maintenant",
+  "sh.watch.looking": "Recherche…",
+  "sh.watch.found": "{count} nouvelle(s) grille(s) trouvée(s).",
+  "sh.watch.reading": "Lecture…",
+  "sh.watch.check": "Vérifier et importer",
+  "sh.watch.remove": "Retirer",
+  "sh.watch.removeNamed": "Retirer {file} de cette liste",
+  "error.watch_folder_missing": "Il n’y a pas de dossier surveillé. Configurez-le dans les réglages de StitchHaven sur votre serveur.",
   "error.import_not_found": "Import introuvable.",
   "error.import_already_committed":
     "Cet import a déjà été validé et ne peut plus être modifié.",

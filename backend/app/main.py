@@ -42,6 +42,7 @@ from app.api.progress_import import router as progress_import_router
 from app.api.recipes import router as recipes_router
 from app.api.symbols import router as symbols_router
 from app.api.threads import router as threads_router
+from app.api.watch_folder import router as watch_folder_router  # StitchHaven (ADR 0033)
 from app.auth.deps import require_admin, require_user
 from app.auto_backup import run_auto_backup_loop
 from app.config import get_settings
@@ -51,6 +52,7 @@ from app.models_auth import User
 from app.ownership import claim_unowned
 from app.security_headers import install_security_headers
 from app.threads import seed_thread_catalogue
+from app.watch_folder import run_watch_loop  # StitchHaven (ADR 0033)
 
 logger = logging.getLogger(__name__)
 
@@ -90,12 +92,19 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         task = asyncio.create_task(
             run_auto_backup_loop(get_session_factory(), settings.backups_dir)
         )
+    # StitchHaven (ADR 0033): the watch folder.
+    watch: asyncio.Task[None] | None = None
+    if settings.run_watch_loop:
+        watch = asyncio.create_task(run_watch_loop(get_session_factory(), settings))
 
     yield
 
     if task is not None:
         task.cancel()
         await task
+    if watch is not None:
+        watch.cancel()
+        await watch
 
 
 def _cache_headers(relative_path: str) -> dict[str, str]:
@@ -191,6 +200,7 @@ def create_app() -> FastAPI:
     app.include_router(photo_parts_router, prefix="/api", dependencies=protected)
     app.include_router(ai_router, prefix="/api", dependencies=protected)
     app.include_router(ai_admin_router, prefix="/api", dependencies=[Depends(require_admin)])
+    app.include_router(watch_folder_router, prefix="/api", dependencies=protected)
     _register_api_docs(app)
     install_security_headers(app, settings.frontend_dist)
 

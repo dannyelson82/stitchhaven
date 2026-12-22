@@ -230,6 +230,68 @@ def _require_editable(job: ImportJob) -> None:
         raise api_error(400, "import_already_committed")
 
 
+def register_job(
+    session: Session,
+    job_id: str,
+    source_path: Path,
+    filename: str,
+    ext: str,
+    kind: str,
+    page_count: int,
+    owner_id: str | None = None,
+) -> ImportJob:
+    """StitchHaven (ADR 0033): the import job for a file already saved as
+    ``source_path`` (moved out of :func:`create_import` so the watch folder makes jobs
+    the same way). Detection is started by the caller (:func:`_run_auto_detection`)."""
+    # A PDF triggers an automatic detection attempt (Lot 4) as a background
+    # task — never in the request itself: on the reference fixture
+    # (11 pages), structural analysis takes several tens of seconds, far
+    # beyond what an HTTP request should wait for (specification §5.2: long
+    # tasks via `BackgroundTasks` + status polled by the client, never
+    # synchronous). The job remains usable manually (Lot 2) without waiting
+    # for this detection, which only pre-fills its configuration once ready
+    # (`GET /api/imports/{id}` reflects `detecting: false`).
+    will_detect = True  # StitchHaven (phase 0.9): pictures go to engine D
+    result = {
+        "page_count": page_count,
+        "source_filename": filename,
+        "source_ext": ext,
+        "source_sha256": sha256_file(source_path),
+        # Computed in the background task (`_run_auto_detection`), never here
+        # — see `app/fingerprint.py` for the real performance bug that
+        # motivated this choice, even once the computation itself was made
+        # fast.
+        "source_fingerprint": None,
+        "applied_recipe": None,
+        "config": {
+            "crop_by_page": {},
+            "columns": None,
+            "rows": None,
+            "palette": [],
+            "fills": [],
+            "detected_cells": None,
+            "uncertain_cells": None,
+        },
+        "preview": None,
+        "detection": None,
+        "detecting": will_detect,
+    }
+
+    job = ImportJob(
+        id=job_id,
+        status="ready",
+        kind=kind,
+        pattern_id=None,
+        progress_pct=100,
+        result_json=json.dumps(result),
+        error=None,
+        owner_id=owner_id,
+    )
+    session.add(job)
+    session.commit()
+    return job
+
+
 @router.post("", response_model=ImportJobOut, summary="Upload a file, create an import job")
 async def create_import(
     background_tasks: BackgroundTasks,
@@ -263,51 +325,10 @@ async def create_import(
         shutil.rmtree(job_dir, ignore_errors=True)
         raise api_error(400, "import_file_unreadable") from error
 
-    # A PDF triggers an automatic detection attempt (Lot 4) as a background
-    # task — never in the request itself: on the reference fixture
-    # (11 pages), structural analysis takes several tens of seconds, far
-    # beyond what an HTTP request should wait for (specification §5.2: long
-    # tasks via `BackgroundTasks` + status polled by the client, never
-    # synchronous). The job remains usable manually (Lot 2) without waiting
-    # for this detection, which only pre-fills its configuration once ready
-    # (`GET /api/imports/{id}` reflects `detecting: false`).
-    will_detect = True  # StitchHaven (phase 0.9): pictures go to engine D
-    result = {
-        "page_count": page_count,
-        "source_filename": file.filename or f"source.{ext}",
-        "source_ext": ext,
-        "source_sha256": sha256_file(source_path),
-        # Computed in the background task (`_run_auto_detection`), never here
-        # — see `app/fingerprint.py` for the real performance bug that
-        # motivated this choice, even once the computation itself was made
-        # fast.
-        "source_fingerprint": None,
-        "applied_recipe": None,
-        "config": {
-            "crop_by_page": {},
-            "columns": None,
-            "rows": None,
-            "palette": [],
-            "fills": [],
-            "detected_cells": None,
-            "uncertain_cells": None,
-        },
-        "preview": None,
-        "detection": None,
-        "detecting": will_detect,
-    }
-
-    job = ImportJob(
-        id=job_id,
-        status="ready",
-        kind=kind,
-        pattern_id=None,
-        progress_pct=100,
-        result_json=json.dumps(result),
-        error=None,
-    )
-    session.add(job)
-    session.commit()
+    # StitchHaven (ADR 0033): shared with the watch folder (`app/watch_folder.py`).
+    filename = file.filename or f"source.{ext}"
+    job = register_job(session, job_id, source_path, filename, ext, kind, page_count)
+    will_detect = True
 
     if will_detect:
         background_tasks.add_task(_run_auto_detection, job_id, source_path)

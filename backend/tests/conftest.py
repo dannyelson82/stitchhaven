@@ -60,6 +60,9 @@ def make_client(
         # `test_auto_backup.py` re-enables it explicitly for what it needs
         # to check.
         monkeypatch.setenv("STITCHHAVEN_RUN_AUTO_BACKUP_LOOP", "false")
+        monkeypatch.setenv("STITCHHAVEN_RUN_WATCH_LOOP", "false")
+        # StitchHaven (ADR 0033): absent unless a test makes it.
+        monkeypatch.setenv("STITCHHAVEN_WATCH_DIR", str(tmp_path / "charts"))
         if dist is not None:
             monkeypatch.setenv("STITCHHAVEN_FRONTEND_DIST", str(dist))
         else:

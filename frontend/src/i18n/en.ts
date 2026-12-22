@@ -647,6 +647,17 @@ export const en: Record<TranslationKey, string> = {
   "error.backup_unexpected_format": "Unexpected backup format: {got} (expected {expected}).",
   "error.backup_unsupported_version":
     "Unsupported backup version: {got} (this instance can read version {expected}).",
+  "sh.watch.title": "From your watch folder",
+  "sh.watch.hint": "Charts you put in the watch folder show up here. StitchHaven looks every {minutes} minutes and never changes your files.",
+  "sh.watch.none": "Nothing waiting. New charts in the folder will show up here.",
+  "sh.watch.lookNow": "Look now",
+  "sh.watch.looking": "Looking…",
+  "sh.watch.found": "{count} new chart(s) found.",
+  "sh.watch.reading": "Reading…",
+  "sh.watch.check": "Check and import",
+  "sh.watch.remove": "Remove",
+  "sh.watch.removeNamed": "Remove {file} from this list",
+  "error.watch_folder_missing": "There is no watch folder. Set one up in the StitchHaven settings on your server.",
   "error.import_not_found": "Import not found.",
   "error.import_already_committed":
     "This import has already been finalised and can no longer be edited.",
