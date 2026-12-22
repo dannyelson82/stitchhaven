@@ -26,6 +26,7 @@
 | [0022](0022-reading-the-key-in-photos.md) | Reading the chart's key in photos and scans |
 | [0023](0023-symbol-gallery-for-photo-imports.md) | The symbol gallery for photo imports |
 | [0024](0024-one-chart-from-several-photos.md) | One chart from several photos |
+| [0036](0036-free-test-charts.md) | Free test charts replace the six inherited PDFs |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.

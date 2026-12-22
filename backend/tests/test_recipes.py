@@ -14,9 +14,10 @@ from typing import Any
 
 import pymupdf
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from fastapi.testclient import TestClient
 
-FIXTURES_ROOT = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES_ROOT = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 BOTANICAL_CITRUS = FIXTURES_ROOT / "botanical-citrus-dmc" / "agrumes_-_planche_botanique.pdf"
 CUCURBIT = FIXTURES_ROOT / "cucurbit-dmc" / "Cucurbitaces.pdf"
 

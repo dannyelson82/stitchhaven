@@ -10,16 +10,13 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
  * `backend/tests/test_type_a.py`, which verify the extraction's correctness
  * itself but not the user journey).
  *
- * Ground truth values: the fixture's page 11 "Usage Summary", taken as is
- * (see `backend/tests/test_type_a.py::_expected_usage_by_code` for the
- * independent re-parsing of these same figures at the source).
+ * StitchHaven (ADR 0036): runs on the free type A chart `fixtures/free/type-a.pdf`
+ * (drawn by `backend/app/fixtures_free/type_a.py`, which holds the ground truth)
+ * instead of the copyrighted inherited one.
  */
 
 const FIXTURE_PATH = fileURLToPath(
-  new URL(
-    "../../fixtures/cafe-brasserie-charting-export/CaffeBrasseriecoloursymbols.pdf",
-    import.meta.url,
-  ),
+  new URL("../../fixtures/free/type-a.pdf", import.meta.url),
 );
 
 /** See the equivalent comment in `lot4-automatic-detection.spec.ts`. */
@@ -72,12 +69,12 @@ test("type A import pre-fills the fabric count and the special stitches end up i
   await expect(page.getByPlaceholder("Code").first()).toBeVisible();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
-  // Summary step: the fabric count (Aida 16, read from the PDF text) is
+  // Summary step: the fabric count (Aida 14, read from the PDF text) is
   // already filled in — never imposed, manual input would always win (see
   // `manualFabricEditRef` in `ImportScreen.tsx`), but here we precisely check
   // that nothing was typed.
   const fabricInput = page.getByLabel("Toile (fils au pouce)");
-  await expect(fabricInput).toHaveValue("16");
+  await expect(fabricInput).toHaveValue("14");
 
   const patternName = `e2e points spéciaux ${Date.now()}`;
   await page.getByLabel("Nom du motif").fill(patternName);
@@ -88,16 +85,18 @@ test("type A import pre-fills the fabric count and the special stitches end up i
   const detail = await fetchPatternByName(request, patternName);
   const palette = Object.fromEntries(detail.palette.map((entry) => [entry.code, entry]));
 
-  // DMC 3031: the 4 quarter stitches declared on page 11 (off-centre glyphs,
-  // distinct from the 3031 full stitch).
-  expect(palette["3031"]?.count_quarter).toBe(4);
+  // DMC 310: the one quarter stitch (an off-centre glyph in a stitched square).
+  expect(palette["310"]?.count_quarter).toBe(1);
 
-  // DMC 742: the 3 knots, all on the fixture's page 1.
-  expect(palette["742"]?.count_french).toBe(3);
+  // DMC 3856: the 3 half stitches, with their own symbol in the key.
+  expect(palette["3856"]?.count_half).toBe(3);
 
-  // DMC 310: backstitch length converted to cm from the fabric count just
-  // validated (16) — never `null` since the field was filled in at
-  // validation.
+  // DMC 743: the 2 knots, one on each grid page.
+  expect(palette["743"]?.count_french).toBe(2);
+
+  // DMC 310: 25 squares of backstitch, converted to cm from the fabric count just
+  // validated (14): 25 / 14 × 2.54 ≈ 4.5 cm — never `null` since the field was
+  // filled in at validation.
   expect(palette["310"]?.backstitch_length_cm).not.toBeNull();
-  expect(palette["310"]!.backstitch_length_cm!).toBeGreaterThan(100);
+  expect(palette["310"]!.backstitch_length_cm!).toBeCloseTo(4.5, 0);
 });

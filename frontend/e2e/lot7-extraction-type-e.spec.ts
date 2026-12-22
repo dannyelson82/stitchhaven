@@ -3,27 +3,20 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 /**
- * Checks Lot 7's "done when" criterion (docs/roadmap.md): the
- * `fixtures/river-and-mountains-laserarts/` PDF (type E — closed catalogue of
- * reused bitmap images, third-party publisher LaserArtsDesigns) imports with
- * its correct colours and symbols, without its photorealistic preview page
- * (page 1, ~40,000 image placements) being taken for a grid page — against a
+ * Checks Lot 7's "done when" criterion (docs/roadmap.md): a type E PDF (closed
+ * catalogue of reused bitmap images) imports with its correct colours and symbols,
+ * without its preview page (two picture sizes mixed) being taken for a grid page —
+ * against a
  * real instance, with detection really running as a background task on the
  * server (`backend/app/api/imports.py`, `backend/app/type_e.py`).
  *
- * Slower than the rest of this suite (real structural analysis of an 18-page
- * PDF, tens of thousands of image placements on the cover page alone): that
- * is expected, see `backend/tests/test_type_e.py` for the exhaustive
- * verification of the extraction's correctness — these tests only check the
- * end-to-end user journey.
+ * StitchHaven (ADR 0036): runs on the free chart `fixtures/free/type-e.pdf` (drawn
+ * by `backend/app/fixtures_free/type_e.py`: 46 × 38, 10 threads, 2 × 2 grid pages)
+ * instead of the copyrighted inherited one. See `backend/tests/test_free_fixtures.py`
+ * for the exact check of what's read; this test checks the user journey.
  */
 
-const RIVER_AND_MOUNTAINS_PATH = fileURLToPath(
-  new URL(
-    "../../fixtures/river-and-mountains-laserarts/RiverAndMountains-CS.pdf",
-    import.meta.url,
-  ),
-);
+const TYPE_E_PATH = fileURLToPath(new URL("../../fixtures/free/type-e.pdf", import.meta.url));
 
 // More generous than the Lot 4-5 DMC fixtures (90s): this file is the
 // repository's heaviest fixture (18 pages, ~40,000 image placements on its
@@ -46,7 +39,7 @@ test("a type E PDF (reused image catalogue) pre-fills the wizard with real colou
   await page.getByRole("button", { name: "Importer", exact: true }).click();
   await page
     .locator('input[type="file"][accept*="pdf"]')
-    .setInputFiles(RIVER_AND_MOUNTAINS_PATH);
+    .setInputFiles(TYPE_E_PATH);
 
   await expect(page.getByText("Colonnes")).toBeVisible();
   await expect(page.getByText(/Détection automatique : type E/)).toBeVisible({
@@ -54,24 +47,24 @@ test("a type E PDF (reused image catalogue) pre-fills the wizard with real colou
   });
 
   const [columnsInput, rowsInput] = await page.locator("input.input").all();
-  // Dimensions stated plainly by the PDF's legend (page 17): 217×206.
-  await expect(columnsInput!).toHaveValue("217");
-  await expect(rowsInput!).toHaveValue("206");
+  // Dimensions stated plainly by the PDF's key: 46×38.
+  await expect(columnsInput!).toHaveValue("46");
+  await expect(rowsInput!).toHaveValue("38");
 
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
-  // Palette step: 20 real DMC colours, each with its real icon (colour +
+  // Palette step: 10 real DMC colours, each with its real icon (colour +
   // symbol already combined) cut out of the PDF — never an empty swatch or
   // fallback text. `.count()` never retries on its own (unlike
   // `toBeVisible()`): first wait for a badge to be visible so the Palette step
   // can finish populating.
   const paletteSwatchImages = page.locator('button.badge img[src^="data:image/svg+xml;base64,"]');
   await expect(paletteSwatchImages.first()).toBeVisible();
-  expect(await paletteSwatchImages.count()).toBe(20);
-  expect(await page.getByPlaceholder("Code").count()).toBe(20);
+  expect(await paletteSwatchImages.count()).toBe(10);
+  expect(await page.getByPlaceholder("Code").count()).toBe(10);
 
   // Clean file (specification, Lot 7 "done when"): no cell should be
-  // flagged uncertain here — the exact count is enough to identify the 20
+  // flagged uncertain here — the exact count is enough to identify the 10
   // colours unambiguously on this file.
   await expect(page.getByText(/case\(s\) marquée\(s\) de ce repère/)).toHaveCount(0);
 
@@ -82,7 +75,7 @@ test("a type E PDF (reused image catalogue) pre-fills the wizard with real colou
   await page.getByRole("button", { name: "Ajouter et commencer" }).click();
 
   // Must land on a real tracking screen, whole pattern assembled (mosaic of
-  // 15 grid pages stitched back together by axis numbers).
+  // 4 grid pages stitched back together by axis numbers).
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
   const symbolImages = page.locator('img[src^="data:image/svg+xml;base64,"]');
   await expect(symbolImages.first()).toBeVisible();

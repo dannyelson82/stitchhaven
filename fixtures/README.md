@@ -1,6 +1,19 @@
 # Fixtures — reference test set
 
-Six real PDFs used as ground truth to develop and validate the extraction engine (see `docs/specification.md` §4 and §8, and the `.claude/skills/verify-extraction-fixtures/` skill). Five come from DMC (two different internal structures despite a shared visual template — see specification §4.3), one comes from a third-party publisher (LaserArtsDesigns) with an entirely different structure.
+StitchHaven (ADR 0036): two sets of charts.
+
+## `free/` — free charts, in the repo (CC0)
+
+Four PDFs drawn by code for this project (`backend/app/fixtures_free/`; rebuild them with `cd backend && .venv/bin/python -m app.fixtures_free`). They copy the structures of the real files below, with a small made-up picture (sky, sun, house, tree, path). The exact expected values live in the code that draws them, and `backend/tests/test_free_fixtures.py` checks that each reader gets them all, and that the committed files match the code.
+
+- `type-a.pdf` — type A: 60 × 40, 10 DMC threads, 2 grid pages and a key page; 3 half stitches, 1 quarter stitch, 2 knots, backstitch; "14 Count Aida".
+- `type-c-overlay.pdf` — type C, two-page overlay: colour page, then a black-and-white symbol page. 50 × 44, 10 threads, nothing uncertain.
+- `type-c-framed.pdf` — type C trap case: symbols on the colour page and a thin darker frame on every square; DMC 907 (278 squares) is drawn a little off its key colour, so exactly those squares are flagged uncertain. Same template as the overlay chart, so both get the same fingerprint (used by the recipe test).
+- `type-e.pdf` — type E: 46 × 38, one picture tile per thread, 2 × 2 grid pages, a preview page with two picture sizes, a key and a page map.
+
+## The six real PDFs — private copies only
+
+These came with CrossStitchHelper and are copyrighted, so they are no longer in the repo. Copies are in the private test folder under `upstream-fixtures/<name>/` (path in LOCAL_NOTES.md); the tests that need them run when `STITCHHAVEN_TESTCHARTS` points at that folder, and are skipped otherwise (in CI, for example). The notes below describe what was measured on them. Five come from DMC (two different internal structures despite a shared visual template — see specification §4.3), one comes from a third-party publisher (LaserArtsDesigns) with an entirely different structure. See `docs/specification.md` §4 and §8, and the `.claude/skills/verify-extraction-fixtures/` skill.
 
 ## `cafe-brasserie-charting-export/CaffeBrasseriecoloursymbols.pdf` — type A
 
@@ -76,4 +89,4 @@ Chart from a third-party publisher (LaserArtsDesigns, "River And Mountains - Col
 
 ## Adding a new fixture
 
-See the `.claude/skills/add-import-connector/` skill — every new PDF type encountered in production and not covered by these six cases should ideally become a new fixture here, with its expected values documented in the same way.
+See the `.claude/skills/add-import-connector/` skill. Never commit a real chart: keep it in the private test folder, and add a free chart with the same structure to `backend/app/fixtures_free/`, with its expected values checked in `backend/tests/test_free_fixtures.py`.

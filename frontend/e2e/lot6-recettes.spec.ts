@@ -10,27 +10,20 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
  * task on the server (`backend/app/api/imports.py`,
  * `backend/app/api/recipes.py`, `backend/app/fingerprint.py`).
  *
- * `botanical-citrus-dmc` and `cucurbit-dmc` are two real official DMC charts,
- * same export template but different patterns (see `fixtures/README.md`,
- * `backend/tests/test_fingerprint.py`): exactly the lot's use case, with no
- * synthetic fixture fabricated for the occasion.
+ * StitchHaven (ADR 0036): the two free type C charts in `fixtures/free/` share one
+ * template (same page size, fonts and wording) with different content, so they get
+ * the same fingerprint (`backend/tests/test_free_fixtures.py`) — the lot's use case,
+ * without the copyrighted inherited charts.
  */
 
-const BOTANICAL_CITRUS_PATH = fileURLToPath(
-  new URL(
-    "../../fixtures/botanical-citrus-dmc/agrumes_-_planche_botanique.pdf",
-    import.meta.url,
-  ),
-);
-const CUCURBIT_PATH = fileURLToPath(
-  new URL("../../fixtures/cucurbit-dmc/Cucurbitaces.pdf", import.meta.url),
-);
+const FIRST_PATH = fileURLToPath(new URL("../../fixtures/free/type-c-overlay.pdf", import.meta.url));
+const SECOND_PATH = fileURLToPath(new URL("../../fixtures/free/type-c-framed.pdf", import.meta.url));
 
 const DETECTION_TIMEOUT = 90_000;
-const RECIPE_LABEL_PREFIX = "Officiel DMC e2e";
+const RECIPE_LABEL_PREFIX = "Modèle libre e2e";
 
 /** Removes any recipe left by a previous run of this same test — otherwise a
- * recipe already saved for the official DMC fingerprint would fail the "no
+ * recipe already saved for the same fingerprint would fail the "no
  * banner on a first file" assertion (see `e2e/README.md`: a test must stay
  * correct whether it runs once or a hundred times in a row on the same
  * database). */
@@ -57,10 +50,10 @@ test("a recipe saved at the end of an import is re-applied to a second file from
 
   const recipeLabel = `${RECIPE_LABEL_PREFIX} ${Date.now()}`;
 
-  // --- First import: botanical-citrus, saved as a recipe -----------------
+  // --- First import: the overlay chart, saved as a recipe -----------------
   await page.goto("/");
   await page.getByRole("button", { name: "Importer", exact: true }).click();
-  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(BOTANICAL_CITRUS_PATH);
+  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(FIRST_PATH);
 
   await expect(page.getByText(/Détection automatique : type C/)).toBeVisible({
     timeout: DETECTION_TIMEOUT,
@@ -92,9 +85,9 @@ test("a recipe saved at the end of an import is re-applied to a second file from
   await expect(page.getByText(recipeLabel)).toBeVisible();
   await expect(page.getByText("0 utilisation(s)")).toBeVisible();
 
-  // --- Second import: cucurbit, same official DMC template ---------------
+  // --- Second import: the framed chart, same template -------------------
   await page.getByRole("button", { name: "Importer", exact: true }).click();
-  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(CUCURBIT_PATH);
+  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(SECOND_PATH);
 
   await expect(page.getByText(/Détection automatique : type C/)).toBeVisible({
     timeout: DETECTION_TIMEOUT,

@@ -7,6 +7,7 @@ from typing import Any
 
 import pymupdf
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -439,8 +440,7 @@ def test_commit_removes_the_staged_source_file(client: TestClient) -> None:
 
 
 _TYPE_A_FIXTURE = (
-    Path(__file__).resolve().parents[2]
-    / "fixtures"
+    upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
     / "cafe-brasserie-charting-export"
     / "CaffeBrasseriecoloursymbols.pdf"
 )
@@ -646,16 +646,14 @@ def test_manual_config_started_before_detection_finishes_is_not_overwritten(
 
 
 _BOTANICAL_CITRUS_FIXTURE = (
-    Path(__file__).resolve().parents[2]
-    / "fixtures"
+    upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
     / "botanical-citrus-dmc"
     / "agrumes_-_planche_botanique.pdf"
 )
 
 
 _WINTER_WREATH_FIXTURE = (
-    Path(__file__).resolve().parents[2]
-    / "fixtures"
+    upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
     / "winter-wreath-dmc"
     / "PATASS117_2C_2.pdf"
 )

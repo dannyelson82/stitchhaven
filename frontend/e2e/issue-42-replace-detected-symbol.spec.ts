@@ -9,13 +9,9 @@ import { expect, test } from "@playwright/test";
  * while the wizard is open. The choice ends up in the created pattern.
  */
 
-/** Type A fixture (embedded symbol font): every colour gets a PDF symbol. */
-const FIXTURE_PATH = fileURLToPath(
-  new URL(
-    "../../fixtures/cafe-brasserie-charting-export/CaffeBrasseriecoloursymbols.pdf",
-    import.meta.url,
-  ),
-);
+/** Type A chart (symbol font): every colour gets a PDF symbol. StitchHaven
+ * (ADR 0036): the free one, 10 threads. */
+const FIXTURE_PATH = fileURLToPath(new URL("../../fixtures/free/type-a.pdf", import.meta.url));
 /** Same budget as `lot4-automatic-detection.spec.ts`. */
 const DETECTION_TIMEOUT = 60_000;
 
@@ -44,7 +40,7 @@ test("a PDF symbol can be replaced by a typed one, or restored", async ({ page, 
   });
   await expect(replaceButtons.first()).toBeVisible();
   const pdfSymbolCount = await replaceButtons.count();
-  expect(pdfSymbolCount).toBeGreaterThanOrEqual(34);
+  expect(pdfSymbolCount).toBeGreaterThanOrEqual(10);
 
   // Replace, then restore: the first colour is back to its PDF symbol.
   await replaceButtons.first().click();

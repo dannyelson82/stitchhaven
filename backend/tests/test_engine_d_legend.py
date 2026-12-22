@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from fastapi.testclient import TestClient
 from numpy.typing import NDArray
 from synth_chart import THREADS, Synth, draw_key_page, draw_page, make_chart, photograph
@@ -19,7 +20,7 @@ from synth_chart import THREADS, Synth, draw_key_page, draw_page, make_chart, ph
 from app.engine_d import detect_engine_d, detect_engine_d_image, is_scanned_pdf
 from app.engine_d.legend import _difference, _ink_look, _without_frame
 
-FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 
 
 def _tally(chart: NDArray[np.int64], result: Any) -> dict[str, int]:
@@ -164,6 +165,7 @@ def test_key_photos_fill_in_the_empty_thread_numbers(client: TestClient) -> None
     assert named["name"] and named["rgb_hex"] != palette[1]["rgb_hex"]
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_a_key_photo_is_refused_for_a_pdf_chart(client: TestClient) -> None:
     pdf = next((FIXTURES / "summer-flight-dmc").glob("*.pdf")).read_bytes()
     job_id = client.post(

@@ -12,13 +12,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // Smallest valid PNG (1×1 pixel), as in `lot2-manual-import.spec.ts`.
 const TINY_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-/** Multi-page type A fixture. */
-const MULTI_PAGE_PDF = fileURLToPath(
-  new URL(
-    "../../fixtures/cafe-brasserie-charting-export/CaffeBrasseriecoloursymbols.pdf",
-    import.meta.url,
-  ),
-);
+/** Multi-page type A chart (StitchHaven, ADR 0036: the free one, 3 pages). */
+const MULTI_PAGE_PDF = fileURLToPath(new URL("../../fixtures/free/type-a.pdf", import.meta.url));
 
 async function reachPaletteWithImage(page: Page): Promise<void> {
   await page.goto("/import");

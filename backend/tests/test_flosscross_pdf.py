@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pymupdf
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from fastapi.testclient import TestClient
 
 from app.flosscross_pdf import detect_flosscross
@@ -143,7 +144,7 @@ def test_other_pdfs_are_not_taken(tmp_path: Path) -> None:
     path = tmp_path / "other.pdf"
     document.save(path)
     assert detect_flosscross(path) is None
-    fixtures = Path(__file__).resolve().parents[2] / "fixtures"
+    fixtures = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
     for pdf in sorted(fixtures.glob("*/*.pdf")):
         assert detect_flosscross(pdf) is None, pdf.name
 

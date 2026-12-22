@@ -70,7 +70,7 @@ disallow_untyped_calls = false
 
 [[tool.mypy.overrides]]
 # StitchHaven: the chart PDF writer calls PyMuPDF on nearly every line (ADR 0012).
-module = ["app.exports.chart_pdf", "app.exports.test_sheet"]
+module = ["app.exports.chart_pdf", "app.exports.test_sheet", "app.fixtures_free.*"]
 disallow_untyped_calls = false
 
 [tool.ruff]

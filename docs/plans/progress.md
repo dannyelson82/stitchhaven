@@ -15,6 +15,15 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Free test charts (branch `fixtures-free`, 22 Dec 2026)
+ADR 0036, OWNER-TODO 6 done. The six inherited copyrighted PDFs left `fixtures/`
+(copies in the test folder under `upstream-fixtures/`). `app/fixtures_free/` draws four
+CC0 charts (`fixtures/free/`: type A, type C overlay, type C framed, type E) that each
+reader gets exactly right (`tests/test_free_fixtures.py`). Inherited tests that need the
+real files are marked `@upstream_fixtures.needed` (skipped in CI); e2e uses the free
+charts. Next: shared progress on one chart (owner said yes, OWNER-TODO 13); internet
+access and OAuth at the end (OWNER-TODO 14).
+
 ## Phase 0.11 done (22 Dec 2026)
 - Watch folder (PR #36), personal API keys (PR #37) and the MCP endpoint (PR #38) merged.
 - Upstream sync pass: CrossStitchHelper has no new commits since the fork point

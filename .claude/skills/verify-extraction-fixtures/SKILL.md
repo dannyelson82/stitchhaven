@@ -9,12 +9,17 @@ Procedure to follow after any change touching PDF structural analysis, grid dete
 
 ## 1. Identify the relevant fixtures
 
-Six real PDFs cover the known A/B/C/E types (see `fixtures/README.md` for the full list of expected values, and `docs/specification.md` §4 for the details of each case):
+**StitchHaven (ADR 0036):** two sets.
 
-- `fixtures/cafe-brasserie-charting-export/` — type A (embedded symbol font, text legend) → `backend/app/type_a.py`.
-- `fixtures/winter-wreath-dmc/`, `fixtures/summer-flight-dmc/` — type C, trap case: the colour page already carries its own symbol paths, never blindly overlay a second page → `backend/app/type_bc.py`.
-- `fixtures/botanical-citrus-dmc/`, `fixtures/cucurbit-dmc/` — type C, two-page overlay genuinely needed → `backend/app/type_bc.py`.
-- `fixtures/river-and-mountains-laserarts/` — type E (closed catalogue of reused bitmap images, colour+symbol already combined) → `backend/app/type_e.py`. Also serves to check that the A/B/C connectors produce no false positive on this structurally very different file.
+- **Free charts, in the repo** (`fixtures/free/`, drawn by `backend/app/fixtures_free/`, CC0): `type-a.pdf`, `type-c-overlay.pdf`, `type-c-framed.pdf` (trap case: symbols and darker frames on the colour page, one thread off its key colour), `type-e.pdf`. `backend/tests/test_free_fixtures.py` compares each with its exact design. These run everywhere, including CI.
+- **The six real inherited PDFs** (copyrighted, not in the repo): copies in the private test folder, `$STITCHHAVEN_TESTCHARTS/upstream-fixtures/<name>/` (path in LOCAL_NOTES.md). Run the suite with `STITCHHAVEN_TESTCHARTS` set so their tests run instead of being skipped. Always do this before calling an engine change done: the free charts are clean, the real ones are where the surprises were found.
+
+The six real PDFs (see `fixtures/README.md` for the full list of expected values, and `docs/specification.md` §4 for the details of each case; paths below are relative to `upstream-fixtures/`):
+
+- `cafe-brasserie-charting-export/` — type A (embedded symbol font, text legend) → `backend/app/type_a.py`.
+- `winter-wreath-dmc/`, `summer-flight-dmc/` — type C, trap case: the colour page already carries its own symbol paths, never blindly overlay a second page → `backend/app/type_bc.py`.
+- `botanical-citrus-dmc/`, `cucurbit-dmc/` — type C, two-page overlay genuinely needed → `backend/app/type_bc.py`.
+- `river-and-mountains-laserarts/` — type E (closed catalogue of reused bitmap images, colour+symbol already combined) → `backend/app/type_e.py`. Also serves to check that the A/B/C connectors produce no false positive on this structurally very different file.
 
 Any of these six files can, to the eye, seem to follow a structure different from its measured reality (`winter-wreath-dmc` is the direct proof, corrected in Lot 5 after an initially wrong description in the specification) — never trust a first visual examination or an already written description without re-checking it by measurement on the real file.
 

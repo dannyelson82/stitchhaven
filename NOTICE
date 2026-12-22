@@ -30,6 +30,11 @@ Third-party components
 - Chart file formats: the OXS, Pattern Maker XSD and PCStitch PAT readers in
   backend/app/formats/ follow the format notes and importers of Kate-nc/cross-stitch
   (ISC, Copyright (c) its authors), rewritten in Python.
+- Test charts: the PDFs in fixtures/free/ are drawn by code for this project
+  (backend/app/fixtures_free/) and dedicated to the public domain (CC0 1.0). The six
+  chart PDFs that came with CrossStitchHelper (five DMC charts, one LaserArtsDesigns
+  chart) are not distributed with StitchHaven; earlier Git history still contains
+  them, as CrossStitchHelper's does.
 - Interface fonts: Inter and Space Grotesk (SIL Open Font License 1.1), bundled from
   the @fontsource packages.
 - Fonts: "StitchHaven Symbols" is drawn for this project and licensed under the SIL
