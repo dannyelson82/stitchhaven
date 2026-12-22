@@ -174,3 +174,23 @@ def test_a_key_photo_is_refused_for_a_pdf_chart(client: TestClient) -> None:
     )
     assert response.status_code == 400
     assert "import_key_needs_photo_chart" in response.text
+
+
+@pytest.mark.parametrize(
+    ("text", "index", "fabric"),
+    [
+        ("14 ct: 3.1 inches", 0, True),
+        ("16 Count, 18.41w", 0, True),
+        ("Fabric: Aida 14, Antique White", 2, True),
+        ("310 Black", 0, False),
+        ("+ 14 Shamrock", 1, False),
+        ("B5200 Snow White 2", 0, False),
+    ],
+)
+def test_fabric_counts_on_the_key_page_are_not_threads(
+    text: str, index: int, fabric: bool
+) -> None:
+    """StitchHaven: "14 ct", "16 Count" and "Aida 14" were read as DMC 14, 16 and 18."""
+    from app.engine_d.legend import _fabric_count
+
+    assert _fabric_count(text.split(), index) is fabric
