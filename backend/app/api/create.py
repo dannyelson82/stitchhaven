@@ -73,7 +73,7 @@ from app.threads import effective_lab
 router = APIRouter(prefix="/create", tags=["create"])
 
 PresetName = Literal["beginner", "classic", "detailed", "pixel"]
-MIN_SIDE, MAX_SIDE = 20, 500
+MIN_SIDE, MAX_SIDE = 20, 1000  # StitchHaven: was 500 (owner request)
 MIN_COLOURS, MAX_COLOURS = 2, 100
 
 
@@ -346,7 +346,7 @@ def _sized(design: Design, body: SizeIn) -> tuple[Image.Image, int, int]:
     """The cropped picture and the chart's width and height. StitchHaven: the picture is
     never stretched. With a chosen height it's trimmed to the chosen shape. Keeping its
     shape, a picture taller than :data:`MAX_SIDE` stitches gets a smaller width instead
-    of being squashed (450 across a 3 × 4 poster: 375 × 500, not 450 × 500)."""
+    of being squashed (900 across a 3 × 4 poster: 750 × 1000, not 900 × 1000)."""
     image = crop(_picture(design), Crop(body.crop.x, body.crop.y, body.crop.w, body.crop.h))
     if body.height is not None:
         return fit(image, body.width, body.height), body.width, body.height
