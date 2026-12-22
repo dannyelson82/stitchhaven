@@ -11,9 +11,14 @@ DMC catalogue rebuilt from memory (risk of unverifiable errors) — a code
 missing from this table is an explicitly handled case (`dmc_hex` returns
 `None`), never a colour silently made up (mandatory rule of the
 `pdf-extraction-specialist`, see `.claude/agents/`).
+
+StitchHaven (ADR 0037): codes missing from this table fall back to the full shipped
+catalogue (`app/dmc_codes.py`), which has all 525 stranded colours.
 """
 
 from __future__ import annotations
+
+from app.dmc_codes import find  # StitchHaven (ADR 0037)
 
 # Usual RGB approximations for display — never used to identify a colour,
 # only to represent it on screen once the code is already known from the
@@ -63,4 +68,16 @@ a confidence warning on the caller's side."""
 def dmc_hex(code: str) -> str | None:
     """`None` if the code is not in the table — up to the caller to flag it
     rather than hide the gap behind `FALLBACK_HEX`."""
-    return _DMC_HEX.get(code.strip().lower())
+    known = _DMC_HEX.get(code.strip().lower())
+    if known is None:  # StitchHaven (ADR 0037): the full catalogue, any spelling
+        thread = find(code)
+        return thread.hex if thread is not None and thread.exact else None
+    return known
+
+
+def display_hex(code: str) -> str:
+    """StitchHaven (ADR 0037): the colour to show for a code `dmc_hex` doesn't know
+    exactly — a specialty thread's stranded base colour, else `FALLBACK_HEX`. Callers
+    still flag the code as approximate."""
+    thread = find(code)
+    return thread.hex if thread is not None and thread.hex is not None else FALLBACK_HEX

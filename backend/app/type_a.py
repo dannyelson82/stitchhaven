@@ -35,7 +35,7 @@ import pdfplumber
 from pdfplumber.page import Page
 
 from app.dmc_catalog import nearest_dmc_among
-from app.dmc_colors import FALLBACK_HEX, dmc_hex
+from app.dmc_colors import FALLBACK_HEX, display_hex, dmc_hex  # StitchHaven: display_hex
 from app.grid_lines import is_grid_ruling, line_length
 
 # `app.schemas` only depends on Pydantic — importing it here does not break
@@ -830,7 +830,7 @@ def _build_palette(legend_rows: list[_LegendRow]) -> _Legend:
             hex_value = dmc_hex(row.code)
             if hex_value is None:
                 unknown_codes.append(row.code)
-                hex_value = FALLBACK_HEX
+                hex_value = display_hex(row.code)  # StitchHaven (ADR 0037)
             index = len(palette) + 1
             palette.append(
                 TypeAPaletteEntry(

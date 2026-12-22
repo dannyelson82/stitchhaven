@@ -16,8 +16,9 @@ import pymupdf
 
 from app.fixtures_free.design import Floss, palette, scene
 
-# Threads the type A reader knows (`app/dmc_colors.py` has 33 DMC numbers).
-CODES = ("3756", "B5200", "743", "666", "640", "300", "310", "3856", "613", "793")
+# Seven of these were missing from the type A reader's old 33-colour table (ADR 0037),
+# and E321 is a Light Effects thread.
+CODES = ("3841", "B5200", "743", "E321", "702", "300", "310", "3856", "704", "797")
 
 WIDTH, HEIGHT = 60, 40
 PITCH = 9.0

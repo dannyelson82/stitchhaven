@@ -26,6 +26,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.dmc_codes import _stranded, find  # StitchHaven (ADR 0037)
+
 # Community table code -> (name, RGB 0-255). Deliberately larger than
 # `app/dmc_colors.py` (which only covers codes already encountered in type A)
 # but still partial: a complete DMC catalogue exceeds 500 shades and
@@ -329,6 +331,19 @@ def lab_distance(a: tuple[float, float, float], b: tuple[float, float, float]) -
     return float(sum((x - y) ** 2 for x, y in zip(a, b, strict=True)) ** 0.5)
 
 
+def _add_shipped_stranded() -> None:
+    """StitchHaven (ADR 0037): every stranded colour of the shipped catalogue the table
+    above lacks (it had 228 of 525, so the new 01–35 colours and ~300 others could never
+    be matched or named). Inherited values stay as they are; "438" isn't a DMC colour."""
+    _DMC_CATALOG.pop("438", None)
+    for code, thread in _stranded().items():
+        if code not in _DMC_CATALOG and thread.hex is not None:
+            rgb = tuple(int(thread.hex[i : i + 2], 16) for i in (1, 3, 5))
+            _DMC_CATALOG[code] = (thread.name, (rgb[0], rgb[1], rgb[2]))
+
+
+_add_shipped_stranded()
+
 _CATALOG_LAB: dict[str, tuple[float, float, float]] = {
     code: rgb_to_lab((r / 255, g / 255, b / 255)) for code, (_, (r, g, b)) in _DMC_CATALOG.items()
 }
@@ -365,6 +380,9 @@ def dmc_name(code: str) -> str | None:
     partial table). Used when an authoritative source (a PDF's text legend,
     §8.5) gives the code but not the thread's name."""
     entry = _DMC_CATALOG.get(code.lower())
+    if entry is None:  # StitchHaven (ADR 0037): any spelling, and specialty threads
+        thread = find(code)
+        return thread.name if thread is not None else None
     return entry[0] if entry is not None else None
 
 

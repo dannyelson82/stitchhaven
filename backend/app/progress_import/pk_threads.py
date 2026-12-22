@@ -31,7 +31,8 @@ import numpy as np
 from PIL import Image, ImageOps
 
 _COUNT = re.compile(r"^\((\d+)\)")
-_CODE = re.compile(r"(?:^|[^0-9A-Za-z])(B5200|BLANC|ECRU|\d{1,4})$", re.I)
+# StitchHaven (ADR 0037): also specialty codes ("E321") standing alone.
+_CODE = re.compile(r"(?:^|[^0-9A-Za-z])(B5200|BLANC|ECRU|[ECSDG]\d{2,4}|\d{1,4})$", re.I)
 _TAIL = re.compile(r"[0-9A-Za-z]+$")
 
 

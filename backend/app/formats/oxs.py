@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import quoteattr
 
 from app.dmc_catalog import dmc_name, nearest_dmc
-from app.dmc_colors import dmc_hex
+from app.dmc_colors import FALLBACK_HEX, display_hex, dmc_hex  # StitchHaven: ADR 0037
 from app.formats.chart import ChartData, ChartError, Thread
 from app.slots import BL, BR, HALF_BACKWARD, HALF_FORWARD, SLOTS_PER_CELL, TL, TR
 
@@ -95,6 +95,9 @@ def _parse_thread(item: ET.Element) -> tuple[Thread, list[str]]:
         brand = "DMC"
     if brand == "DMC" and code and colour is None:
         colour = dmc_hex(code)
+        if colour is None and display_hex(code) != FALLBACK_HEX:  # StitchHaven (ADR 0037)
+            colour = display_hex(code)
+            warnings.append(f"Colour {number} is a DMC specialty thread; colour approximate.")
     if colour is None:
         colour = "#9A9A9A"
         warnings.append(f"Colour {number or name or '?'} has no colour value; shown grey.")

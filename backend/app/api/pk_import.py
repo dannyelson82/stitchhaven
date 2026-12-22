@@ -29,6 +29,7 @@ from app.api.imports import _get_job, _painted_layers, _require_editable, _resul
 from app.codec import bitmap_from_indices, bytes_to_base64
 from app.config import get_settings
 from app.db import get_session
+from app.dmc_codes import find
 from app.http import api_error
 from app.progress_import.pattern_keeper import PatternKeeperError, read_pk_progress
 from app.progress_import.pk_threads import (
@@ -136,7 +137,11 @@ async def add_pattern_keeper(
     ]
     dmc = _dmc()
     try:
-        app_rows = await run_in_threadpool(_read_shots, images, frozenset(dmc)) if images else []
+        # StitchHaven (ADR 0037): specialty codes only when the chart uses them, so a
+        # symbol misread as "C" never turns 310 into C310.
+        specialty = {code.upper() for code, _ in chart if code.upper() not in dmc and find(code)}
+        known = frozenset(dmc) | frozenset(specialty)
+        app_rows = await run_in_threadpool(_read_shots, images, known) if images else []
     except Exception as exc:  # pragma: no cover - a broken picture
         raise api_error(400, "create_image_invalid", message=str(exc)) from exc
     matches = match_threads(chart, app_rows) if app_rows else []
