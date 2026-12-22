@@ -11,31 +11,33 @@ Grid = NDArray[np.int32]
 def components(grid: Grid) -> tuple[NDArray[np.int32], NDArray[np.int64]]:
     """4-connected same-colour patches: (label per cell, size per label).
 
-    Fabric (0) cells get label -1. Two-pass union-find; fast enough for 500×500.
+    Fabric (0) cells get label -1. Labels are numbered by each patch's first stitch in
+    reading order. StitchHaven: whole-array min-label hooking with pointer jumping (the
+    same labels as the old Python union-find, many times faster on 1000 × 1000).
     """
     h, w = grid.shape
+    n = h * w
     flat = grid.ravel()
-    parent = np.arange(h * w, dtype=np.int64)
-
-    def find(i: int) -> int:
-        root = i
-        while parent[root] != root:
-            root = int(parent[root])
-        while parent[i] != root:
-            parent[i], i = root, int(parent[i])
-        return root
-
+    index = np.arange(n, dtype=np.int64).reshape(h, w)
     right = (grid[:, :-1] == grid[:, 1:]) & (grid[:, :-1] != 0)
     down = (grid[:-1, :] == grid[1:, :]) & (grid[:-1, :] != 0)
-    for y, x in zip(*np.nonzero(right), strict=True):
-        a, b = find(int(y) * w + int(x)), find(int(y) * w + int(x) + 1)
-        if a != b:
-            parent[max(a, b)] = min(a, b)
-    for y, x in zip(*np.nonzero(down), strict=True):
-        a, b = find(int(y) * w + int(x)), find((int(y) + 1) * w + int(x))
-        if a != b:
-            parent[max(a, b)] = min(a, b)
-    roots = np.array([find(i) for i in range(h * w)], dtype=np.int64)
+    a = np.concatenate([index[:, :-1][right], index[:-1, :][down]])
+    b = np.concatenate([index[:, 1:][right], index[1:, :][down]])
+    root = np.arange(n, dtype=np.int64)
+    while a.size:
+        ra, rb = root[a], root[b]
+        differ = ra != rb
+        if not differ.any():
+            break
+        a, b, ra, rb = a[differ], b[differ], ra[differ], rb[differ]
+        low = np.minimum(ra, rb)
+        np.minimum.at(root, np.maximum(ra, rb), low)  # hook the higher root under the lower
+        while True:  # pointer jumping until every stitch points at a root
+            jumped = root[root]
+            if np.array_equal(jumped, root):
+                break
+            root = jumped
+    roots = root.copy()
     roots[flat == 0] = -1
     unique, labels = np.unique(roots, return_inverse=True)
     sizes = np.bincount(labels).astype(np.int64)
