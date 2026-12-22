@@ -1198,3 +1198,7 @@ button.sh-editor-swatch { flex: none; padding: 0; cursor: pointer; }
 .sh-watch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sh-watch-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sh-watch-file { flex: 1; min-width: 12ch; overflow-wrap: anywhere; }
+
+/* StitchHaven (ADR 0034): a new API key, shown once. */
+.sh-api-key-new { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sh-api-key-value { display: block; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--color-text) 8%, transparent); overflow-wrap: anywhere; font-size: 13px; max-width: 100%; }

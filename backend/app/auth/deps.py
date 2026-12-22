@@ -9,6 +9,7 @@ from __future__ import annotations
 import ipaddress
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import Depends, Request
@@ -21,8 +22,7 @@ from app.auth.tokens import hash_token, tokens_equal
 from app.config import get_settings
 from app.db import get_session
 from app.http import api_error
-from app.models import AppMeta
-from app.models_auth import User
+from app.models_auth import ApiKey, User
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +30,6 @@ SESSION_COOKIE = "sh_session"
 CSRF_COOKIE = "sh_csrf"
 CSRF_HEADER = "x-csrf-token"
 API_KEY_HEADER = "x-api-key"
-API_KEY_HASH = "api_key_hash"
-API_KEY_HINT = "api_key_hint"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
@@ -108,14 +106,34 @@ def find_principal(request: Request, session: Session) -> Principal | None:
             if sessions.refresh_if_due(session, auth_session, get_settings().session_idle_days):
                 session.commit()
             return Principal(user.id, user.username, "session", user.is_admin, auth_session.id_hash)
-    key = request.headers.get(API_KEY_HEADER)
-    if key and len(key) <= 128:
-        stored = session.get(AppMeta, API_KEY_HASH)
-        if stored is not None and tokens_equal(stored.value, hash_token(key)):
-            admin = session.scalars(select(User).where(User.is_admin.is_(True))).first()
-            if admin is not None:
-                return Principal(admin.id, admin.username, "api_key", False)
+    key = api_key_from(request)
+    if key:
+        # StitchHaven (ADR 0034): a key belongs to one person and opens only their charts.
+        row = session.scalars(select(ApiKey).where(ApiKey.key_hash == hash_token(key))).first()
+        if row is not None and tokens_equal(row.key_hash, hash_token(key)):
+            holder = session.get(User, row.user_id)
+            if holder is not None and holder.disabled_at is None:
+                now = datetime.now(UTC)
+                last = row.last_used_at
+                if last is None or (now - _aware(last)).total_seconds() > 3600:
+                    row.last_used_at = now
+                    session.commit()
+                return Principal(holder.id, holder.username, "api_key", False)
     return None
+
+
+def api_key_from(request: Request) -> str | None:
+    """StitchHaven: the key from ``X-API-Key`` or ``Authorization: Bearer`` (MCP clients)."""
+    key = request.headers.get(API_KEY_HEADER)
+    if not key:
+        auth = request.headers.get("authorization", "")
+        if auth[:7].lower() == "bearer ":
+            key = auth[7:].strip()
+    return key if key and len(key) <= 128 else None
+
+
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 def require_user(request: Request, session: Annotated[Session, Depends(get_session)]) -> Principal:

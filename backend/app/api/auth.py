@@ -21,8 +21,6 @@ from sqlalchemy.orm import Session
 from app import audit, ownership
 from app.auth import passwords, sessions
 from app.auth.deps import (
-    API_KEY_HASH,
-    API_KEY_HINT,
     CSRF_COOKIE,
     SESSION_COOKIE,
     SessionUserDep,
@@ -37,7 +35,7 @@ from app.config import get_settings
 from app.db import get_session
 from app.http import api_error
 from app.models import AppMeta
-from app.models_auth import User
+from app.models_auth import ApiKey, User
 
 logger = logging.getLogger(__name__)
 
@@ -295,35 +293,32 @@ def change_password(
     return Response(status_code=204)
 
 
-@router.get("/auth/api-key", response_model=ApiKeyInfo, summary="Is there an API key?")
-def api_key_info(_principal: SessionUserDep, session: SessionDep) -> ApiKeyInfo:
-    hint = session.get(AppMeta, API_KEY_HINT)
-    return ApiKeyInfo(
-        exists=session.get(AppMeta, API_KEY_HASH) is not None, hint=hint.value if hint else None
-    )
+@router.get("/auth/api-key", response_model=ApiKeyInfo, summary="Do you have an API key?")
+def api_key_info(principal: SessionUserDep, session: SessionDep) -> ApiKeyInfo:
+    # StitchHaven (ADR 0034): each person has their own key.
+    row = session.get(ApiKey, principal.user_id)
+    return ApiKeyInfo(exists=row is not None, hint=row.hint if row else None)
 
 
-@router.post("/auth/api-key", response_model=NewApiKey, summary="Create or replace the API key")
+@router.post("/auth/api-key", response_model=NewApiKey, summary="Create or replace your API key")
 def rotate_api_key(principal: SessionUserDep, session: SessionDep) -> NewApiKey:
     key = new_api_key()
     hint = key[:8] + "…"
-    for name, value in ((API_KEY_HASH, hash_token(key)), (API_KEY_HINT, hint)):
-        row = session.get(AppMeta, name)
-        if row is None:
-            session.add(AppMeta(key=name, value=value))
-        else:
-            row.value = value
+    row = session.get(ApiKey, principal.user_id)
+    if row is None:
+        session.add(ApiKey(user_id=principal.user_id, key_hash=hash_token(key), hint=hint))
+    else:
+        row.key_hash, row.hint, row.last_used_at = hash_token(key), hint, None
     audit.record(session, principal.actor, "api_key.rotated")
     session.commit()
     return NewApiKey(api_key=key, hint=hint)
 
 
-@router.delete("/auth/api-key", status_code=204, summary="Remove the API key")
+@router.delete("/auth/api-key", status_code=204, summary="Remove your API key")
 def delete_api_key(principal: SessionUserDep, session: SessionDep) -> Response:
-    for name in (API_KEY_HASH, API_KEY_HINT):
-        row = session.get(AppMeta, name)
-        if row is not None:
-            session.delete(row)
+    row = session.get(ApiKey, principal.user_id)
+    if row is not None:
+        session.delete(row)
     audit.record(session, principal.actor, "api_key.removed")
     session.commit()
     return Response(status_code=204)

@@ -175,3 +175,59 @@ def test_forwarded_address_is_used_only_from_a_trusted_proxy(
         session.execute(delete(AuditLog))
         session.commit()
     assert logins_from("203.0.113.9") == ["203.0.113.9"]
+
+
+def _second_user(client: TestClient, username: str = "second") -> TestClient:
+    password = "another good password"
+    added = client.post("/api/admin/users", json={"username": username, "password": password})
+    assert added.status_code == 201, added.text
+    other = TestClient(client.app)
+    other.__enter__()
+    signed = other.post("/api/auth/login", json={"username": username, "password": password})
+    other.headers["X-CSRF-Token"] = signed.json()["csrf_token"]
+    return other
+
+
+def test_each_person_has_their_own_api_key(client: TestClient) -> None:
+    """StitchHaven (ADR 0034): a key opens its owner's charts only (it used to open the
+    first admin's charts, whoever made it)."""
+    from app.db import get_session_factory
+    from app.seed import DEMO_PATTERN_ID, seed_demo_pattern
+
+    with get_session_factory()() as session:
+        seed_demo_pattern(session)  # belongs to the admin
+    other = _second_user(client)
+    theirs = other.post("/api/auth/api-key").json()["api_key"]
+    mine = client.post("/api/auth/api-key").json()["api_key"]
+    assert theirs != mine
+    assert other.get("/api/auth/api-key").json()["exists"] is True
+    with TestClient(client.app) as agent:
+        seen = agent.get("/api/patterns", headers={"Authorization": f"Bearer {theirs}"})
+        assert seen.status_code == 200 and seen.json() == []
+        demo = agent.get(f"/api/patterns/{DEMO_PATTERN_ID}", headers={"X-Api-Key": theirs})
+        assert demo.status_code == 404
+        mine_seen = agent.get("/api/patterns", headers={"Authorization": f"Bearer {mine}"})
+        assert [p["id"] for p in mine_seen.json()] == [DEMO_PATTERN_ID]
+    # Replacing one person's key leaves the other's working.
+    other.post("/api/auth/api-key")
+    with TestClient(client.app) as agent:
+        assert agent.get("/api/patterns", headers={"X-Api-Key": theirs}).status_code == 401
+        assert agent.get("/api/patterns", headers={"X-Api-Key": mine}).status_code == 200
+
+
+def test_a_disabled_person_s_key_stops_working(client: TestClient) -> None:
+    other = _second_user(client, "leaving")
+    key = other.post("/api/auth/api-key").json()["api_key"]
+    users = client.get("/api/admin/users").json()
+    user_id = next(u["id"] for u in users if u["username"] == "leaving")
+    assert client.patch(f"/api/admin/users/{user_id}", json={"disabled": True}).status_code == 200
+    with TestClient(client.app) as agent:
+        assert agent.get("/api/patterns", headers={"X-Api-Key": key}).status_code == 401
+
+
+def test_removing_your_key(client: TestClient) -> None:
+    key = client.post("/api/auth/api-key").json()["api_key"]
+    assert client.delete("/api/auth/api-key").status_code == 204
+    assert client.get("/api/auth/api-key").json()["exists"] is False
+    with TestClient(client.app) as agent:
+        assert agent.get("/api/patterns", headers={"X-Api-Key": key}).status_code == 401

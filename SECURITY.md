@@ -36,8 +36,12 @@ Out of scope: an attacker who already has root on the server.
   "Sign out on all devices" in Settings.
 - Login throttling: exponential delay per username and per IP after 3 failures;
   throttling events go to the audit log.
-- API key (`sth_…`): 32 random bytes, shown once, stored as SHA-256, sent in
-  `X-Api-Key`. It can't change the password, the API key or sessions.
+- API keys (`sth_…`): one per person (ADR 0034), 32 random bytes, shown once,
+  stored as SHA-256, sent in `X-Api-Key` or `Authorization: Bearer`. A key acts as its
+  owner and sees only their charts, never with admin rights; it can't change passwords,
+  API keys or sessions, and stops working when the account is disabled. (Before ADR
+  0034 there was one key for the whole server that acted as the first admin, and any
+  signed-in person could create it.)
 - Client IP comes from the socket; `X-Forwarded-For`/`X-Forwarded-Proto` are believed
   only from addresses in `STITCHHAVEN_TRUSTED_PROXIES`.
 - No local-network login bypass and no two-factor login for now (ADR 0002).

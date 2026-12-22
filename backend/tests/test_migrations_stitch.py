@@ -28,6 +28,8 @@ NEW_TABLES = {
     "stash",
     "symbol_memory",
     "user_settings",
+    "watched_files",
+    "api_keys",
 }
 
 
@@ -89,3 +91,35 @@ def test_down_and_up_keep_the_demo_pattern(data_dir: Path) -> None:
         source = conn.execute(text("SELECT DISTINCT source FROM progress_events")).scalars().all()
         assert set(source) <= {"user"}
     engine.dispose()
+
+
+def test_the_old_api_key_becomes_the_first_admin_s(data_dir: Path) -> None:
+    """StitchHaven (ADR 0034): a key made before personal keys keeps working."""
+    from app.auth.tokens import hash_token
+
+    config = build_alembic_config()
+    command.upgrade(config, "0009_watch_folder")
+    engine = create_engine(get_settings().database_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (id, username, password_hash, is_admin, created_at) "
+                "VALUES ('admin1', 'owner', 'x', 1, '2026-01-01 00:00:00')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO app_meta (key, value, updated_at) VALUES "
+                "('api_key_hash', :hash, '2026-01-01'), ('api_key_hint', 'sth_abcd…', '2026-01-01')"
+            ),
+            {"hash": hash_token("sth_old")},
+        )
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT user_id, key_hash, hint FROM api_keys")).all()
+        left = connection.execute(
+            text("SELECT count(*) FROM app_meta WHERE key LIKE 'api_key%'")
+        ).scalar()
+    engine.dispose()
+    assert rows == [("admin1", hash_token("sth_old"), "sth_abcd…")]
+    assert left == 0
