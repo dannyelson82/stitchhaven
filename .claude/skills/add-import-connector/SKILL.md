@@ -28,7 +28,7 @@ This is exactly the approach that made it possible to tell the existing fixtures
 
 ## 3. Create the fixture
 
-Add the PDF (or an anonymised excerpt if it raises a rights issue — never commit a pattern whose origin/licence is uncertain) in a new subdirectory of `fixtures/`, with a `README.md` documenting the expected values, modelled on the existing `fixtures/README.md`.
+StitchHaven (ADR 0036): never commit a real chart. Keep the real PDF in the private test folder (`upstream-fixtures/` or `designer-charts/`, path in LOCAL_NOTES.md) and commit a free chart with the same structure, drawn by code in `backend/app/fixtures_free/`, with its exact expected values checked in `backend/tests/test_free_fixtures.py`. Document the real file's measured structure in `fixtures/README.md`.
 
 ## 4. Write or adapt the parser
 

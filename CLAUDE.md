@@ -23,8 +23,9 @@ docs/plans/OWNER-TODO.md.
   LOCAL_NOTES.md. CI's Privacy check (`.github/scripts/privacy-check.py`) enforces part
   of this.
 - Test charts and photos live outside the repo (path in LOCAL_NOTES.md). Commit only
-  derived expectations and synthetic or generated fixtures. The six PDFs in fixtures/
-  are inherited from upstream.
+  derived expectations and synthetic or generated fixtures. The six inherited
+  (copyrighted) upstream PDFs are no longer in the repo: copies are in the test folder
+  under `upstream-fixtures/`; CI uses the free charts in `fixtures/free/` (ADR 0036).
 - No sudo, no Docker socket. Images are built by GitHub Actions only.
 - Every API router except health and auth is protected by `require_user`
   (`app/main.py`). New destructive actions call `audit.record`.

@@ -67,7 +67,7 @@ Do this after item 3 (and 4 for the offline parts). Takes about 10 minutes.
 7. In Settings → Account, tap **Sign out**: you get the sign-in screen.
 Tell Claude what happened (or send screenshots of anything odd).
 
-## 6. Decide about the six inherited test PDFs
+## 6. Decide about the six inherited test PDFs: **done 22 Dec 2026** (removed, see ADR 0036)
 
 **Why:** CrossStitchHelper keeps six real chart PDFs (five from DMC, one from
 LaserArtsDesigns) in `fixtures/`, and its tests use them. They came with the fork and
@@ -187,7 +187,7 @@ About 20 minutes, plus printing.
 
 Tell Claude what happened, and which symbols (if any) you circled.
 
-## 13. Decide about shared progress on one chart (phase 0.11, optional)
+## 13. Decide about shared progress on one chart (phase 0.11, optional): **yes, 22 Dec 2026** (being built)
 
 **Why:** the plan lists "multi-user progress if wanted". Today each person has their own
 charts and their own marks; a chart shared with someone (**Share**) is their own copy.
@@ -197,3 +197,8 @@ other's marks.
 **Steps:** tell Claude "yes, shared progress" or "no shared progress". Nothing else to
 do. If yes, it becomes its own piece of work after you say so.
 
+## 14. Open StitchHaven to the internet (at the end of the build)
+
+**Why:** connectors added on the claude.ai website reach StitchHaven from the internet,
+which needs OAuth sign-in and a safe way in. You said to do this at the end. Nothing to
+do now; Claude will ask before anything is opened.

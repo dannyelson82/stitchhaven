@@ -15,27 +15,24 @@ import { expect, test } from "@playwright/test";
  * see `backend/tests/test_type_bc.py` for the exhaustive verification of the
  * extraction's correctness itself — these tests only check the end-to-end
  * user journey.
+ *
+ * StitchHaven (ADR 0036): runs on the free charts in `fixtures/free/` (drawn by
+ * `backend/app/fixtures_free/type_c.py`) instead of the copyrighted inherited ones.
  */
 
 /** Type C, two-page overlay genuinely needed (clean colour page + separate
- * symbol page) — see `fixtures/README.md`. */
-const BOTANICAL_CITRUS_PATH = fileURLToPath(
-  new URL(
-    "../../fixtures/botanical-citrus-dmc/agrumes_-_planche_botanique.pdf",
-    import.meta.url,
-  ),
+ * symbol page). */
+const OVERLAY_PATH = fileURLToPath(
+  new URL("../../fixtures/free/type-c-overlay.pdf", import.meta.url),
 );
 
-/** Lot 5's trap case (specification §4.3): same DMC visual template, but the
- * colour page itself already carries its symbols — the connector must notice
- * this and never blindly overlay the redundant second page. Issue #44: once
- * the per-cell outline frames of its colour page are no longer taken for
- * fills, it comes out as a reliable type C read from that single page, with
- * exactly its 12 legend codes, and real uncertainty (symbols crossed by
- * backstitch lines, one colour off its legend swatch) flagged — see
- * `backend/tests/test_type_bc.py`. */
-const SUMMER_FLIGHT_PATH = fileURLToPath(
-  new URL("../../fixtures/summer-flight-dmc/vol_de_te.pdf", import.meta.url),
+/** Lot 5's trap case (specification §4.3): same visual template, but the colour
+ * page itself already carries its symbols, and every square has a thin darker
+ * frame — the connector must notice this, never take the frames for fills and
+ * never blindly overlay the redundant second page. One thread is drawn a little
+ * off its key colour, so its squares are flagged uncertain. */
+const FRAMED_PATH = fileURLToPath(
+  new URL("../../fixtures/free/type-c-framed.pdf", import.meta.url),
 );
 
 const DETECTION_TIMEOUT = 90_000;
@@ -50,7 +47,7 @@ test("a type C PDF with an overlay pre-fills the wizard with real symbols", asyn
 
   await page.goto("/");
   await page.getByRole("button", { name: "Importer", exact: true }).click();
-  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(BOTANICAL_CITRUS_PATH);
+  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(OVERLAY_PATH);
 
   await expect(page.getByText("Colonnes")).toBeVisible();
   await expect(page.getByText(/Détection automatique : type C/)).toBeVisible({
@@ -58,7 +55,7 @@ test("a type C PDF with an overlay pre-fills the wizard with real symbols", asyn
   });
   // Issue #44: every grid colour of this file is exactly its legend swatch
   // and carries a single symbol — no uncertain cell any more (flagging is
-  // checked on `summer-flight-dmc` below).
+  // checked on the framed chart below).
 
   const [columnsInput, rowsInput] = await page.locator("input.input").all();
   await expect(columnsInput!).not.toHaveValue("");
@@ -91,7 +88,7 @@ test("a type C PDF with an overlay pre-fills the wizard with real symbols", asyn
   expect(pageErrors).toEqual([]);
 });
 
-test("the summer-flight-dmc trap case reads its symbols from its own colour page and flags uncertain cells", async ({
+test("the framed trap case reads its symbols from its own colour page and flags uncertain cells", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -101,7 +98,7 @@ test("the summer-flight-dmc trap case reads its symbols from its own colour page
 
   await page.goto("/");
   await page.getByRole("button", { name: "Importer", exact: true }).click();
-  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(SUMMER_FLIGHT_PATH);
+  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(FRAMED_PATH);
 
   await expect(page.getByText("Colonnes")).toBeVisible();
   await expect(page.getByText(/Détection automatique : type C/)).toBeVisible({
@@ -113,10 +110,10 @@ test("the summer-flight-dmc trap case reads its symbols from its own colour page
 
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
-  // One palette entry per legend code (issue #44): 12, never one per symbol
+  // One palette entry per legend code (issue #44): 10, never one per symbol
   // variant — and real symbols cut out of the colour page itself.
   await expect(page.getByPlaceholder("Code").first()).toBeVisible();
-  expect(await page.getByPlaceholder("Code").count()).toBe(12);
+  expect(await page.getByPlaceholder("Code").count()).toBe(10);
   await expect(
     page.locator('button.badge img[src^="data:image/svg+xml;base64,"]').first(),
   ).toBeVisible();

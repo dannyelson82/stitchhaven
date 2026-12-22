@@ -10,11 +10,11 @@ import { expect, test, type Page } from "@playwright/test";
  * detection result alone, ignoring the areas painted by hand.
  */
 
-/** Type C fixture whose detection flags uncertain cells. Measured: 611 on
- * main, still 38 once the PDF legend drives the palette (issue #44), whereas
- * botanical-citrus-dmc drops to none. */
+/** Type C chart whose detection flags uncertain cells. StitchHaven (ADR 0036): the
+ * free framed chart, where one thread (DMC 907, 278 squares) is drawn a little off
+ * its key colour (`backend/app/fixtures_free/type_c.py`). */
 const WINTER_WREATH_PATH = fileURLToPath(
-  new URL("../../fixtures/winter-wreath-dmc/PATASS117_2C_2.pdf", import.meta.url),
+  new URL("../../fixtures/free/type-c-framed.pdf", import.meta.url),
 );
 
 const DETECTION_TIMEOUT = 90_000;

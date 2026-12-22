@@ -87,7 +87,7 @@ When taking up an issue that already went through a question round (marker comme
   docker exec crossstitchhelper-issue python scripts/seed_demo_pattern.py
   ```
 
-  It listens on **http://localhost:8766** with its data in `/tmp/csh-issue-data`. Open it with `preview_start` `{name: "issue-instance"}`. The seeded demo pattern is the 255×180 reference size (45,900 cells); for an import issue, upload PDFs from `fixtures/`.
+  It listens on **http://localhost:8766** with its data in `/tmp/csh-issue-data`. Open it with `preview_start` `{name: "issue-instance"}`. The seeded demo pattern is the 255×180 reference size (45,900 cells); for an import issue, upload PDFs from `fixtures/free/` (or the private `upstream-fixtures/` copies, ADR 0036).
 - **Never touch the user's own instance**: plain `docker compose up` (no `-p csh-issue`, no override), the `crossstitchhelper` container on port 8765 and `./data` are the user's real patterns and progress. A branch build running on them could migrate or overwrite real data.
 - After every code change, re-run the `up -d --build` line (keep the data, no `rm`) before checking anything in the browser: the instance runs the built image, not the source tree.
 

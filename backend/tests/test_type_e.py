@@ -16,12 +16,13 @@ from pathlib import Path
 
 import pymupdf
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from PIL import Image
 
 from app.imports_engine import render_symbol_svg
 from app.type_e import TypeEResult, detect_type_e
 
-FIXTURES_ROOT = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES_ROOT = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 FIXTURE_PATH = FIXTURES_ROOT / "river-and-mountains-laserarts" / "RiverAndMountains-CS.pdf"
 
 # The repository's other five fixtures (types A/B/C, specification §4.4) must
@@ -70,10 +71,12 @@ def result() -> TypeEResult:
     return detected
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_fixture_file_present() -> None:
     assert FIXTURE_PATH.is_file(), f"fixture manquante : {FIXTURE_PATH}"
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_dimensions_match_declared_legend(result: TypeEResult) -> None:
     expected = _expected_declared_dimensions()
     assert expected is not None, "the legend must state its dimensions plainly"
@@ -81,6 +84,7 @@ def test_dimensions_match_declared_legend(result: TypeEResult) -> None:
     assert len(result.cells) == result.columns * result.rows
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_palette_has_20_dmc_colours_matching_legend_order(result: TypeEResult) -> None:
     expected_rows = _expected_legend_rows()
     assert len(expected_rows) == 20
@@ -94,6 +98,7 @@ def test_palette_has_20_dmc_colours_matching_legend_order(result: TypeEResult) -
         assert entry.name == expected_name
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_full_stitch_counts_match_legend_exactly(result: TypeEResult) -> None:
     """Core of the verification (specification §7.4: when the PDF itself
     provides the counts, they are used to verify the extraction)."""
@@ -117,6 +122,7 @@ def test_full_stitch_counts_match_legend_exactly(result: TypeEResult) -> None:
     assert not mismatches, "\n".join(mismatches)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_all_matches_use_the_reliable_count_method(result: TypeEResult) -> None:
     """Checks that the primary signal (exact count, see the `app/type_e.py`
     docstring) is really enough on this fixture — not just in theory: none
@@ -127,6 +133,7 @@ def test_all_matches_use_the_reliable_count_method(result: TypeEResult) -> None:
     assert all(entry.match_method == "count" for entry in dmc_entries)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_no_cells_flagged_uncertain_on_this_clean_fixture(result: TypeEResult) -> None:
     """Direct consequence of the previous test: no colour fallback or
     unrecognised symbol should have been needed on this clean fixture —
@@ -137,10 +144,12 @@ def test_no_cells_flagged_uncertain_on_this_clean_fixture(result: TypeEResult) -
     assert result.uncertain_cells == []
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_confidence_is_high_on_clean_fixture(result: TypeEResult) -> None:
     assert result.confidence > 0.85
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_palette_entries_have_display_colour(result: TypeEResult) -> None:
     for entry in result.palette:
         assert entry.rgb_hex.startswith("#")
@@ -149,6 +158,7 @@ def test_palette_entries_have_display_colour(result: TypeEResult) -> None:
         assert entry.symbol_key.isprintable()
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_palette_entries_carry_symbol_glyph_location(result: TypeEResult) -> None:
     for entry in result.palette:
         assert entry.symbol_glyph is not None
@@ -158,6 +168,7 @@ def test_palette_entries_carry_symbol_glyph_location(result: TypeEResult) -> Non
         assert bottom > top
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_render_symbol_svg_produces_a_real_legible_icon_crop(result: TypeEResult) -> None:
     """End to end, like `test_type_a.py`: the captured position must really
     make it possible to cut out a readable image of the combined colour +
@@ -172,6 +183,7 @@ def test_render_symbol_svg_produces_a_real_legible_icon_crop(result: TypeEResult
         assert image.height >= 16
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_grid_is_densely_filled_not_mostly_blank(result: TypeEResult) -> None:
     """Safety net against a false detection that would place almost no cell
     (guard already present in `detect_type_e`, verified end to end here):

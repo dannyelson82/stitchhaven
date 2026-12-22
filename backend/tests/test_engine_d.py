@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from fastapi.testclient import TestClient
 from numpy.typing import NDArray
 from PIL import Image
@@ -20,7 +21,7 @@ from synth_chart import THREADS, Synth, draw_page, make_chart, photograph
 from app.engine_d import detect_engine_d_image, is_scanned_pdf
 from app.engine_d.grid import Grid
 
-FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 
 
 def _wrong(truth: NDArray[np.int64], found: NDArray[np.int64]) -> int:
@@ -127,6 +128,7 @@ def test_grid_corners_follow_leaning_lines() -> None:
     assert x == pytest.approx(10.0 + 0.1 * 15.0)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_scanned_pdfs_are_recognised(tmp_path: Path) -> None:
     chart = make_chart(20, 20, 4, seed=1)
     scan = tmp_path / "scan.pdf"

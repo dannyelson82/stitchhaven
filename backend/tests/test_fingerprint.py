@@ -17,10 +17,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 
 from app.fingerprint import compute_fingerprint
 
-FIXTURES_ROOT = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES_ROOT = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 
 CAFE_BRASSERIE = (
     FIXTURES_ROOT / "cafe-brasserie-charting-export" / "CaffeBrasseriecoloursymbols.pdf"
@@ -45,6 +46,7 @@ def test_same_dmc_export_template_gets_the_same_fingerprint() -> None:
     assert compute_fingerprint(BOTANICAL_CITRUS, "pdf") == compute_fingerprint(CUCURBIT, "pdf")
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     "path",
     [CAFE_BRASSERIE, WINTER_WREATH, SUMMER_FLIGHT, RIVER_AND_MOUNTAINS],
@@ -55,11 +57,13 @@ def test_different_editors_or_templates_get_distinct_fingerprints(path: Path) ->
     assert compute_fingerprint(path, "pdf") != reference
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_all_six_fixtures_collapse_into_exactly_five_distinct_fingerprints() -> None:
     fingerprints = {compute_fingerprint(path, "pdf") for path in ALL_FIXTURES}
     assert len(fingerprints) == 5
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_fingerprint_is_stable_across_repeated_calls() -> None:
     first = compute_fingerprint(CAFE_BRASSERIE, "pdf")
     second = compute_fingerprint(CAFE_BRASSERIE, "pdf")

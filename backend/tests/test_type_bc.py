@@ -35,12 +35,13 @@ from pathlib import Path
 import pdfplumber
 import pymupdf
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 
 from app import type_bc
 from app.dmc_catalog import nearest_dmc
 from app.type_bc import TypeBCResult, detect_type_bc
 
-FIXTURES_ROOT = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES_ROOT = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 
 WINTER_WREATH = FIXTURES_ROOT / "winter-wreath-dmc" / "PATASS117_2C_2.pdf"
 BOTANICAL_CITRUS = FIXTURES_ROOT / "botanical-citrus-dmc" / "agrumes_-_planche_botanique.pdf"
@@ -115,6 +116,7 @@ def summer_flight() -> TypeBCResult:
     return result
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize("path", DMC_FIXTURES, ids=lambda p: p.parent.name)
 def test_fixture_files_present(path: Path) -> None:
     assert path.is_file(), f"fixture manquante : {path}"
@@ -135,33 +137,40 @@ def _assert_well_formed(result: TypeBCResult) -> None:
     assert 0.0 <= result.confidence <= 1.0
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_winter_wreath_is_well_formed(winter_wreath: TypeBCResult) -> None:
     _assert_well_formed(winter_wreath)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_botanical_citrus_is_well_formed(botanical_citrus: TypeBCResult) -> None:
     _assert_well_formed(botanical_citrus)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_cucurbit_is_well_formed(cucurbit: TypeBCResult) -> None:
     _assert_well_formed(cucurbit)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_summer_flight_is_well_formed(summer_flight: TypeBCResult) -> None:
     _assert_well_formed(summer_flight)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_winter_wreath_distinct_colours_match_legend(winter_wreath: TypeBCResult) -> None:
     """`fixtures/README.md`: legend on page 4, 14 DMC codes (3345, 3346, 471,
     472, 11, 18, 3821, 726, 3853, 3854, white, 351, 814, E321)."""
     assert _distinct_colors(winter_wreath) == 14
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_botanical_citrus_distinct_colours_match_legend(botanical_citrus: TypeBCResult) -> None:
     """`fixtures/README.md`: legend on page 4, 17 DMC colours."""
     assert _distinct_colors(botanical_citrus) == 17
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_cucurbit_distinct_colours_match_legend(cucurbit: TypeBCResult) -> None:
     """`fixtures/README.md` reports 18 colours in the legend including 6
     swatches not in the pattern — but measured directly on the grid's
@@ -175,6 +184,7 @@ def test_cucurbit_distinct_colours_match_legend(cucurbit: TypeBCResult) -> None:
     assert _distinct_colors(cucurbit) == 18
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_summer_flight_has_exactly_its_legend_colours(summer_flight: TypeBCResult) -> None:
     """Issue #44: once its per-cell outline frames are no longer taken for
     fills (see the module docstring), `summer-flight-dmc` has exactly the 12
@@ -183,6 +193,7 @@ def test_summer_flight_has_exactly_its_legend_colours(summer_flight: TypeBCResul
     assert _distinct_colors(summer_flight) == 12
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_summer_flight_grid_pitch_ignores_outline_frames(summer_flight: TypeBCResult) -> None:
     """Issue #44: the real cells are 6.059 pt fills tiled at a 6.059 pt step
     inside a 515.1 x 514.4 pt border, i.e. 85 x 85 — the inner squares of
@@ -191,12 +202,14 @@ def test_summer_flight_grid_pitch_ignores_outline_frames(summer_flight: TypeBCRe
     assert (summer_flight.columns, summer_flight.rows) == (85, 85)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_summer_flight_background_layer_is_still_excluded(summer_flight: TypeBCResult) -> None:
     """The neutral grey layer covering most of the grid is still excluded
     (never a thread), but no longer hides the real fill drawn under it."""
     assert "type_bc.background_color_excluded" in {w.code for w in summer_flight.warnings}
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     "fixture_name", ["winter_wreath", "summer_flight"], ids=lambda n: n.replace("_", "-")
 )
@@ -215,6 +228,7 @@ def test_symbols_reused_from_the_colour_page_itself(
     assert all(g.page_number == 1 for g in glyphs)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     "fixture_name", ["botanical_citrus", "cucurbit"], ids=lambda n: n.replace("_", "-")
 )
@@ -232,6 +246,7 @@ def test_botanical_and_cucurbit_overlay_a_separate_symbol_page(
     assert all(g.page_number == 2 for g in glyphs)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize("fixture_name", ALL_DMC_FIXTURE_NAMES, ids=lambda n: n.replace("_", "-"))
 def test_palette_codes_are_the_legend_codes_actually_used(
     fixture_name: str, request: pytest.FixtureRequest
@@ -247,6 +262,7 @@ def test_palette_codes_are_the_legend_codes_actually_used(
     assert set(codes) == LEGEND_CODES[fixture_name]
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize("fixture_name", ALL_DMC_FIXTURE_NAMES, ids=lambda n: n.replace("_", "-"))
 def test_one_palette_entry_per_code_never_duplicated(
     fixture_name: str, request: pytest.FixtureRequest
@@ -263,6 +279,7 @@ def test_one_palette_entry_per_code_never_duplicated(
     assert used == set(range(1, len(result.palette) + 1))
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize("fixture_name", ALL_DMC_FIXTURE_NAMES, ids=lambda n: n.replace("_", "-"))
 def test_uncertain_cells_warning_matches_flagged_cells(
     fixture_name: str, request: pytest.FixtureRequest
@@ -278,6 +295,7 @@ def test_uncertain_cells_warning_matches_flagged_cells(
     assert counts == ([len(result.uncertain_cells)] if result.uncertain_cells else [])
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_summer_flight_colour_off_its_swatch_is_flagged(summer_flight: TypeBCResult) -> None:
     """Never a silent wrong value: `summer-flight-dmc`'s 07 cells are 5.8
     Lab units from the legend's 07 swatch (every other grid colour of the
@@ -291,6 +309,7 @@ def test_summer_flight_colour_off_its_swatch_is_flagged(summer_flight: TypeBCRes
     assert [w.params["count"] for w in dmc_warnings] == [1]
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     "fixture_name",
     ["winter_wreath", "botanical_citrus", "cucurbit"],
@@ -307,6 +326,7 @@ def test_exact_legend_matches_raise_no_dmc_warning(
     assert "type_bc.uncertain_dmc_match" not in {w.code for w in result.warnings}
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     "fixture_name", ["winter_wreath", "summer_flight"], ids=lambda n: n.replace("_", "-")
 )
@@ -332,6 +352,7 @@ def test_uncertain_cells_are_explicitly_flagged_not_silently_wrong(
     assert uncertain_warnings[0].params["count"] == len(result.uncertain_cells)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     ("fixture_name", "max_uncertain_fraction"),
     [
@@ -433,6 +454,7 @@ def _cell_index(result: TypeBCResult, row0: int, col0: int) -> int:
     return row0 * result.columns + col0
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_cucurbit_redrawn_round_symbol_merges_despite_repositioning_noise(
     cucurbit: TypeBCResult,
 ) -> None:
@@ -458,6 +480,7 @@ def test_cucurbit_redrawn_round_symbol_merges_despite_repositioning_noise(
     assert not (set(indices) & set(cucurbit.uncertain_cells))
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_botanical_citrus_plus_and_arrow_symbols_never_merge(
     botanical_citrus: TypeBCResult,
 ) -> None:
@@ -479,6 +502,7 @@ def test_botanical_citrus_plus_and_arrow_symbols_never_merge(
     )
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_winter_wreath_diagonal_bar_merges_across_decade_gridline(
     winter_wreath: TypeBCResult,
 ) -> None:
@@ -502,6 +526,7 @@ def test_winter_wreath_diagonal_bar_merges_across_decade_gridline(
     assert not (set(indices) & set(winter_wreath.uncertain_cells))
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize("fixture_name", ALL_DMC_FIXTURE_NAMES, ids=lambda n: n.replace("_", "-"))
 def test_confidence_reflects_the_uncertain_cell_rate(
     fixture_name: str, request: pytest.FixtureRequest
@@ -517,6 +542,7 @@ def test_confidence_reflects_the_uncertain_cell_rate(
     assert result.confidence <= 1.0 - min(0.4, rate) + 1e-9
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_without_a_usable_legend_the_catalogue_fallback_is_unchanged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -554,6 +580,7 @@ def test_a_misread_legend_layout_is_rejected_rather_than_trusted() -> None:
         assert type_bc._parse_legend(pages) == []  # ...but never trusted
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 @pytest.mark.parametrize(
     ("fixture_name", "legend_size"),
     [("winter_wreath", 14), ("summer_flight", 12), ("botanical_citrus", 17), ("cucurbit", 18)],

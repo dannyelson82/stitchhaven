@@ -18,6 +18,7 @@ from pathlib import Path
 import pdfplumber
 import pymupdf
 import pytest
+import upstream_fixtures  # StitchHaven (ADR 0036)
 from PIL import Image
 
 from app.imports_engine import render_symbol_svg
@@ -35,7 +36,7 @@ from app.type_a import (
     detect_type_a,
 )
 
-FIXTURES_ROOT = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES_ROOT = upstream_fixtures.ROOT  # StitchHaven: private copies (ADR 0036)
 FIXTURE_PATH = (
     FIXTURES_ROOT / "cafe-brasserie-charting-export" / "CaffeBrasseriecoloursymbols.pdf"
 )
@@ -130,16 +131,19 @@ def result() -> TypeAResult:
     return detected
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_fixture_file_present() -> None:
     assert FIXTURE_PATH.is_file(), f"fixture manquante : {FIXTURE_PATH}"
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_dimensions_match_declared_255x180(result: TypeAResult) -> None:
     assert result.columns == 255
     assert result.rows == 180
     assert len(result.cells) == 255 * 180
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_palette_has_34_dmc_colours(result: TypeAResult) -> None:
     dmc_entries = [entry for entry in result.palette if entry.code]
     assert len(dmc_entries) == 34
@@ -151,6 +155,7 @@ def test_palette_has_34_dmc_colours(result: TypeAResult) -> None:
     assert codes.count("3776") == 2
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_full_stitch_counts_match_page_11_exactly(result: TypeAResult) -> None:
     expected = _expected_full_stitch_counts()
     assert len(expected) == 34
@@ -176,10 +181,12 @@ def test_full_stitch_counts_match_page_11_exactly(result: TypeAResult) -> None:
     assert not mismatches, "\n".join(mismatches)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_confidence_is_high_on_clean_fixture(result: TypeAResult) -> None:
     assert result.confidence > 0.85
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_palette_entries_have_display_colour(result: TypeAResult) -> None:
     for entry in result.palette:
         assert entry.rgb_hex.startswith("#")
@@ -189,6 +196,7 @@ def test_palette_entries_have_display_colour(result: TypeAResult) -> None:
         assert entry.symbol_key.isprintable()
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_palette_entries_carry_symbol_glyph_location(result: TypeAResult) -> None:
     """Needed to recover the PDF's real symbol (`render_symbol_svg`) rather
     than a synthetic letter in the UI — see `SymbolGlyphLocation`."""
@@ -202,6 +210,7 @@ def test_palette_entries_carry_symbol_glyph_location(result: TypeAResult) -> Non
         assert bottom > top
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_render_symbol_svg_produces_a_real_legible_glyph_crop(result: TypeAResult) -> None:
     """End to end: the position captured by `detect_type_a` must really make
     it possible to cut out a readable image of the symbol — not just look
@@ -221,6 +230,7 @@ def test_render_symbol_svg_produces_a_real_legible_glyph_crop(result: TypeAResul
         assert high - low > 40
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_render_symbol_svg_differs_between_distinct_symbols(result: TypeAResult) -> None:
     """Safety net against a coordinate bug that would always cut out the
     same area of the page whatever glyph is requested."""
@@ -237,6 +247,7 @@ def test_render_symbol_svg_differs_between_distinct_symbols(result: TypeAResult)
     assert svg_first != svg_second
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_no_symbol_is_left_unmapped(result: TypeAResult) -> None:
     """Before Lot 9, this file's 1/2 and 1/4 stitches ended up as
     "Unrecognised symbol" entries (6 entries, 4,583 cells) for lack of being
@@ -250,6 +261,7 @@ def test_no_symbol_is_left_unmapped(result: TypeAResult) -> None:
     assert [w for w in result.warnings if w.code == "type_a.unmapped_symbols"] == []
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_half_and_quarter_counts_match_page_11_exactly(result: TypeAResult) -> None:
     """Fractional stitches (Lot 9): the 1/2 and 1/4 layers must carry
     exactly the counts declared on page 11 — without moving a single cell of
@@ -272,6 +284,7 @@ def test_half_and_quarter_counts_match_page_11_exactly(result: TypeAResult) -> N
     assert len(result.cells_quarter) == result.columns * result.rows
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_french_knots_match_page_11_exactly(result: TypeAResult) -> None:
     expected = _expected_usage_by_code()
     knots = _counts_by_code(result, "count_french_knots")
@@ -282,6 +295,7 @@ def test_french_knots_match_page_11_exactly(result: TypeAResult) -> None:
     assert len(result.french_knots) == sum(row.french_knots for row in expected.values())
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_backstitch_lengths_match_page_11_within_one_percent(result: TypeAResult) -> None:
     """Backstitch lengths per colour, converted from cells via the fabric
     count declared by the PDF (see `_expected_usage_by_code` for the real
@@ -321,6 +335,7 @@ def test_backstitch_lengths_match_page_11_within_one_percent(result: TypeAResult
     assert unexpected == []
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_backstitch_stays_inside_the_assembled_grid(result: TypeAResult) -> None:
     """Roadmap Lot 9 §3: nothing decorative off the grid may be imported.
 
@@ -376,6 +391,7 @@ def test_declared_but_missing_special_stitches_are_flagged() -> None:
     assert all(w.params == {"count": 1, "codes": "310"} for w in warnings)
 
 
+@upstream_fixtures.needed  # StitchHaven: needs the private copies (ADR 0036)
 def test_legend_page_really_carries_decorative_strokes() -> None:
     """Guard for the two previous tests: checks that the trap is real.
 

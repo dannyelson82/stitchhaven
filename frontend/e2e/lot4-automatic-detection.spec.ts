@@ -39,12 +39,9 @@ async function remainingCount(page: Page): Promise<number> {
   return Number(match[1].replace(/[\s ]/g, ""));
 }
 
-const FIXTURE_PATH = fileURLToPath(
-  new URL(
-    "../../fixtures/cafe-brasserie-charting-export/CaffeBrasseriecoloursymbols.pdf",
-    import.meta.url,
-  ),
-);
+/** StitchHaven (ADR 0036): the free type A chart (60 × 40, 10 threads, 2 grid pages,
+ * drawn by `backend/app/fixtures_free/type_a.py`) instead of the copyrighted one. */
+const FIXTURE_PATH = fileURLToPath(new URL("../../fixtures/free/type-a.pdf", import.meta.url));
 
 // Minimal valid PDF (two pages — the per-page independent cropping test needs
 // a second page to navigate —, a little running text, no vector rectangle or
@@ -95,18 +92,18 @@ test("a recognised type A PDF pre-fills the wizard, which only needs validating"
   });
 
   const [columnsInput, rowsInput] = await page.locator("input.input").all();
-  await expect(columnsInput!).toHaveValue("255");
-  await expect(rowsInput!).toHaveValue("180");
+  await expect(columnsInput!).toHaveValue("60");
+  await expect(rowsInput!).toHaveValue("40");
 
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
   // Palette step: already populated by detection, nothing to add — just
-  // check that a real palette (at least the legend's 34 DMC colours) is
+  // check that a real palette (at least the key's 10 DMC colours) is
   // there, not an empty list the user would have to fill by hand as in
   // Lot 2.
   await expect(page.getByPlaceholder("Code").first()).toBeVisible();
-  expect(await page.getByPlaceholder("Code").count()).toBeGreaterThanOrEqual(34);
-  await expect(page.getByText(/\d+ \/ 45\s?900 cases peintes/)).toBeVisible();
+  expect(await page.getByPlaceholder("Code").count()).toBeGreaterThanOrEqual(10);
+  await expect(page.getByText(/\d+ \/ 2\s?400 cases peintes/)).toBeVisible();
 
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
@@ -120,7 +117,7 @@ test("a recognised type A PDF pre-fills the wizard, which only needs validating"
   // Must land on a real tracking screen, whole pattern assembled — far more
   // than what manual painting would produce in a quick test.
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
-  expect(await remainingCount(page)).toBeGreaterThan(30_000);
+  expect(await remainingCount(page)).toBeGreaterThan(2_000);
 });
 
 test("typing dimensions by hand during analysis crashes neither the client nor the server", async ({
@@ -165,7 +162,7 @@ test("typing dimensions by hand during analysis crashes neither the client nor t
 test("changing already detected dimensions does not crash either", async ({ page }) => {
   // Same bug as the previous test, but reproduced deterministically (without
   // depending on winning a ~10s race): let detection finish and pre-fill
-  // 255×180 with a real `detected_cells`, *then* correct the dimensions —
+  // 60×40 with a real `detected_cells`, *then* correct the dimensions —
   // exactly the gesture that crashed the client (`Uint8Array.set`, detected
   // grid too long for 92×74) and the server (500 on `PATCH /config`).
   test.setTimeout(120_000);
@@ -179,12 +176,12 @@ test("changing already detected dimensions does not crash either", async ({ page
 
   await expect(page.getByText("Colonnes")).toBeVisible();
   const [columnsInput, rowsInput] = await page.locator("input.input").all();
-  await expect(columnsInput!).toHaveValue("255", { timeout: DETECTION_TIMEOUT });
-  await expect(rowsInput!).toHaveValue("180");
+  await expect(columnsInput!).toHaveValue("60", { timeout: DETECTION_TIMEOUT });
+  await expect(rowsInput!).toHaveValue("40");
   expect(pageErrors).toEqual([]); // not crashed yet at this point
 
   await columnsInput!.fill("92");
-  expect(pageErrors).toEqual([]); // still not, even with rows=180 still inconsistent
+  expect(pageErrors).toEqual([]); // still not, even with rows=40 still inconsistent
   await rowsInput!.fill("74");
   expect(pageErrors).toEqual([]);
 
@@ -333,7 +330,7 @@ test("the displayed symbols are the PDF's real glyphs, not synthetic letters", a
   // race in a test).
   const paletteSwatchImages = page.locator('button.badge img[src^="data:image/svg+xml;base64,"]');
   await expect(paletteSwatchImages.first()).toBeVisible();
-  expect(await paletteSwatchImages.count()).toBeGreaterThanOrEqual(34);
+  expect(await paletteSwatchImages.count()).toBeGreaterThanOrEqual(10);
 
   // Marker next to the editable key (`symbol_key`) of the bottom legend — a
   // second distinct site that also lost `symbol_svg` before being fixed,
@@ -342,7 +339,7 @@ test("the displayed symbols are the PDF's real glyphs, not synthetic letters", a
     'div:has(> input[type="color"]) img[src^="data:image/svg+xml;base64,"]',
   );
   await expect(legendRowImages.first()).toBeVisible();
-  expect(await legendRowImages.count()).toBeGreaterThanOrEqual(34);
+  expect(await legendRowImages.count()).toBeGreaterThanOrEqual(10);
 
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
 
@@ -353,11 +350,11 @@ test("the displayed symbols are the PDF's real glyphs, not synthetic letters", a
   await expect(page.locator("canvas.track-canvas")).toBeVisible();
 
   // The legend (`ColorList.tsx`) shows the real symbol as an image, not the
-  // synthetic letter as text — at least the 34 DMC colours of the PDF's
-  // legend.
+  // synthetic letter as text — at least the 10 DMC colours of the PDF's
+  // key.
   const symbolImages = page.locator('img[src^="data:image/svg+xml;base64,"]');
   await expect(symbolImages.first()).toBeVisible();
-  expect(await symbolImages.count()).toBeGreaterThanOrEqual(34);
+  expect(await symbolImages.count()).toBeGreaterThanOrEqual(10);
 
   expect(pageErrors).toEqual([]);
 });

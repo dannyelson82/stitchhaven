@@ -1,3 +1,7 @@
 # The entrypoint runs in a Linux container: a CRLF checkout on Windows would
 # break its shebang and make `docker compose up --build` fail.
 *.sh text eol=lf
+
+# StitchHaven (ADR 0036): drawn test charts are mostly plain text inside; never diff
+# or merge them as text.
+*.pdf binary
