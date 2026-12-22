@@ -39,6 +39,24 @@ with a key of thread numbers and colour swatches) are read too, on one page for 
 StitchHaven matches each square to the key by colour, so check the **Palette** step:
 every thread should have its right number.
 
+**Which DMC threads are known.** Every reader (PDFs, photos, chart files and Pattern
+Keeper screenshots) knows all 525 DMC stranded cotton colours, including the newer
+01–35, however the chart writes them: `310` or `DMC 310`, `White` or `Blanc`,
+`Snow White`, `5200` or `B5200`, `Ecru`, `1` or `01`. DMC's special threads are known
+too:
+
+- **Light Effects** (`E321`…), **Étoile** (`C310`…), **Satin** (`S310`…),
+  **Diamant** (`D168`…), **Diamant Grandé** (`G3821`…) and the old **Rayon** threads
+  (`30310`…): shown in the colour of the cotton with the same number. The import says
+  the colour is approximate.
+- **Variegated** (48–126), **Color Variations** (4000s), **Coloris** (4500s),
+  **Metallic Pearl Cotton** (5282, 5283) and **Tapestry wool** (7000s): shown grey
+  unless the chart file gives a colour (variegated threads change colour along the
+  thread).
+
+To fix how a stranded cotton colour looks on screen, see **Check colours against your
+real threads** in the threads guide.
+
 Older PCStitch or Pattern Maker versions aren't read yet. In that program, save or
 export the chart as **OXS** or **PDF** and import that instead.
 

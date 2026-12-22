@@ -27,6 +27,7 @@ import re
 import struct
 
 from app.dmc_catalog import dmc_name
+from app.dmc_codes import find  # StitchHaven (ADR 0037)
 from app.formats.chart import ChartData, ChartError, Thread
 from app.slots import BL, BR, HALF_BACKWARD, HALF_FORWARD, SLOTS_PER_CELL, TL, TR
 
@@ -82,7 +83,10 @@ def _dmc_code(scheme: str, raw: str) -> str | None:
         return "B5200"
     if re.fullmatch(r"ecru", raw, re.I):
         return "ECRU"
-    return raw if re.fullmatch(r"\d+", raw) else None
+    if re.fullmatch(r"\d+", raw):
+        return raw
+    thread = find(raw)  # StitchHaven (ADR 0037): the specialty lines
+    return thread.code if thread is not None else None
 
 
 def parse_pat(data: bytes, fallback_name: str = "Chart") -> ChartData:

@@ -24,6 +24,8 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
 
+from app.dmc_codes import find
+from app.dmc_colors import display_hex
 from app.engine_d.cells import Cells
 from app.engine_d.classify import Grouping
 from app.engine_d.grid import Grid
@@ -85,15 +87,28 @@ class LegendResult:
     """Group index (0-based, as in the palette) → the key row it matched."""
 
 
+_SPECIALTY_TOKEN = re.compile(r"^[ECSDG]\d{2,4}$")
+
+
 def _dmc() -> dict[str, tuple[str, str]]:
     return {thread.code.upper(): (thread.code, thread.name) for thread in shipped("DMC")}
+
+
+def _known(known: dict[str, tuple[str, str]], token: str) -> tuple[str, str] | None:
+    """StitchHaven (ADR 0037): a stranded code as printed, or a specialty code ("E321")."""
+    if token in known:
+        return known[token]
+    thread = find(token) if _SPECIALTY_TOKEN.match(token) else None
+    if thread is None or thread.hex is None:  # never a colourless guess from a photo
+        return None
+    return thread.code, thread.name
 
 
 def _hex_of(code: str) -> str:
     for thread in shipped("DMC"):
         if thread.code.upper() == code.upper():
             return thread.hex
-    return "#808080"
+    return display_hex(code)  # StitchHaven (ADR 0037): specialty threads, else grey
 
 
 def _words(rgb: NDArray[np.uint8]) -> list[tuple[str, float, float, float, float]]:
@@ -277,14 +292,14 @@ def read_key(rgb: NDArray[np.uint8], grid: Grid | None) -> list[KeyRow]:
         # "310Black": text read without a space still has the number at its start.
         spaced = _GLUED.sub(r"\1 ", text.replace("DMC", " ").replace("dmc", " "))
         tokens = spaced.split()
-        index = next((i for i, t in enumerate(tokens) if t.upper() in known), None)
+        index = next((i for i, t in enumerate(tokens) if _known(known, t.upper())), None)
         if index is None:
             continue
         if len(tokens[index]) <= 2 and index + 1 >= len(tokens):
             continue  # DMC 1-35 exist, but a lone short number is more likely a stray mark
         if _fabric_count(tokens, index):
             continue  # StitchHaven: "14 ct", "16 Count", "Aida 14" are fabric, not thread
-        code, catalogue_name = known[tokens[index].upper()]
+        code, catalogue_name = _known(known, tokens[index].upper()) or ("", "")
         if code.upper() in seen:
             continue
         # Where the number starts inside the read text ("+ 310 Black" → after "+ ").

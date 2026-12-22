@@ -27,6 +27,7 @@
 | [0023](0023-symbol-gallery-for-photo-imports.md) | The symbol gallery for photo imports |
 | [0024](0024-one-chart-from-several-photos.md) | One chart from several photos |
 | [0036](0036-free-test-charts.md) | Free test charts replace the six inherited PDFs |
+| [0037](0037-every-dmc-code-in-every-reader.md) | Every DMC code in every reader |
 
 New decisions: copy `0000-template.md`, take the next number, add a line here and one in
 `docs/plans/decisions-log.md`.

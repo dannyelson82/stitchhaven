@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.threads import shipped
+from app.dmc_codes import find
 
 
 @dataclass(frozen=True)
@@ -27,8 +27,8 @@ CODES = ("3843", "B5200", "726", "321", "700", "434", "310", "3865", "907", "809
 
 
 def palette(codes: tuple[str, ...] = CODES) -> list[Floss]:
-    card = {t.code.upper(): t for t in shipped("DMC")}
-    return [Floss(card[c.upper()].code, card[c.upper()].name, card[c.upper()].hex) for c in codes]
+    threads = [find(code) for code in codes]
+    return [Floss(t.code, t.name, t.hex) for t in threads if t is not None and t.hex is not None]
 
 
 def scene(width: int, height: int) -> list[list[int]]:

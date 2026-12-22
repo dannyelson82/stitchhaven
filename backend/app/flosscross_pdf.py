@@ -29,7 +29,8 @@ from typing import Any
 
 import pymupdf
 
-from app.dmc_colors import FALLBACK_HEX
+from app.dmc_codes import find
+from app.dmc_colors import FALLBACK_HEX, display_hex
 from app.schemas import DetectionWarning
 from app.threads import BRAND_FILES, canonical_brand, shipped
 from app.type_a import (
@@ -232,7 +233,7 @@ def _read(document: Any) -> TypeAResult | None:
             hex_value = _mix(hex_value, second) if hex_value and second else None
         if hex_value is None:
             unknown_codes.append(f"{row.brand} {row.code}".strip())
-            hex_value = FALLBACK_HEX
+            hex_value = display_hex(row.code) if row.brand == "DMC" else FALLBACK_HEX
         palette.append(
             TypeAPaletteEntry(
                 code=row.code,
@@ -758,6 +759,9 @@ def _key_rows(page: Any, trace: list[dict[str, Any]], symbol_font: _SymbolFonts)
 
 def _thread_name(brand: str, code: str) -> str:
     """A thread's name from the shipped catalogue, for keys that only list numbers."""
+    if brand == "DMC":  # every DMC spelling and specialty line (ADR 0037)
+        dmc = find(code)
+        return dmc.name if dmc is not None else ""
     if brand in BRAND_FILES:
         wanted = code.strip().lower()
         for thread in shipped(brand):
@@ -767,6 +771,9 @@ def _thread_name(brand: str, code: str) -> str:
 
 
 def _thread_hex(brand: str, code: str) -> str | None:
+    if brand == "DMC":  # exact colours only; approximate ones are flagged (ADR 0037)
+        dmc = find(code)
+        return dmc.hex if dmc is not None and dmc.exact else None
     if brand not in BRAND_FILES:
         return None
     wanted = code.strip().lower()

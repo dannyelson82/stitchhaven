@@ -15,6 +15,13 @@ Resume here: read `~/stitchhaven-pack/AUTONOMOUS.md`, then this file, then `git 
 - **Test folders:** `/vibe-code/stitchhaven-testcharts/` (outside the repo; empty).
 
 
+## Every DMC code in every reader (branch `dmc-full`, 22 Dec 2026)
+ADR 0037. `app/dmc_codes.py` is the one DMC lookup: 525 stranded colours in their usual
+spellings plus the specialty lines. Type A and OXS (33 colours before), types B/C and
+E, Pattern Maker and PCStitch (228 before), photos, FlossCross, colour squares and
+Pattern Keeper all use it. The free type A chart now uses seven threads the old table
+lacked plus Light Effects E321. Guide: docs/guide/chart-files.md.
+
 ## Free test charts (branch `fixtures-free`, 22 Dec 2026)
 ADR 0036, OWNER-TODO 6 done. The six inherited copyrighted PDFs left `fixtures/`
 (copies in the test folder under `upstream-fixtures/`). `app/fixtures_free/` draws four

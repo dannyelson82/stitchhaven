@@ -27,6 +27,8 @@ from typing import Any
 
 import pymupdf
 
+from app.dmc_codes import DmcThread, find
+from app.dmc_colors import display_hex
 from app.schemas import DetectionWarning
 from app.threads import shipped
 from app.type_a import (
@@ -37,6 +39,14 @@ from app.type_a import (
     _count_palette_usage,
     _symbol_key,
 )
+
+_SPECIALTY_WORD = re.compile(r"^[ecsdg]\d{2,4}$")
+
+
+def _specialty(word: str) -> DmcThread | None:
+    """A Light Effects, Étoile, Satin or Diamant code printed as one word ("E321")."""
+    return find(word) if _SPECIALTY_WORD.match(word) else None
+
 
 MIN_SQUARES = 100
 """A page with fewer coloured squares of one size isn't a chart page."""
@@ -162,7 +172,7 @@ def _read(document: Any) -> TypeAResult | None:
             code=row.code,
             name=row.name,
             symbol_key=_symbol_key(k),
-            rgb_hex=dmc[row.code.lower()].hex,
+            rgb_hex=dmc[row.code.lower()].hex if row.code.lower() in dmc else display_hex(row.code),
             symbol_glyph=row.location,
             categories=(FULL,),
         )
@@ -225,7 +235,8 @@ def _key_rows(
     for page in document:
         for x0, y0, x1, y1, text, *_ in page.get_text("words"):
             code = text.strip().lower()
-            if code not in dmc:
+            thread = dmc.get(code) or _specialty(code)
+            if thread is None:
                 continue
             word = pymupdf.Rect(x0, y0, x1, y1)
             if page.number == grid_page and word.intersects(grid_area):
@@ -239,8 +250,8 @@ def _key_rows(
                     page.number,
                     round(box.x0),
                     _KeyRow(
-                        code=dmc[code].code,
-                        name=dmc[code].name,
+                        code=thread.code,
+                        name=thread.name,
                         rgb=colour,
                         location=SymbolGlyphLocation(
                             page_number=page.number + 1, bbox=(box.x0, box.y0, box.x1, box.y1)
